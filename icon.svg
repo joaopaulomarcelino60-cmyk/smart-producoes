@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="96" fill="#1d3a5f"/>
+<path d="M150 60h212l22 392h-96l-32-240-32 240h-96z" fill="#274b73" stroke="#e8821e" stroke-width="10" stroke-dasharray="18 12"/>
+<rect x="150" y="60" width="212" height="52" fill="#162c49"/>
+<text x="256" y="330" font-size="150" text-anchor="middle" fill="#ffffff">✂</text>
+</svg>

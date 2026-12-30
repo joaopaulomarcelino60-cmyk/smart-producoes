@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d3a5f">
+<title>Smart Produções</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--laranja:#e8821e;--azul:#1d3a5f;--verde:#1e5c3a;--vermelho:#c0392b}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#16222e;min-height:100vh;
+background:
+ repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 4px),
+ repeating-linear-gradient(-45deg,rgba(0,0,0,.10) 0 2px,transparent 2px 4px),
+ linear-gradient(160deg,#274b73 0%,#1d3a5f 45%,#162c49 100%);
+background-attachment:fixed;padding-bottom:92px}
+header{position:sticky;top:0;z-index:20;background:rgba(22,44,73,.94);color:#fff;padding:10px 14px;border-bottom:2px dashed var(--laranja)}
+header h1{font-size:19px;letter-spacing:.3px}
+header .data{font-size:13px;opacity:.92;margin-top:2px}
+header .quem{display:flex;align-items:center;gap:9px;margin-top:8px}
+header .quem img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--laranja)}
+header .quem .nome{font-weight:700;font-size:15px;line-height:1.15}
+header .quem .cat{font-size:12px;opacity:.9;text-transform:capitalize}
+header .sair{margin-left:auto}
+main{max-width:640px;margin:0 auto;padding:14px 12px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px rgba(0,0,0,.28);border:2px dashed rgba(232,130,30,.45)}
+.card h2{font-size:17px;margin-bottom:10px}
+.card h3{font-size:15px;margin:12px 0 8px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input[type=text],input[type=email],input[type=password],input[type=number],textarea{
+ width:100%;padding:12px;border:2px solid #c9d4df;border-radius:10px;font-size:16px;background:#fbfdff;color:#16222e}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--laranja)}
+.btn{display:inline-block;background:var(--laranja);color:#fff;border:none;border-radius:10px;
+ padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer;min-height:48px}
+.btn:active{transform:scale(.98)}
+.btn.sec{background:#fff;color:var(--azul);border:2px solid var(--azul)}
+.btn.perigo{background:var(--vermelho)}
+.btn.verde{background:var(--verde)}
+.btn.bloco{width:100%;margin-top:12px}
+.btn.pequeno{padding:8px 12px;font-size:14px;min-height:40px}
+.btn:disabled{opacity:.55}
+.erro{background:#fdecea;color:#8c2418;border-radius:10px;padding:11px;margin-top:10px;font-size:14px}
+.ok{background:#e7f5ec;color:#14532d;border-radius:10px;padding:11px;margin-top:10px;font-size:14px}
+.aviso{background:#fff4e0;color:#7a4a00;border-radius:10px;padding:11px;margin-top:10px;font-size:14px}
+.escolha{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.escolha button{flex:1 1 auto;padding:12px 10px;border-radius:10px;border:2px solid #c9d4df;background:#fff;
+ font-size:15px;font-weight:600;cursor:pointer;color:#16222e;min-height:48px}
+.escolha button.sel{background:var(--laranja);border-color:var(--laranja);color:#fff}
+.foto-prev{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--laranja);display:block;margin:8px auto}
+input[type=file]{width:100%;padding:12px;border:2px dashed var(--laranja);border-radius:10px;background:#fff8ef;font-size:15px}
+nav#abas{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#12263f;border-top:2px dashed var(--laranja);
+ padding-bottom:env(safe-area-inset-bottom)}
+nav#abas button{flex:1;background:none;border:none;color:#cfe0f2;padding:9px 2px 8px;font-size:12px;font-weight:700;cursor:pointer}
+nav#abas button .ic{display:block;font-size:21px;line-height:1.15}
+nav#abas button.sel{color:#ffb25e}
+.pagina{display:none}.pagina.ativa{display:block}
+.meta-topo{background:#fff;border-radius:14px;padding:13px 16px;margin-bottom:14px;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.28)}
+.meta-topo .grande{font-size:24px;font-weight:800}
+.recado{background:#fff8ef;border:2px dashed var(--laranja);border-radius:14px;padding:13px 16px;margin-bottom:14px}
+.recado .autor{font-size:12px;font-weight:700;color:#9a5a10;text-transform:uppercase}
+.pacote{display:flex;align-items:center;gap:11px;padding:10px 4px;border-bottom:1px solid #e6edf3;font-size:16px}
+.pacote input[type=checkbox]{width:26px;height:26px;accent-color:var(--laranja);flex:none}
+.pacote .tam{font-weight:800;min-width:58px}
+.linha{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:15px}
+.linha.total{font-weight:800;font-size:18px;border-top:2px dashed var(--laranja);margin-top:8px;padding-top:11px}
+.quadro{background:linear-gradient(170deg,#256b45,#1a4f33);border:12px solid #7a5230;border-radius:8px;
+ box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 4px 14px rgba(0,0,0,.35);padding:16px;color:#f4f1e6;
+ font-family:'Segoe Print','Comic Sans MS',cursive;margin-bottom:14px}
+.quadro h2{text-align:center;font-size:19px;margin-bottom:6px}
+.quadro .onda{text-align:center;letter-spacing:3px;opacity:.85;margin:4px 0 10px}
+.quadro .q-linha{display:flex;justify-content:space-between;font-size:17px;padding:5px 2px}
+.quadro .pt{display:flex;justify-content:space-between;font-size:21px;font-weight:800;margin-top:12px;border-top:2px wavy rgba(255,255,255,.5);padding-top:10px}
+.p-verm{color:#ff6b5e}.v-azul{color:#7ec3ff}.t-verde{color:#7be495}
+.usuario{display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #e6edf3}
+.usuario img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--laranja)}
+.usuario .nome{font-weight:700}.usuario .sub{font-size:13px;color:#4c6072}
+.etiqueta{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:#e8eef5;color:var(--azul);text-transform:uppercase}
+.etiqueta.pendente{background:#fff0d6;color:#8a5a00}.etiqueta.bloqueado{background:#fdecea;color:#8c2418}
+#toast{position:fixed;left:12px;right:12px;bottom:104px;z-index:60;background:#12263f;color:#fff;border:2px dashed var(--laranja);
+ border-radius:14px;padding:15px;font-size:16px;font-weight:700;text-align:center;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.modal-fundo{position:fixed;inset:0;background:rgba(8,18,30,.72);z-index:70;display:none;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:16px;padding:20px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+.modal img.grande{width:100%;border-radius:10px}
+.modal .acoes{display:flex;gap:10px;margin-top:16px}.modal .acoes .btn{flex:1}
+.oculto{display:none!important}
+.pequeno-txt{font-size:13px;color:#4c6072;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>✂ Smart Produções</h1>
+  <div class="data" id="dataTopo"></div>
+  <div class="quem oculto" id="quemTopo">
+    <img id="fotoTopo" alt="">
+    <div><div class="nome" id="nomeTopo"></div><div class="cat" id="catTopo"></div></div>
+    <button class="btn pequeno sec sair" id="btnSair">Sair</button>
+  </div>
+</header>
+
+<main>
+  <!-- LOGIN / CADASTRO -->
+  <section id="telaAuth" class="oculto">
+    <div class="card">
+      <div class="escolha" id="authEscolha">
+        <button id="abaEntrar" class="sel">Entrar</button>
+        <button id="abaCriar">Criar conta</button>
+      </div>
+      <form id="formEntrar">
+        <label>Email</label><input type="email" id="loginEmail" autocomplete="email" required>
+        <label>Senha</label><input type="password" id="loginSenha" autocomplete="current-password" required>
+        <button class="btn bloco" type="submit">Entrar</button>
+      </form>
+      <form id="formCriar" class="oculto">
+        <label>Nome real completo</label><input type="text" id="cadNome" autocomplete="name" placeholder="Nome e sobrenome de verdade" required>
+        <label>Foto do seu rosto (obrigatória)</label>
+        <input type="file" id="cadFoto" accept="image/*" capture="user" required>
+        <img id="cadFotoPrev" class="foto-prev oculto" alt="">
+        <label>Email</label><input type="email" id="cadEmail" autocomplete="email" required>
+        <label>Criar senha</label><input type="password" id="cadSenha" autocomplete="new-password" minlength="6" required>
+        <p class="pequeno-txt">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
+        <button class="btn bloco" type="submit">Criar conta</button>
+      </form>
+      <div id="authMsg"></div>
+    </div>
+  </section>
+
+  <section id="telaEspera" class="oculto"><div class="card"><h2 id="esperaTitulo"></h2><p id="esperaTexto"></p>
+    <button class="btn bloco sec" onclick="location.reload()">Atualizar</button></div></section>
+
+  <div id="app" class="oculto">
+    <div class="meta-topo oculto" id="metaTopo"></div>
+
+    <!-- NOTINHA -->
+    <section class="pagina ativa" id="pag-notinha">
+      <div id="recadoTopo"></div>
+      <div class="card oculto" id="cardRecado">
+        <h2>Recado para a equipe</h2>
+        <textarea id="recadoTexto" placeholder="Escreva o recado para todo mundo"></textarea>
+        <button class="btn bloco" id="btnRecado">Enviar recado</button>
+      </div>
+      <div class="card oculto" id="cardLancar">
+        <h2>Lançar corte</h2>
+        <label>Nome do corte</label><input type="text" id="corteTitulo" placeholder="Ex.: Calça skinny azul">
+        <label>Foto da notinha (fica guardada atrás do botão Ver foto)</label>
+        <input type="file" id="corteFoto" accept="image/*">
+        <h3>Pacotes</h3>
+        <div id="linhasPacotes"></div>
+        <button class="btn sec pequeno" id="btnAddPacote" type="button">+ Pacote</button>
+        <label>Meta de quantidade (opcional)</label><input type="number" id="corteMeta" min="1" placeholder="Ex.: 400">
+        <label>Faixa de tamanho da meta (opcional)</label>
+        <div class="escolha" id="metaTamanhos"></div>
+        <div id="lancarMsg"></div>
+        <button class="btn bloco verde" id="btnLancar">Lançar corte</button>
+      </div>
+      <div id="listaCortes"></div>
+    </section>
+
+    <!-- QUADRO -->
+    <section class="pagina" id="pag-quadro">
+      <div id="quadroArea"></div>
+      <div class="card">
+        <h2>Resumo da semana</h2>
+        <div id="resumoSemana"></div>
+        <label class="pacote"><input type="checkbox" id="zapComGanho"> Incluir quanto vou receber</label>
+        <button class="btn bloco verde" id="btnZap">Compartilhar no WhatsApp</button>
+      </div>
+      <div class="card oculto" id="cardSemana">
+        <h2>Semana</h2>
+        <label>Meta semanal de peças</label><input type="number" id="metaSemanaInput" min="1" placeholder="Ex.: 2000">
+        <button class="btn bloco" id="btnMetaSemana">Salvar meta</button>
+        <div class="escolha" style="margin-top:12px">
+          <button id="btnTravar"></button><button id="btnFecharSemana"></button>
+        </div>
+      </div>
+      <div class="card"><h2>Histórico de semanas</h2><div id="historicoSemanas"></div></div>
+    </section>
+
+    <!-- COSTUREIRO -->
+    <section class="pagina" id="pag-costureiro"><div id="costureiroArea"></div></section>
+
+    <!-- SUGESTÃO -->
+    <section class="pagina" id="pag-sugestao">
+      <div class="card">
+        <h2>Sugestão</h2>
+        <label>Seu nome</label><input type="text" id="sugNome">
+        <label>Sugestão</label><textarea id="sugTexto" placeholder="O que pode melhorar no aplicativo?"></textarea>
+        <div id="sugMsg"></div>
+        <button class="btn bloco" id="btnSugestao">Enviar sugestão</button>
+      </div>
+      <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
+      <div class="card"><h2>Colocar na tela do celular</h2>
+        <p>Se abriu pelo Messenger, abra este link no navegador do celular. Depois, no menu do navegador, toque em “Adicionar à tela inicial”. Fica como aplicativo, sem precisar atualizar.</p></div>
+    </section>
+
+    <!-- USUÁRIOS (só dono) -->
+    <section class="pagina" id="pag-usuarios"><div class="card"><h2>Usuários</h2><div id="listaUsuarios"></div></div></section>
+  </div>
+</main>
+
+<nav id="abas" class="oculto">
+  <button data-pag="notinha" class="sel"><span class="ic">🧾</span>Notinha</button>
+  <button data-pag="quadro"><span class="ic">🖍</span>Quadro</button>
+  <button data-pag="costureiro"><span class="ic">✂</span>Costureiro</button>
+  <button data-pag="sugestao"><span class="ic">💡</span>Sugestão</button>
+  <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👥</span>Usuários</button>
+</nav>
+
+<div id="toast"></div>
+<div class="modal-fundo" id="modalFundo"><div class="modal" id="modalCaixa"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const SUPABASE_URL='https://tkkkufntamjtixppxhxi.supabase.co';
+const SUPABASE_KEY='sb_publishable_FeqRZrF_7q_SRETPsjuUSw_c_AeflrR'; // chave pública (publishable)
+const OWNER_EMAIL='joaopaulomarcelino60@gmail.com';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const TAMANHOS=[34,36,38,40,42,44,46,48];
+const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d3a6ff'];
+let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[];
+let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
+
+const ehDono=()=>perfil && perfil.email.toLowerCase()===OWNER_EMAIL;
+const ehGerente=()=>ehDono()||(perfil&&perfil.category==='gerente');
+const ehAuxiliar=()=>perfil&&perfil.category==='auxiliar'&&!ehDono();
+const dinheiro=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function semanaAtual(d=new Date()){return{year:d.getFullYear(),month:d.getMonth()+1,week_no:Math.min(4,Math.ceil(d.getDate()/7))};}
+function toast(txt){const t=$('toast');t.textContent=txt;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000);}
+function modal(html){$('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';}
+function fecharModal(){$('modalFundo').style.display='none';}
+$('modalFundo').addEventListener('click',e=>{if(e.target.id==='modalFundo')fecharModal();});
+function confirmar(titulo,texto,rotulo='Confirmar'){return new Promise(res=>{
+  modal(`<h2>${esc(titulo)}</h2><p style="margin-top:8px">${esc(texto)}</p>
+   <div class="acoes"><button class="btn sec" id="mNao">Cancelar</button><button class="btn perigo" id="mSim">${esc(rotulo)}</button></div>`);
+  $('mNao').onclick=()=>{fecharModal();res(false);};
+  $('mSim').onclick=()=>{fecharModal();res(true);};
+});}
+function comprimirFoto(file,maxLado,maxBytes){return new Promise((res,rej)=>{
+  if(!file||!file.type.startsWith('image/'))return rej(new Error('Escolha uma foto de verdade.'));
+  const img=new Image();const url=URL.createObjectURL(file);
+  img.onload=()=>{URL.revokeObjectURL(url);
+    let escala=Math.min(1,maxLado/Math.max(img.width,img.height));
+    const tentar=q=>{const c=document.createElement('canvas');
+      c.width=Math.round(img.width*escala);c.height=Math.round(img.height*escala);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const d=c.toDataURL('image/jpeg',q);
+      if(d.length<=maxBytes||q<=0.35)return d;return tentar(q-0.15);};
+    res(tentar(0.82));};
+  img.onerror=()=>rej(new Error('Não consegui ler essa foto. Tente outra.'));
+  img.src=url;});}
+
+// ---------- Topo / data ----------
+(function(){const d=new Date();const s=semanaAtual(d);
+  const dia=d.toLocaleDateString('pt-BR',{weekday:'long'});
+  $('dataTopo').textContent=`${dia[0].toUpperCase()+dia.slice(1)}, ${d.getDate()} de ${d.toLocaleDateString('pt-BR',{month:'long'})} de ${d.getFullYear()} · Semana ${s.week_no} ${MESES[s.month-1]}`;
+})();
+
+// ---------- Auth ----------
+$('abaEntrar').onclick=()=>trocarAuth(true);
+$('abaCriar').onclick=()=>trocarAuth(false);
+function trocarAuth(entrar){
+  $('abaEntrar').classList.toggle('sel',entrar);$('abaCriar').classList.toggle('sel',!entrar);
+  $('formEntrar').classList.toggle('oculto',!entrar);$('formCriar').classList.toggle('oculto',entrar);
+  $('authMsg').innerHTML='';
+}
+let fotoCadastro=null;
+$('cadFoto').addEventListener('change',async e=>{
+  try{fotoCadastro=await comprimirFoto(e.target.files[0],512,350000);
+    $('cadFotoPrev').src=fotoCadastro;$('cadFotoPrev').classList.remove('oculto');
+  }catch(err){$('authMsg').innerHTML=`<div class="erro">${esc(err.message)}</div>`;fotoCadastro=null;}
+});
+$('formCriar').addEventListener('submit',async e=>{e.preventDefault();
+  const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim().toLowerCase(),senha=$('cadSenha').value;
+  if(nome.split(/\s+/).length<2)return $('authMsg').innerHTML='<div class="erro">Escreva seu nome real completo, com sobrenome. Sem apelido.</div>';
+  if(!fotoCadastro)return $('authMsg').innerHTML='<div class="erro">A foto do seu rosto é obrigatória.</div>';
+  $('authMsg').innerHTML='<div class="aviso">Criando conta…</div>';
+  const {data,error}=await sb.auth.signUp({email,password:senha});
+  if(error)return $('authMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;
+  if(!data.session)return $('authMsg').innerHTML='<div class="aviso">Conta criada. Confirme o email que chegou e depois entre aqui para terminar o cadastro.</div>';
+  const {error:e2}=await sb.from('profiles').insert({id:data.user.id,email,full_name:nome,photo_data:fotoCadastro});
+  if(e2)return $('authMsg').innerHTML=`<div class="erro">${esc(traduzErro(e2.message))}</div>`;
+  iniciar();
+});
+$('formEntrar').addEventListener('submit',async e=>{e.preventDefault();
+  $('authMsg').innerHTML='<div class="aviso">Entrando…</div>';
+  const {error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginSenha').value});
+  if(error)return $('authMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;
+  iniciar();
+});
+$('btnSair').onclick=async()=>{await sb.auth.signOut();location.reload();};
+function traduzErro(m){
+  if(/Invalid login credentials/i.test(m))return 'Email ou senha errados.';
+  if(/already registered/i.test(m))return 'Esse email já tem conta. Toque em Entrar.';
+  if(/Password should/i.test(m))return 'Senha curta demais. Use pelo menos 6 caracteres.';
+  if(/duplicate|unique/i.test(m))return 'Esse cadastro já existe.';
+  return m;
+}
+
+async function iniciar(){
+  const {data:{user}}=await sb.auth.getUser();eu=user;
+  $('telaAuth').classList.add('oculto');$('telaEspera').classList.add('oculto');
+  if(!eu){$('telaAuth').classList.remove('oculto');return;}
+  const {data:p}=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();
+  perfil=p;
+  if(!perfil){ // conta criada mas cadastro não terminou (ex.: confirmação de email)
+    $('telaAuth').classList.remove('oculto');trocarAuth(false);
+    $('cadEmail').value=eu.email;
+    $('authMsg').innerHTML='<div class="aviso">Falta terminar seu cadastro: nome real completo e foto do rosto. Use a mesma senha para criar a conta de novo aqui — se disser que já existe, fale com o João.</div>';
+    return;
+  }
+  $('quemTopo').classList.remove('oculto');
+  $('fotoTopo').src=perfil.photo_data;$('nomeTopo').textContent=perfil.full_name;
+  $('catTopo').textContent=ehDono()?'dono':(perfil.category==='gerente'?'gerente de produção':perfil.category||'aguardando categoria');
+  if(perfil.status==='blocked'){
+    $('esperaTitulo').textContent='Esse aplicativo foi bloqueado pelo administrador.';
+    $('esperaTexto').textContent='';$('telaEspera').classList.remove('oculto');return;
+  }
+  if(perfil.status!=='approved'){
+    $('esperaTitulo').textContent='Aguardando aprovação';
+    $('esperaTexto').textContent=perfil.status==='rejected'
+      ?'Seu cadastro não foi aprovado. Fale com o João.'
+      :'Seu cadastro foi enviado. O João precisa aprovar para você ver os cortes.';
+    $('telaEspera').classList.remove('oculto');return;
+  }
+  $('app').classList.remove('oculto');$('abas').classList.remove('oculto');
+  $('abaUsuarios').classList.toggle('oculto',!ehDono());
+  $('cardRecado').classList.toggle('oculto',!ehGerente());
+  $('cardLancar').classList.toggle('oculto',!ehGerente());
+  $('cardSemana').classList.toggle('oculto',!ehGerente());
+  $('cardSugestoes').classList.toggle('oculto',!ehDono());
+  $('sugNome').value=perfil.full_name;
+  montarLancar();
+  await carregarTudo();
+  ligarRealtime();
+  setInterval(()=>{if(!document.hidden)carregarTudo(true);},20000);
+  perguntaSexta();
+}
+
+// ---------- Dados ----------
+async function garantirSemana(){
+  const s=semanaAtual();
+  let {data}=await sb.from('weeks').select('*').match(s).maybeSingle();
+  if(!data){const r=await sb.from('weeks').insert({...s,goal:2000}).select().single();data=r.data;}
+  return data;
+}
+async function carregarTudo(silencioso){
+  try{
+    semana=await garantirSemana();
+    const [c,p,b,r,aj,sw]=await Promise.all([
+      sb.from('cuts').select('*').eq('week_id',semana.id).order('created_at'),
+      sb.from('packages').select('*').order('size'),
+      ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('*'),
+      sb.from('messages').select('*').order('created_at',{ascending:false}).limit(5),
+      sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
+      sb.from('weeks').select('*').order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false})
+    ]);
+    cortes=c.data||[];const ids=new Set(cortes.map(x=>x.id));
+    pacotes=(p.data||[]).filter(x=>ids.has(x.cut_id));
+    bonus={};(b.data||[]).forEach(x=>bonus[x.cut_id]=x);
+    recados=r.data||[];semanasTodas=sw.data||[];
+    ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
+    if(ehDono()){
+      const [u,sg]=await Promise.all([
+        sb.from('profiles').select('*').order('created_at'),
+        sb.from('suggestions').select('*').order('created_at',{ascending:false})]);
+      usuarios=u.data||[];sugestoes=sg.data||[];
+    }
+    desenharTudo();
+  }catch(err){if(!silencioso)toast('Sem conexão agora. Tentando de novo…');}
+}
+function ligarRealtime(){
+  if(canal)return;
+  canal=sb.channel('smart-producoes')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'cuts'},payload=>{
+      if(payload.new.created_by!==eu.id)toast('🧾 Chegou corte novo: '+payload.new.title);
+      carregarTudo(true);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>carregarTudo(true))
+    .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>carregarTudo(true))
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
+      if(payload.new.author_id!==eu.id)toast('📣 Recado novo da equipe');carregarTudo(true);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>carregarTudo(true))
+    .subscribe();
+}
+const pacotesDoCorte=id=>pacotes.filter(p=>p.cut_id===id);
+const pecasSelecionadas=id=>pacotesDoCorte(id).filter(p=>p.selected).reduce((s,p)=>s+p.qty,0);
+const pecasTotais=id=>pacotesDoCorte(id).reduce((s,p)=>s+p.qty,0);
+const totalSemana=()=>cortes.reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+function ganhoDoCorte(c){
+  const pecas=pecasSelecionadas(c.id),b=bonus[c.id]||{bonus_per_piece:0,people:6};
+  const base=pecas*Number(ajustes.piece_value||0);
+  const bonusDividido=pecas*Number(b.bonus_per_piece||0)/Math.max(1,b.people||6);
+  return{pecas,base,bonusDividido,preTotal:base+bonusDividido};
+}
+function meuGanhoSemana(){
+  if(ajustes.pay_type==='diaria')return Number(ajustes.daily_value||0)*6;
+  if(ajustes.pay_type==='semana')return Number(ajustes.weekly_value||0);
+  return cortes.reduce((s,c)=>s+ganhoDoCorte(c).preTotal,0);
+}
+function desenharTudo(){desenharMeta();desenharRecado();desenharCortes();desenharQuadro();desenharCostureiro();desenharUsuarios();desenharSugestoes();desenharHistorico();}
+function desenharMeta(){
+  const el=$('metaTopo');const total=totalSemana();
+  if(semana.goal&&total>=semana.goal&&!metaBatidaAvisada){metaBatidaAvisada=true;toast('🎉 Bateu a meta da semana!');}
+  if(semana.goal&&total<semana.goal)metaBatidaAvisada=false;
+  el.classList.remove('oculto');
+  let txt=`<div class="grande">${total.toLocaleString('pt-BR')} peças</div>`;
+  if(semana.goal){
+    const dif=semana.goal-total;
+    txt+=dif>0?`<div>Faltam <b>${dif.toLocaleString('pt-BR')}</b> para a meta de ${semana.goal.toLocaleString('pt-BR')}</div>`
+              :`<div>🎉 Meta batida! Passou <b>${Math.abs(dif).toLocaleString('pt-BR')}</b> da meta de ${semana.goal.toLocaleString('pt-BR')}</div>`;
+  }
+  if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:6px">Semana fechada</div>';
+  if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:6px">Semana travada</div>';
+  el.innerHTML=txt;
+}
+function desenharRecado(){
+  const r=recados[0];
+  $('recadoTopo').innerHTML=r?`<div class="recado"><div class="autor">Recado da equipe · ${new Date(r.created_at).toLocaleString('pt-BR')}</div>
+    <div style="font-size:16px;margin-top:4px">${esc(r.text)}</div>
+    ${ehGerente()?`<button class="btn pequeno sec" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`:'';
+}
+window.apagarRecado=async id=>{await sb.from('messages').delete().eq('id',id);carregarTudo(true);};
+$('btnRecado').onclick=async()=>{
+  const texto=$('recadoTexto').value.trim();if(texto.length<2)return toast('Escreva o recado.');
+  const {error}=await sb.from('messages').insert({author_id:eu.id,text:texto});
+  if(error)return toast(traduzErro(error.message));
+  $('recadoTexto').value='';toast('Recado enviado para a equipe.');carregarTudo(true);
+};
+
+// ---------- Notinha / cortes ----------
+function montarLancar(){
+  $('linhasPacotes').innerHTML='';addLinhaPacote();addLinhaPacote();
+  $('metaTamanhos').innerHTML=TAMANHOS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('');
+  $('metaTamanhos').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    metaTamanhoSel=metaTamanhoSel===+b.dataset.t?null:+b.dataset.t;
+    $('metaTamanhos').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',+x.dataset.t===metaTamanhoSel));
+  });
+}
+function addLinhaPacote(){
+  const div=document.createElement('div');
+  div.innerHTML=`<div class="escolha tamanhos">${TAMANHOS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('')}</div>
+    <label>Peças neste pacote</label><input type="number" class="qtd" min="1" placeholder="Ex.: 120">`;
+  div.querySelectorAll('.tamanhos button').forEach(b=>b.onclick=()=>{
+    div.querySelectorAll('.tamanhos button').forEach(x=>x.classList.toggle('sel',x===b));div.dataset.tamanho=b.dataset.t;});
+  $('linhasPacotes').appendChild(div);
+}
+$('btnAddPacote').onclick=addLinhaPacote;
+$('btnLancar').onclick=async()=>{
+  const titulo=$('corteTitulo').value.trim();
+  const linhas=[...$('linhasPacotes').children].map(d=>({size:+d.dataset.tamanho,qty:+d.querySelector('.qtd').value}))
+    .filter(l=>l.size&&l.qty>0);
+  if(!titulo)return $('lancarMsg').innerHTML='<div class="erro">Escreva o nome do corte.</div>';
+  if(!linhas.length)return $('lancarMsg').innerHTML='<div class="erro">Escolha o tamanho e a quantidade de pelo menos um pacote.</div>';
+  let foto=null;
+  if($('corteFoto').files[0]){try{foto=await comprimirFoto($('corteFoto').files[0],1200,850000);}
+    catch(e){return $('lancarMsg').innerHTML=`<div class="erro">${esc(e.message)}</div>`;}}
+  $('btnLancar').disabled=true;$('lancarMsg').innerHTML='<div class="aviso">Lançando…</div>';
+  const {data:corte,error}=await sb.from('cuts').insert({week_id:semana.id,title:titulo,photo_data:foto,
+    target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id}).select().single();
+  if(error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;}
+  await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l,selected:true})));
+  await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:0,people:6});
+  $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
+  $('corteTitulo').value='';$('corteFoto').value='';$('corteMeta').value='';montarLancar();
+  modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” já aparece para toda a equipe.</p>
+    <div class="acoes"><button class="btn sec" id="mDesfazer">Desfazer lançamento</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
+  $('mDesfazer').onclick=async()=>{await sb.from('cuts').delete().eq('id',corte.id);fecharModal();carregarTudo(true);};
+  carregarTudo(true);
+};
+function desenharCortes(){
+  const el=$('listaCortes');
+  if(!cortes.length){el.innerHTML='<div class="card">Nenhum corte lançado nesta semana ainda.</div>';return;}
+  el.innerHTML=cortes.map(c=>{
+    const ps=pacotesDoCorte(c.id),sel=pecasSelecionadas(c.id),tot=pecasTotais(c.id);
+    let meta='';
+    if(c.target_qty){
+      const naFaixa=ps.filter(p=>p.selected&&(!c.size_min||(p.size>=c.size_min&&p.size<=c.size_max))).reduce((s,p)=>s+p.qty,0);
+      meta=`<div class="aviso">Meta deste corte: ${naFaixa} de ${c.target_qty} peças${c.size_min?' no tamanho '+c.size_min:''}.
+        ${naFaixa<c.target_qty?'Faltam '+(c.target_qty-naFaixa)+'.':'Meta atingida.'}</div>`;
+      const dividido=ps.some(p=>p.selected&&(!c.size_min||p.size===c.size_min))&&naFaixa!==c.target_qty&&naFaixa>0;
+      if(dividido)meta+='<div class="aviso">⚠ Atenção: pacote dividido para fechar a meta. Confira as peças separadas.</div>';
+    }
+    return `<div class="card"><h2>${esc(c.title)}</h2>
+      ${c.photo_data?`<button class="btn sec pequeno" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
+      ${meta}
+      ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
+        onchange="alternarPacote('${p.id}',this.checked)">
+        <span class="tam">Tam. ${p.size}</span><span>${p.qty} peças</span></label>`).join('')}
+      ${ehGerente()?`<button class="btn sec pequeno" onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
+      <div class="linha"><span>Selecionado</span><b>${sel} peças</b></div>
+      <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
+      ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" onclick="removerCorte('${c.id}')">Remover corte</button>`
+        :`<button class="btn sec pequeno" style="margin-top:10px" onclick="toast('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
+    </div>`;}).join('');
+}
+window.verFoto=id=>{const c=cortes.find(x=>x.id===id);
+  modal(`<h2>${esc(c.title)}</h2><img class="grande" src="${c.photo_data}" alt="Foto da notinha">
+   <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);};
+window.alternarPacote=async(id,sel)=>{const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
+  if(error)toast(traduzErro(error.message));carregarTudo(true);};
+window.selecionarTodos=async id=>{await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
+window.removerCorte=async id=>{
+  const c=cortes.find(x=>x.id===id);
+  if(!await confirmar('Remover corte',`Remover “${c.title}”? Use quando o corte voltou ou não vai ser feito.`,'Remover'))return;
+  ultimoExcluido={corte:c,pacotes:pacotesDoCorte(id),bonus:bonus[id]};
+  const {error}=await sb.from('cuts').delete().eq('id',id);
+  if(error)return toast(traduzErro(error.message));
+  modal(`<h2>Corte removido</h2><div class="acoes"><button class="btn sec" id="mDesfazerEx">Desfazer</button>
+    <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
+  $('mDesfazerEx').onclick=async()=>{
+    const {data:novo}=await sb.from('cuts').insert({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
+      target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:eu.id}).select().single();
+    if(novo){await sb.from('packages').insert(ultimoExcluido.pacotes.map(p=>({cut_id:novo.id,size:p.size,qty:p.qty,selected:p.selected})));
+      if(ultimoExcluido.bonus)await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:ultimoExcluido.bonus.bonus_per_piece,people:ultimoExcluido.bonus.people});}
+    fecharModal();carregarTudo(true);};
+  carregarTudo(true);
+};
+
+// ---------- Quadro ----------
+function desenharQuadro(){
+  const total=totalSemana();
+  const linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
+    <span>${esc(c.title)}</span><b>${pecasSelecionadas(c.id)}</b></div>`).join('')||'<div class="q-linha">Sem cortes ainda</div>';
+  const pt=ehAuxiliar()?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
+    <span><span class="t-verde">T</span> <span class="t-verde">${total}</span></span></div>`;
+  $('quadroArea').innerHTML=`<div class="quadro"><h2>Semana ${semana.week_no} ${MESES[semana.month-1]} ♥</h2>
+    <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>${linhas}
+    <div class="q-linha" style="border-top:2px dashed rgba(255,255,255,.5);margin-top:8px;padding-top:10px">
+    <span>Total de peças</span><b>${total}</b></div>${pt}</div>`;
+  $('resumoSemana').innerHTML=cortes.map(c=>`<div class="linha"><span>${esc(c.title)}</span><b>${pecasSelecionadas(c.id)} peças</b></div>`).join('')
+    +`<div class="linha total"><span>Total</span><span>${total} peças</span></div>`;
+  if(ehGerente()){
+    $('metaSemanaInput').value=semana.goal||'';
+    $('btnTravar').textContent=semana.locked?'Destravar semana':'Travar semana';
+    $('btnFecharSemana').textContent=semana.closed?'Reabrir semana':'Fechar semana';
+  }
+}
+$('btnZap').onclick=()=>{
+  let txt=`Smart Produções — Semana ${semana.week_no} ${MESES[semana.month-1]}\n`
+    +cortes.map(c=>`• ${c.title}: ${pecasSelecionadas(c.id)} peças`).join('\n')
+    +`\nTotal: ${totalSemana()} peças`;
+  if($('zapComGanho').checked&&!ehAuxiliar())txt+=`\nVou receber: ${dinheiro(meuGanhoSemana())}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+};
+$('btnMetaSemana').onclick=async()=>{const g=+$('metaSemanaInput').value||null;
+  await sb.from('weeks').update({goal:g}).eq('id',semana.id);toast('Meta salva.');carregarTudo(true);};
+$('btnTravar').onclick=async()=>{await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id);carregarTudo(true);};
+$('btnFecharSemana').onclick=async()=>{await sb.from('weeks').update({closed:!semana.closed}).eq('id',semana.id);carregarTudo(true);};
+function desenharHistorico(){
+  $('historicoSemanas').innerHTML=semanasTodas.map(w=>
+    `<div class="linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span>
+     <span>${w.id===semana.id?'<b>'+totalSemana()+' peças (atual)</b>':(w.closed?'fechada':'')}</span></div>`).join('')
+    ||'Sem histórico ainda.';
+}
+
+// ---------- Costureiro (tesoura) ----------
+function desenharCostureiro(){
+  const el=$('costureiroArea');
+  if(ehAuxiliar()){
+    el.innerHTML=`<div class="card"><h2>Costureiro</h2>
+      <div class="aviso">Você não é costureiro e nem gerente de produção. Essa parte está restrita somente a esses cargos. Obrigado.</div></div>
+      <div class="card"><h2>Meu ganho</h2>
+      <label>Como você recebe?</label>
+      <div class="escolha" id="auxTipo">
+        <button data-t="diaria" class="${ajustes.pay_type==='diaria'?'sel':''}">Por diária</button>
+        <button data-t="semana" class="${ajustes.pay_type==='semana'?'sel':''}">Por semana</button></div>
+      <label>Valor da diária</label><input type="number" step="0.01" min="0" id="auxDiaria" value="${ajustes.daily_value||''}">
+      <label>Valor da semana</label><input type="number" step="0.01" min="0" id="auxSemana" value="${ajustes.weekly_value||''}">
+      <button class="btn bloco" id="btnAuxSalvar">Salvar</button>
+      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(meuGanhoSemana())}</span></div>
+      <p class="pequeno-txt">Só você vê esse valor.</p></div>`;
+    ligarTipoPagamento('auxTipo');$('btnAuxSalvar').onclick=salvarDiario;return;
+  }
+  const porPeca=ajustes.pay_type==='peca';
+  let html=`<div class="card"><h2>Meu valor</h2>
+    <label>Você é costureiro por peça ou por diária?</label>
+    <div class="escolha" id="tipoPag">
+      <button data-t="peca" class="${porPeca?'sel':''}">Por peça</button>
+      <button data-t="diaria" class="${ajustes.pay_type==='diaria'?'sel':''}">Por diária</button>
+      <button data-t="semana" class="${ajustes.pay_type==='semana'?'sel':''}">Por semana</button></div>`;
+  if(porPeca){
+    html+=`<label>Meu valor por peça (só você vê)</label>
+      <input type="number" step="0.01" min="0" id="valorPeca" value="${Number(ajustes.piece_value).toFixed(2)}">
+      <button class="btn bloco" id="btnValorPeca">Usar este valor</button>`;
+  }else{
+    html+=`<label>Valor da diária</label><input type="number" step="0.01" min="0" id="auxDiaria" value="${ajustes.daily_value||''}">
+      <label>Valor da semana</label><input type="number" step="0.01" min="0" id="auxSemana" value="${ajustes.weekly_value||''}">
+      <button class="btn bloco" id="btnAuxSalvar">Salvar</button>
+      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(meuGanhoSemana())}</span></div>`;
+  }
+  html+='</div>';
+  if(porPeca){
+    html+=cortes.map(c=>{const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
+      return `<div class="card"><h2>${esc(c.title)}</h2>
+      <div class="linha"><span>Peças selecionadas</span><b>${g.pecas}</b></div>
+      <div class="linha"><span>Peças × meu valor</span><b>${dinheiro(g.base)}</b></div>
+      <label>Bônus por peça deste corte ${ehGerente()?'':'(só gerente muda)'}</label>
+      <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()?'':'disabled'}>
+      <label>Dividir o bônus por quantas pessoas?</label>
+      <div class="escolha pessoas" data-corte="${c.id}">${[1,2,3,4,5,6,7,8,9,10].map(n=>
+        `<button data-n="${n}" class="${b.people===n?'sel':''}" ${ehGerente()?'':'disabled'}>${n}</button>`).join('')}</div>
+      ${ehGerente()?`<button class="btn bloco" onclick="salvarBonus('${c.id}')">Salvar bônus</button>`:''}
+      <div class="linha"><span>Meu bônus dividido</span><b>${dinheiro(g.bonusDividido)}</b></div>
+      <div class="linha total"><span>Pré-total deste corte</span><span>${dinheiro(g.preTotal)}</span></div></div>`;}).join('');
+    html+=`<div class="card"><div class="linha total" style="border:none;margin:0">
+      <span>Total final da semana</span><span>${dinheiro(meuGanhoSemana())}</span></div></div>`;
+  }
+  html+=`<div class="card"><h2>Histórico do mês</h2><div id="histMes">Carregando…</div>
+    <p class="pequeno-txt">Peças e ganho do mês, só para você.</p></div>`;
+  el.innerHTML=html;
+  ligarTipoPagamento('tipoPag');
+  if(porPeca){
+    $('btnValorPeca').onclick=mudarValorPeca;
+    el.querySelectorAll('.pessoas button').forEach(b=>b.onclick=()=>{
+      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));});
+  }else $('btnAuxSalvar').onclick=salvarDiario;
+  desenharHistoricoMes();
+}
+function ligarTipoPagamento(id){
+  const box=$(id);if(!box)return;
+  box.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+    ajustes.pay_type=b.dataset.t;await salvarAjustes();desenharCostureiro();desenharQuadro();});
+}
+async function salvarAjustes(){
+  const {error}=await sb.from('private_settings').upsert({user_id:eu.id,piece_value:ajustes.piece_value,
+    pay_type:ajustes.pay_type,daily_value:ajustes.daily_value||0,weekly_value:ajustes.weekly_value||0,
+    updated_at:new Date().toISOString()});
+  if(error)toast(traduzErro(error.message));
+}
+async function salvarDiario(){
+  ajustes.daily_value=+$('auxDiaria').value||0;ajustes.weekly_value=+$('auxSemana').value||0;
+  await salvarAjustes();toast('Salvo. Só você vê.');desenharCostureiro();desenharQuadro();
+}
+async function mudarValorPeca(){
+  const novo=+$('valorPeca').value;
+  if(!(novo>=0))return toast('Escreva o valor por peça.');
+  const antigo=Number(ajustes.piece_value);
+  ajustes.piece_value=novo;desenharCostureiro();desenharQuadro();
+  if(novo===antigo){await salvarAjustes();return;}
+  modal(`<h2>Novo padrão?</h2><p style="margin-top:8px">Você quer que esse seja o novo padrão?</p>
+    <p class="pequeno-txt">${dinheiro(novo)} por peça em todos os cortes.</p>
+    <div class="acoes"><button class="btn sec" id="mPadNao">Não, só agora</button><button class="btn" id="mPadSim">Sim</button></div>`);
+  $('mPadSim').onclick=async()=>{await salvarAjustes();fecharModal();toast('Novo padrão salvo.');};
+  $('mPadNao').onclick=()=>{fecharModal();toast('Valor usado agora, padrão continua '+dinheiro(antigo)+'.');};
+}
+window.salvarBonus=async id=>{
+  const valor=+$('bonus-'+id).value||0;
+  const sel=document.querySelector(`.pessoas[data-corte="${id}"] button.sel`);
+  const pessoas=sel?+sel.dataset.n:6;
+  const {error}=await sb.from('cut_bonus').upsert({cut_id:id,bonus_per_piece:valor,people:pessoas,updated_at:new Date().toISOString()});
+  if(error)return toast(traduzErro(error.message));
+  toast('Bônus salvo.');carregarTudo(true);
+};
+async function desenharHistoricoMes(){
+  const el=$('histMes');if(!el)return;
+  const agora=new Date();
+  const semanasMes=semanasTodas.filter(w=>w.year===agora.getFullYear()&&w.month===agora.getMonth()+1);
+  if(!semanasMes.length){el.textContent='Sem semanas neste mês ainda.';return;}
+  const ids=semanasMes.map(w=>w.id);
+  const {data:cs}=await sb.from('cuts').select('id,week_id').in('week_id',ids);
+  const corteIds=(cs||[]).map(c=>c.id);
+  let pecas=0,ganho=0;
+  if(corteIds.length){
+    const {data:ps}=await sb.from('packages').select('*').in('cut_id',corteIds).eq('selected',true);
+    const porCorte={};(ps||[]).forEach(p=>porCorte[p.cut_id]=(porCorte[p.cut_id]||0)+p.qty);
+    pecas=Object.values(porCorte).reduce((s,n)=>s+n,0);
+    if(ajustes.pay_type==='peca'&&!ehAuxiliar()){
+      const {data:bs}=await sb.from('cut_bonus').select('*').in('cut_id',corteIds);
+      const bmap={};(bs||[]).forEach(b=>bmap[b.cut_id]=b);
+      ganho=Object.entries(porCorte).reduce((s,[cid,n])=>{
+        const b=bmap[cid]||{bonus_per_piece:0,people:6};
+        return s+n*Number(ajustes.piece_value)+n*Number(b.bonus_per_piece)/Math.max(1,b.people);},0);
+    }
+  }
+  if(ajustes.pay_type!=='peca')ganho=meuGanhoSemana()*semanasMes.length;
+  el.innerHTML=`<div class="linha"><span>${MESES[agora.getMonth()]} ${agora.getFullYear()}</span><b>${pecas} peças</b></div>
+    <div class="linha total"><span>Ganho do mês</span><span>${dinheiro(ganho)}</span></div>`;
+}
+
+// ---------- Sexta: fecha sexta ou sábado ----------
+async function perguntaSexta(){
+  if(new Date().getDay()!==5||!semana||semana.closed)return;
+  const {data}=await sb.from('user_week_state').select('*').eq('user_id',eu.id).eq('week_id',semana.id).maybeSingle();
+  if(data&&data.close_choice)return;
+  modal(`<h2>Fechamento da semana</h2>
+    <p style="margin-top:8px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>
+    <p style="margin-top:6px">A semana fecha sexta ou sábado?</p>
+    <div class="acoes"><button class="btn sec" id="mSexta">Fecha sexta</button><button class="btn" id="mSabado">Fecha sábado</button></div>`);
+  const responder=async escolha=>{
+    await sb.from('user_week_state').upsert({user_id:eu.id,week_id:semana.id,close_choice:escolha});
+    fecharModal();toast(escolha==='sexta'?'Anotado: fecha sexta.':'Anotado: fecha sábado.');};
+  $('mSexta').onclick=()=>responder('sexta');$('mSabado').onclick=()=>responder('sabado');
+}
+
+// ---------- Sugestão / Usuários ----------
+$('btnSugestao').onclick=async()=>{
+  const nome=$('sugNome').value.trim(),texto=$('sugTexto').value.trim();
+  if(nome.length<2||texto.length<2)return $('sugMsg').innerHTML='<div class="erro">Escreva seu nome e a sugestão.</div>';
+  const {error}=await sb.from('suggestions').insert({user_id:eu.id,name:nome,text:texto});
+  if(error)return $('sugMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;
+  $('sugTexto').value='';$('sugMsg').innerHTML='<div class="ok">Sugestão enviada. Obrigado!</div>';
+  if(ehDono())carregarTudo(true);
+};
+function desenharSugestoes(){
+  if(!ehDono())return;
+  $('listaSugestoes').innerHTML=sugestoes.length?sugestoes.map(s=>
+    `<div class="usuario"><div><div class="nome">${esc(s.name)}</div><div>${esc(s.text)}</div>
+     <div class="sub">${new Date(s.created_at).toLocaleString('pt-BR')}</div></div></div>`).join('')
+    :'Nenhuma sugestão ainda.';
+}
+function desenharUsuarios(){
+  if(!ehDono())return;
+  const rotulo={pending:'aguardando aprovação',approved:'aprovado',blocked:'bloqueado',rejected:'recusado'};
+  $('listaUsuarios').innerHTML=usuarios.map(u=>`<div class="usuario">
+    <img src="${u.photo_data}" alt="">
+    <div style="flex:1"><div class="nome">${esc(u.full_name)}</div>
+    <div class="sub">${esc(u.email)}</div>
+    <div class="sub">${u.category==='gerente'?'gerente de produção':u.category||'sem categoria'}</div>
+    <span class="etiqueta ${u.status==='pending'?'pendente':u.status==='blocked'||u.status==='rejected'?'bloqueado':''}">${rotulo[u.status]}</span>
+    ${u.id!==eu.id?`<div class="escolha" style="margin-top:9px">
+      ${u.status!=='approved'?`<button onclick="mudarUsuario('${u.id}',{status:'approved'})">Aprovar</button>`:''}
+      ${u.status==='pending'?`<button onclick="mudarUsuario('${u.id}',{status:'rejected'})">Recusar</button>`:''}
+      <button class="${u.category==='gerente'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'gerente'})">Gerente de produção</button>
+      <button class="${u.category==='costureiro'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'costureiro'})">Costureiro</button>
+      <button class="${u.category==='auxiliar'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'auxiliar'})">Auxiliar</button>
+      ${u.status==='blocked'
+        ?`<button onclick="mudarUsuario('${u.id}',{status:'approved'})">Desbloquear</button>`
+        :`<button onclick="bloquearUsuario('${u.id}','${esc(u.full_name)}')">Bloquear</button>`}
+    </div>`:''}
+    </div></div>`).join('')||'Nenhum usuário ainda.';
+}
+window.mudarUsuario=async(id,campos)=>{
+  const {error}=await sb.from('profiles').update(campos).eq('id',id);
+  if(error)return toast(traduzErro(error.message));
+  toast('Salvo.');carregarTudo(true);};
+window.bloquearUsuario=async(id,nome)=>{
+  if(!await confirmar('Bloquear',`Bloquear ${nome}? A pessoa não vê mais nada no aplicativo.`,'Bloquear'))return;
+  mudarUsuario(id,{status:'blocked'});};
+
+// ---------- Abas (cada uma sua página) ----------
+document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav#abas button').forEach(x=>x.classList.toggle('sel',x===b));
+  document.querySelectorAll('.pagina').forEach(p=>p.classList.toggle('ativa',p.id==='pag-'+b.dataset.pag));
+  window.scrollTo({top:0});
+});
+
+iniciar();
+</script>
+</body>
+</html>

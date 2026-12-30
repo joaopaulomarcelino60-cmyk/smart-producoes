@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-16">
+<meta name="app-version" content="2026-12-30-17">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
-<link rel="manifest" href="manifest.json?v=2026-12-30-16">
+<link rel="manifest" href="manifest.json?v=2026-12-30-17">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--laranja:#e8821e;--azul:#1d3a5f;--verde:#1e5c3a;--vermelho:#c0392b}
@@ -112,6 +112,14 @@ nav#abas button.sel{color:#ffb25e}
 .modal .acoes{display:flex;gap:10px;margin-top:16px}.modal .acoes .btn{flex:1}
 .oculto{display:none!important}
 .pequeno-txt{font-size:13px;color:#4c6072;margin-top:6px}
+.leitura{margin-top:12px;text-align:left}
+.leitura .barra{height:16px;border:2px dashed var(--laranja);border-radius:999px;background:#fff;overflow:hidden}
+.leitura .barra i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--laranja) 0 10px,#ffb35c 10px 20px);transition:width .3s}
+.leitura details{margin-top:10px;background:#fff;border:2px dashed #c9a06a;border-radius:12px;padding:10px 12px}
+.leitura summary{font-weight:700;cursor:pointer;color:var(--azul)}
+.leitura pre{white-space:pre-wrap;word-break:break-word;font-size:13px;margin-top:8px;color:#33475c}
+.linha-pacote{border:2px dashed rgba(232,130,30,.55);border-radius:14px;padding:10px;margin:10px 0;background:#fffdf8}
+.linha-pacote .acoes-linha{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 /* Entrar / Criar conta no design do aplicativo: jeans, giz e costura laranja */
 #telaAuth{padding:6px 0 18px}
 .auth-cartao{background:linear-gradient(175deg,#ffffff 0%,#fffaf2 100%);border-radius:22px;padding:22px 18px 20px;margin-bottom:14px;
@@ -431,7 +439,8 @@ input[type=file]{display:none!important}
           <img id="corteFotoPrev" class="previa oculto" alt="Foto da notinha escolhida">
           <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha</button>
           <input type="file" id="corteFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto da notinha">
-          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha já salva no celular. Ela fica guardada no corte, atrás do botão Ver foto.</p>
+          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.</p>
+          <div class="leitura oculto" id="leituraNotinha"></div>
         </div>
         <h3>Pacotes</h3>
         <div id="linhasPacotes"></div>
@@ -639,13 +648,148 @@ function apagarPendente(){try{localStorage.removeItem(CHAVE_PENDENTE);}catch(e){
 let fotoCadastro=null;
 // Foto do cadastro vem da galeria, sem forçar a câmera ao vivo. Qualquer foto.
 $('btnFotoGaleria').onclick=()=>$('cadFoto').click();
+
+// ---------- Leitura da notinha (OCR no próprio navegador, sem custo) ----------
+// Ao escolher a foto, o aplicativo lê o texto aqui no aparelho (Tesseract.js),
+// identifica pacotes/peças/tamanhos e preenche as linhas para conferir e
+// corrigir antes de lançar. Número que não foi lido não é inventado: se a
+// leitura falhar ou vier incompleta, mostra o que leu e completa na mão.
+// PARSER_NOTINHA_INICIO
+function parseNotinha(texto){
+  const TAM=[34,36,38,40,42,44,46,48];
+  const pacotes=[],avisos=[];
+  const linhas=String(texto||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const nums=l=>(l.match(/\d+/g)||[]).map(Number);
+  const tamanhoExplicito=l=>{const m=l.match(/(?:tam(?:anho)?|n[ºo])\s*[:.\-]?\s*(34|36|38|40|42|44|46|48)\b/);return m?+m[1]:null;};
+  let cabecalho=null;
+  for(const bruta of linhas){
+    const l=bruta.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/(\d)[.,](\d{3})\b/g,'$1$2').replace(/[|]/g,'1');
+    const ns=nums(l);
+    if(!ns.length)continue;
+    if(/\b(total|geral|soma)\b/.test(l)&&!/tam/.test(l)){cabecalho=null;continue;}
+    // Cabeçalho de tabela: só tamanhos pares em ordem (34 36 38 40...)
+    if(ns.length>=3&&ns.every(n=>TAM.includes(n))&&ns.every((n,i)=>i===0||n>ns[i-1])){cabecalho=ns;continue;}
+    // Linha de quantidades embaixo do cabeçalho, na mesma ordem dos tamanhos.
+    // Outra linha igual embaixo = outro pacote de cada tamanho.
+    if(cabecalho&&ns.length===cabecalho.length&&!/[a-z]/.test(l.replace(/pecas?|pcs?|un/g,''))){
+      ns.forEach((q,i)=>{if(q>0&&q<=5000)pacotes.push({size:cabecalho[i],qty:q});});
+      continue;
+    }
+    const tam=tamanhoExplicito(l);
+    let m;
+    // "2 pacotes de 60 tam 38" / "tam 38: 2 pacotes x 60"
+    if((m=l.match(/(\d+)\s*(?:pacotes?|pct)\s*(?:de|x|com)\s*(\d+)/))){
+      const t=tam||ns.find(n=>TAM.includes(n)&&n!==+m[1]&&n!==+m[2]);
+      if(t&&+m[1]>=1&&+m[1]<=60&&+m[2]>0&&+m[2]<=5000){
+        for(let i=0;i<+m[1];i++)pacotes.push({size:t,qty:+m[2]});continue;}
+    }
+    // "3 pacotes, 360 peças, tam 38": divide igual só se fechar certinho.
+    if((m=l.match(/(\d+)\s*(?:pacotes?|pct)\b[^0-9]*(\d+)\s*(?:pecas?|pcs?)/))){
+      const t=tam||ns.find(n=>TAM.includes(n)&&n!==+m[1]&&n!==+m[2]);
+      if(t&&+m[1]>=1&&+m[2]>0){
+        if(+m[2]%+m[1]===0){for(let i=0;i<+m[1];i++)pacotes.push({size:t,qty:+m[2]/+m[1]});}
+        else{pacotes.push({size:t,qty:+m[2]});
+          avisos.push('Linha “'+bruta+'”: '+m[2]+' peças em '+m[1]+' pacotes não divide igual; deixei um pacote só para você corrigir.');}
+        continue;}
+    }
+    // "38: 2x60" / "2x60 tam 38"
+    if((m=l.match(/(?:^|\s)(\d+)\s*[x*]\s*(\d+)(?:\s|$)/))&&!TAM.includes(+m[1])){
+      const t=tam||ns.find(n=>TAM.includes(n)&&n!==+m[1]&&n!==+m[2]);
+      if(t&&+m[1]>=1&&+m[1]<=60&&+m[2]>0&&+m[2]<=5000){
+        for(let i=0;i<+m[1];i++)pacotes.push({size:t,qty:+m[2]});continue;}
+    }
+    // "120 peças tam 38"
+    if((m=l.match(/(\d+)\s*(?:pecas?|pcs?)\b/))&&tam){
+      if(+m[1]>0&&+m[1]<=5000){pacotes.push({size:tam,qty:+m[1]});continue;}
+    }
+    // "38 - 120" / "38: 120" / "tam 38 120" / "38 120 90" (pacotes do mesmo tamanho)
+    const inicio=TAM.includes(ns[0])?ns[0]:tam;
+    if(inicio){
+      const qtds=(TAM.includes(ns[0])?ns.slice(1):ns.filter(n=>n!==tam))
+        .filter(q=>q>0&&q<=5000);
+      // Sem palavra de pacote/peça e quantidade igual a tamanho pode ser
+      // outra coluna da tabela; só aceita com separador ou palavra na linha.
+      if(qtds.length&&(/[-:=]/.test(l)||/pecas?|pcs?|pacotes?|tam/.test(l)||qtds.some(q=>!TAM.includes(q)))){
+        qtds.forEach(q=>pacotes.push({size:inicio,qty:q}));continue;
+      }
+    }
+    if(/tam|pacote|peca/.test(l))avisos.push('Não entendi a linha: “'+bruta+'”. Confira e complete na mão se precisar.');
+  }
+  return{pacotes:pacotes.slice(0,60),avisos};
+}
+// PARSER_NOTINHA_FIM
+let tesseractPromise=null,arquivoNotinhaAtual=null,lendoNotinha=false;
+function carregarTesseract(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  if(!tesseractPromise)tesseractPromise=new Promise((res,rej)=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    sc.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('leitor não carregou'));
+    sc.onerror=()=>{tesseractPromise=null;rej(new Error('sem internet para baixar o leitor'));};
+    document.head.appendChild(sc);});
+  return tesseractPromise;
+}
+function prepararImagemOCR(file){return new Promise((res,rej)=>{
+  const img=new Image();const url=URL.createObjectURL(file);
+  img.onload=()=>{URL.revokeObjectURL(url);
+    const escala=Math.min(2.5,2000/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*escala));c.height=Math.max(1,Math.round(img.height*escala));
+    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+    try{const d=ctx.getImageData(0,0,c.width,c.height),px=d.data;
+      for(let i=0;i<px.length;i+=4){const g=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+        const v=Math.max(0,Math.min(255,(g-128)*1.4+128));px[i]=px[i+1]=px[i+2]=v;}
+      ctx.putImageData(d,0,0);}catch(e){}
+    res(c);};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('foto não abriu para leitura'));};
+  img.src=url;});}
+function leituraUI(html){const el=$('leituraNotinha');el.classList.remove('oculto');el.innerHTML=html;}
+async function lerNotinha(arquivo){
+  if(!arquivo||lendoNotinha)return;lendoNotinha=true;
+  const progresso=(txt,pct)=>leituraUI(
+    `<div class="aviso">🧾 ${esc(txt)}</div><div class="barra" style="margin-top:8px"><i style="width:${Math.round(pct||0)}%"></i></div>`);
+  try{
+    progresso('Preparando a leitura da notinha…',5);
+    const [Tesseract,canvas]=await Promise.all([carregarTesseract(),prepararImagemOCR(arquivo)]);
+    const {data}=await Tesseract.recognize(canvas,'por',{logger:m=>{
+      if(m.status==='recognizing text')progresso('Lendo a notinha todinha… '+Math.round((m.progress||0)*100)+'%',10+(m.progress||0)*90);
+      else progresso('Baixando o leitor da notinha (só na primeira vez)…',8);}});
+    const texto=(data&&data.text||'').trim();
+    const {pacotes:lidos,avisos}=parseNotinha(texto);
+    const detalhe=texto?`<details><summary>Ver o que o aplicativo leu</summary><pre>${esc(texto)}</pre></details>`:'';
+    if(lidos.length){
+      $('linhasPacotes').innerHTML='';
+      lidos.forEach(p=>addLinhaPacote(p.size,p.qty));
+      const tot=lidos.reduce((s,p)=>s+p.qty,0);
+      leituraUI(`<div class="ok">✅ Li a notinha: <b>${lidos.length} pacote(s)</b>, <b>${tot} peças</b> no total `+
+        `(${lidos.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
+        avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+
+        `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+    }else{
+      leituraUI(`<div class="aviso">Não consegui identificar os pacotes nessa foto. A foto continua guardada atrás do Ver foto. `+
+        `Complete os pacotes na mão abaixo, sem travar, ou troque por uma foto mais perto e com luz.</div>`+
+        avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+
+        `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+    }
+    const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
+  }catch(e){
+    leituraUI(`<div class="aviso">Não consegui ler a notinha agora (${esc(e.message||'erro na leitura')}). `+
+      `A foto continua guardada atrás do Ver foto e dá para completar os pacotes na mão abaixo.</div>`+
+      `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+    const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
+  }finally{lendoNotinha=false;}
+}
+
 // Foto da notinha: botão grande do tema com prévia, sem seletor de arquivo cru.
 function limparFotoCorte(){
+  arquivoNotinhaAtual=null;
+  $('leituraNotinha').classList.add('oculto');$('leituraNotinha').innerHTML='';
   $('corteFoto').value='';
   $('corteFotoPrev').removeAttribute('src');$('corteFotoPrev').classList.add('oculto');
   $('corteFotoVazia').classList.remove('oculto');
   $('btnCorteFoto').textContent='Escolher foto da notinha';
-  $('corteFotoAjuda').textContent='Escolha a foto da notinha já salva no celular. Ela fica guardada no corte, atrás do botão Ver foto.';
+  $('corteFotoAjuda').textContent='Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.';
 }
 $('btnCorteFoto').onclick=()=>$('corteFoto').click();
 $('corteFoto').addEventListener('change',async e=>{
@@ -656,8 +800,10 @@ $('corteFoto').addEventListener('change',async e=>{
     $('corteFotoPrev').classList.remove('oculto');
     $('corteFotoVazia').classList.add('oculto');
     $('btnCorteFoto').textContent='Trocar foto da notinha';
-    $('corteFotoAjuda').textContent='Foto escolhida. Se não ficou boa, toque em trocar foto.';
+    $('corteFotoAjuda').textContent='Foto escolhida e guardada atrás do Ver foto. Lendo os pacotes e as peças…';
     $('lancarMsg').innerHTML='';
+    arquivoNotinhaAtual=arquivo;
+    lerNotinha(arquivo);
   }catch(err){
     $('lancarMsg').innerHTML=`<div class="erro">${esc(err.message)}</div>`;
     limparFotoCorte();
@@ -988,18 +1134,23 @@ function montarLancar(){
     $('metaTamanhos').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',+x.dataset.t===metaTamanhoSel));
   });
 }
-function addLinhaPacote(){
-  const div=document.createElement('div');
-  div.innerHTML=`<div class="escolha tamanhos">${TAMANHOS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('')}</div>
-    <label>Peças neste pacote</label><input type="number" class="qtd" min="1" placeholder="Ex.: 120">`;
+function addLinhaPacote(tamanho,qtd){
+  const div=document.createElement('div');div.className='linha-pacote';
+  if(tamanho)div.dataset.tamanho=tamanho;
+  div.innerHTML=`<div class="escolha tamanhos">${TAMANHOS.map(t=>`<button type="button" data-t="${t}" class="${t===tamanho?'sel':''}">${t}</button>`).join('')}</div>
+    <label>Peças neste pacote</label><input type="number" class="qtd" min="1" placeholder="Ex.: 120" value="${qtd||''}">
+    <div class="acoes-linha"><label class="pacote" style="margin:0;flex:1"><input type="checkbox" class="vai-fazer" checked> Vai fazer este pacote</label>
+    <button type="button" class="btn pequeno perigo remover-pacote">Remover</button></div>`;
   div.querySelectorAll('.tamanhos button').forEach(b=>b.onclick=()=>{
     div.querySelectorAll('.tamanhos button').forEach(x=>x.classList.toggle('sel',x===b));div.dataset.tamanho=b.dataset.t;});
+  div.querySelector('.remover-pacote').onclick=()=>div.remove();
   $('linhasPacotes').appendChild(div);
 }
 $('btnAddPacote').onclick=addLinhaPacote;
 $('btnLancar').onclick=async()=>{
   const titulo=$('corteTitulo').value.trim();
-  const linhas=[...$('linhasPacotes').children].map(d=>({size:+d.dataset.tamanho,qty:+d.querySelector('.qtd').value}))
+  const linhas=[...$('linhasPacotes').children].map(d=>({size:+d.dataset.tamanho,qty:+d.querySelector('.qtd').value,
+      selected:d.querySelector('.vai-fazer')?d.querySelector('.vai-fazer').checked:true}))
     .filter(l=>l.size&&l.qty>0);
   if(!titulo)return $('lancarMsg').innerHTML='<div class="erro">Escreva o nome do corte.</div>';
   if(!linhas.length)return $('lancarMsg').innerHTML='<div class="erro">Escolha o tamanho e a quantidade de pelo menos um pacote.</div>';
@@ -1011,7 +1162,7 @@ $('btnLancar').onclick=async()=>{
     target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
     status:statusLancamento,ordem:await proximaOrdem(semana.id)});
   if(error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;}
-  await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l,selected:true})));
+  await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l})));
   await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:0,people:6});
   $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
   $('corteTitulo').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();

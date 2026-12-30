@@ -595,6 +595,7 @@ function desenharCortes(){
       ${ehGerente()?`<button class="btn sec pequeno" onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
       <div class="linha"><span>Selecionado</span><b>${sel} peças</b></div>
       <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
+      ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" onclick="passarResto('${c.id}')">Passar resto para a próxima semana</button>`:''}
       ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" onclick="removerCorte('${c.id}')">Remover corte</button>`
         :`<button class="btn sec pequeno" style="margin-top:10px" onclick="toast('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div>`;}).join('');
@@ -605,6 +606,69 @@ window.verFoto=id=>{const c=cortes.find(x=>x.id===id);
 window.alternarPacote=async(id,sel)=>{const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
   if(error)toast(traduzErro(error.message));carregarTudo(true);};
 window.selecionarTodos=async id=>{await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
+function infoProximaSemana(s){
+  if(s.week_no<4)return{year:s.year,month:s.month,week_no:s.week_no+1};
+  if(s.month<12)return{year:s.year,month:s.month+1,week_no:1};
+  return{year:s.year+1,month:1,week_no:1};
+}
+async function garantirSemanaInfo(info){
+  let {data}=await sb.from('weeks').select('*').match(info).maybeSingle();
+  if(!data){const r=await sb.from('weeks').insert({...info,goal:semana.goal||2000}).select().single();
+    if(r.error)throw r.error;data=r.data;}
+  return data;
+}
+function titulosParte(titulo){
+  const m=String(titulo).match(/^(.*?)\s*—\s*Parte\s+(\d+)\s+do corte$/i);
+  const base=(m?m[1]:titulo).trim(),atual=m?+m[2]:1;
+  const montar=n=>{const suf=` — Parte ${n} do corte`;
+    return base.slice(0,120-suf.length).trim()+suf;};
+  return{original:m?titulo:montar(1),novo:montar(atual+1),parteNova:atual+1};
+}
+window.passarResto=async id=>{
+  if(!ehGerente())return toast('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const c=cortes.find(x=>x.id===id);if(!c)return;
+  const naoSel=pacotesDoCorte(id).filter(p=>!p.selected);
+  const restoPecas=naoSel.reduce((s,p)=>s+p.qty,0),selPecas=pecasSelecionadas(id);
+  if(!naoSel.length||!restoPecas)return toast('Não há resto: todos os pacotes já estão selecionados.');
+  if(semana.locked&&!ehDono())return toast('Semana travada. Destrave a semana para passar o resto.');
+  const destino=infoProximaSemana(semana),tit=titulosParte(c.title);
+  const ok=await confirmar('Passar resto para a próxima semana',
+    `Vão ${naoSel.length} pacote(s), ${restoPecas} peças, para a Semana ${destino.week_no} ${MESES[destino.month-1]} como “${tit.novo}”, já selecionados lá. `+
+    `Aqui ficam ${selPecas} peças em “${tit.original}”. Nada é duplicado: ${selPecas} + ${restoPecas} = ${selPecas+restoPecas} peças.`,
+    'Passar resto');
+  if(!ok)return;
+  let novo=null;
+  try{
+    const semanaDestino=await garantirSemanaInfo(destino);
+    if(semanaDestino.locked&&!ehDono())return toast('A próxima semana está travada. Destrave para receber o resto.');
+    const r=await sb.from('cuts').insert({week_id:semanaDestino.id,title:tit.novo,photo_data:c.photo_data,
+      target_qty:null,size_min:null,size_max:null,created_by:eu.id}).select().single();
+    if(r.error)throw r.error;novo=r.data;
+    const b=bonus[id]||{bonus_per_piece:0,people:6};
+    const rb=await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:b.bonus_per_piece,people:b.people});
+    if(rb.error)throw rb.error;
+    const ids=naoSel.map(p=>p.id);
+    const rm=await sb.from('packages').update({cut_id:novo.id,selected:true}).in('id',ids);
+    if(rm.error)throw rm.error;
+    if(tit.original!==c.title){
+      const rt=await sb.from('cuts').update({title:tit.original}).eq('id',id);
+      if(rt.error){ // volta os pacotes e apaga a parte nova para não duplicar nem perder
+        await sb.from('packages').update({cut_id:id,selected:false}).in('id',ids);
+        await sb.from('cuts').delete().eq('id',novo.id);novo=null;throw rt.error;}
+    }
+    modal(`<h2>Resto passado</h2><p style="margin-top:8px">“${esc(tit.novo)}” foi para a Semana ${destino.week_no} ${MESES[destino.month-1]} com ${restoPecas} peças já selecionadas. A equipe recebe o aviso de corte novo.</p>
+      <div class="acoes"><button class="btn sec" id="mDesfazerResto">Desfazer</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
+    $('mDesfazerResto').onclick=async()=>{
+      await sb.from('packages').update({cut_id:id,selected:false}).in('id',ids);
+      if(tit.original!==c.title)await sb.from('cuts').update({title:c.title}).eq('id',id);
+      await sb.from('cuts').delete().eq('id',novo.id);
+      fecharModal();toast('Passagem desfeita. O resto voltou para este corte.');carregarTudo(true);};
+    carregarTudo(true);
+  }catch(err){
+    if(novo)await sb.from('cuts').delete().eq('id',novo.id);
+    toast(traduzErro(err.message||String(err)));carregarTudo(true);
+  }
+};
 window.removerCorte=async id=>{
   const c=cortes.find(x=>x.id===id);
   if(!await confirmar('Remover corte',`Remover “${c.title}”? Use quando o corte voltou ou não vai ser feito.`,'Remover'))return;

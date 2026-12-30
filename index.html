@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-3">
+<meta name="app-version" content="2026-12-30-4">
 <title>Smart Produções</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
@@ -1010,10 +1010,17 @@ $('btnSugestao').onclick=async()=>{
 };
 function desenharSugestoes(){
   if(!ehDono())return;
-  $('listaSugestoes').innerHTML=sugestoes.length?sugestoes.map(s=>
-    `<div class="usuario"><div><div class="nome">${esc(s.name)}</div><div>${esc(s.text)}</div>
+  $('listaSugestoes').innerHTML=sugestoes.length?sugestoes.map(s=>{
+    const u=usuarios.find(x=>x.id===s.user_id);
+    const foto=u&&typeof u.photo_data==='string'&&u.photo_data.startsWith('data:image/')?u.photo_data:'';
+    const categoria=u?(u.category==='gerente'?'gerente de produção':u.category||'sem categoria'):'';
+    return `<div class="usuario">${foto?`<img src="${esc(foto)}" alt="">`:''}<div style="flex:1">
+     <div class="nome">${esc(u?u.full_name:s.name)}</div>
+     ${u?`<div class="sub">${esc(u.email)}</div><div class="sub">${esc(categoria)}</div>`:''}
+     <div>${esc(s.text)}</div>
      <div class="sub">${new Date(s.created_at).toLocaleString('pt-BR')}</div>
-     <button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarSugestao('${s.id}')">Apagar sugestão</button></div></div>`).join('')
+     <button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarSugestao('${s.id}')">Apagar sugestão</button></div></div>`;
+  }).join('')
     :'Nenhuma sugestão ainda.';
 }
 window.apagarSugestao=async id=>{

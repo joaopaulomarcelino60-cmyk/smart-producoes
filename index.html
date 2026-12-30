@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-18">
+<meta name="app-version" content="2026-12-30-19">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
-<link rel="manifest" href="manifest.json?v=2026-12-30-17">
+<link rel="manifest" href="manifest.json?v=2026-12-30-19">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--laranja:#e8821e;--azul:#1d3a5f;--verde:#1e5c3a;--vermelho:#c0392b}
@@ -439,7 +439,7 @@ input[type=file]{display:none!important}
           <img id="corteFotoPrev" class="previa oculto" alt="Foto da notinha escolhida">
           <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha</button>
           <input type="file" id="corteFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto da notinha">
-          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.</p>
+          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.</p>
           <div class="leitura oculto" id="leituraNotinha"></div>
         </div>
         <h3>Pacotes</h3>
@@ -478,6 +478,17 @@ input[type=file]{display:none!important}
           <button id="btnTravar"></button><button id="btnFecharSemana"></button>
         </div>
       </div>
+      <div class="card">
+        <h2>Conferir foto do quadro com IA</h2>
+        <p class="pequeno-txt">Escolha a foto do quadro físico. A IA lê as linhas e confere com o aplicativo. Confira antes de fechar a semana.</p>
+        <div class="foto-tema">
+          <div class="foto-vazia" id="quadroFotoVazia" aria-hidden="true">🖍</div>
+          <img id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida">
+          <button class="btn-foto" id="btnQuadroFoto" type="button">Escolher foto do quadro</button>
+          <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto do quadro">
+          <div class="leitura oculto" id="leituraQuadro"></div>
+        </div>
+      </div>
       <div class="card"><h2>Histórico de semanas</h2><div id="historicoSemanas"></div></div>
     </section>
 
@@ -494,6 +505,13 @@ input[type=file]{display:none!important}
         <button class="btn bloco" id="btnSugestao">Enviar sugestão</button>
       </div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
+      <div class="card">
+        <h2>Perguntar para a IA</h2>
+        <p class="pequeno-txt">Pergunte sobre produção, meta, cortes e bônus. A IA usa só os dados que você já vê na tela; valor de outra pessoa não aparece.</p>
+        <label>Sua pergunta</label><textarea id="iaPergunta" placeholder="Ex.: quantas peças faltam para bater a meta?"></textarea>
+        <div id="iaResposta"></div>
+        <button class="btn bloco" id="btnPerguntarIA" type="button">Perguntar para a IA</button>
+      </div>
       <div class="card"><h2>Colocar na tela do celular</h2>
         <p>Se abriu pelo Messenger, abra este link no navegador do celular. Depois, no menu do navegador, toque em “Adicionar à tela inicial”. Fica como aplicativo, sem precisar atualizar.</p></div>
     </section>
@@ -746,7 +764,7 @@ function prepararImagemOCR(file){return new Promise((res,rej)=>{
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('foto não abriu para leitura'));};
   img.src=url;});}
 function leituraUI(html){const el=$('leituraNotinha');el.classList.remove('oculto');el.innerHTML=html;}
-async function lerNotinha(arquivo){
+async function lerNotinhaSimples(arquivo){
   if(!arquivo||lendoNotinha)return;lendoNotinha=true;
   const progresso=(txt,pct)=>leituraUI(
     `<div class="aviso">🧾 ${esc(txt)}</div><div class="barra" style="margin-top:8px"><i style="width:${Math.round(pct||0)}%"></i></div>`);
@@ -782,6 +800,131 @@ async function lerNotinha(arquivo){
   }finally{lendoNotinha=false;}
 }
 
+
+// ---------- IA de verdade (Gemini no servidor da Vercel) ----------
+// A chave fica só no servidor (/api/ia). Aqui vai apenas a foto/pergunta e o
+// resumo que a própria pessoa já vê. Se a IA falhar ou ainda não tiver chave,
+// a notinha cai para o leitor simples do celular, sem travar.
+async function chamarIA(acao,extra){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error('Entre na sua conta para usar a IA.');
+  let r;
+  try{
+    r=await fetch('/api/ia',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
+      body:JSON.stringify({acao,...extra})});
+  }catch(e){throw new Error('Sem internet para falar com a IA agora.');}
+  let dados=null;try{dados=await r.json();}catch(e){}
+  if(!r.ok||!dados||!dados.ok)
+    throw new Error((dados&&dados.mensagem)||'A IA não conseguiu responder agora.');
+  return dados.resultado;
+}
+function contextoIA(){
+  const ctx={
+    semana:{numero:semana.week_no,mes:MESES[semana.month-1],ano:semana.year,
+      meta:semana.goal||null,total_selecionado:totalSemana(),
+      faltam_para_meta:semana.goal?Math.max(0,semana.goal-totalSemana()):null,
+      fechada:!!semana.closed,travada:!!semana.locked},
+    cortes:cortes.map((c,i)=>({posicao:i+1,nome:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
+      pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
+      pacotes:pacotesDoCorte(c.id).map(p=>({tamanho:p.size,pecas:p.qty,selecionado:!!p.selected}))}))
+  };
+  // Ganho/bônus: só o da própria pessoa e só para quem pode ver. Auxiliar não
+  // recebe bônus de costureiro; ninguém recebe valor de outra pessoa.
+  if(!ehAuxiliar()){
+    ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
+    ctx.bonus_dos_cortes=cortes.map(c=>{const b=bonus[c.id]||{bonus_per_piece:0,people:6};
+      return{nome:c.title,bonus_por_peca:Number(b.bonus_per_piece||0),pessoas:b.people||6};});
+  }else{
+    ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
+  }
+  return ctx;
+}
+async function imagemParaIA(arquivo){
+  const dados=await comprimirFoto(arquivo,1800,1900000);
+  const m=String(dados).match(/^data:([^;]+);base64,(.+)$/);
+  if(!m)throw new Error('Essa foto não abriu para a IA. Escolha outra foto da galeria.');
+  return{mimeType:m[1],data:m[2]};
+}
+let lendoNotinhaIA=false;
+async function lerNotinha(arquivo){
+  if(!arquivo||lendoNotinhaIA||lendoNotinha)return;
+  lendoNotinhaIA=true;
+  leituraUI('<div class="aviso">🤖 A IA está lendo a notinha todinha…</div><div class="barra" style="margin-top:8px"><i style="width:45%"></i></div>');
+  try{
+    const imagem=await imagemParaIA(arquivo);
+    const r=await chamarIA('notinha',{imagem});
+    const lidos=(r.pacotes||[]).map(p=>({size:Number(p.tamanho),qty:Number(p.pecas)}))
+      .filter(p=>TAMANHOS.includes(p.size)&&p.qty>0);
+    if(!lidos.length)throw new Error('A IA não identificou pacotes nessa foto.');
+    if(r.titulo_sugerido&&!$('corteTitulo').value.trim())$('corteTitulo').value=r.titulo_sugerido;
+    $('linhasPacotes').innerHTML='';
+    lidos.forEach(p=>addLinhaPacote(p.size,p.qty));
+    const tot=lidos.reduce((soma,p)=>soma+p.qty,0);
+    leituraUI(`<div class="ok">🤖 A IA leu a notinha: <b>${lidos.length} pacote(s)</b>, <b>${tot} peças</b> no total `+
+      `(${lidos.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
+      (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+
+      (r.texto_lido?`<details><summary>Ver o que a IA leu</summary><pre>${esc(r.texto_lido)}</pre></details>`:'')+
+      `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+    const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
+  }catch(e){
+    leituraUI(`<div class="aviso">${esc(e.message||'A IA não conseguiu ler agora.')} Vou tentar o leitor simples do celular como reserva.</div>`);
+    await lerNotinhaSimples(arquivo);
+  }finally{lendoNotinhaIA=false;}
+}
+// Conferir foto do quadro físico com a IA.
+let arquivoQuadroAtual=null,conferindoQuadro=false;
+async function conferirQuadroIA(arquivo){
+  if(!arquivo||conferindoQuadro)return;conferindoQuadro=true;
+  const el=$('leituraQuadro');el.classList.remove('oculto');
+  el.innerHTML='<div class="aviso">🤖 A IA está lendo o quadro e conferindo com o aplicativo…</div><div class="barra" style="margin-top:8px"><i style="width:45%"></i></div>';
+  try{
+    const imagem=await imagemParaIA(arquivo);
+    const r=await chamarIA('quadro',{imagem,contexto:contextoIA()});
+    const bate=r.bate_com_aplicativo===true;
+    el.innerHTML=`<div class="${bate?'ok':'aviso'}">${bate?'✅':'⚠'} ${esc(r.resumo||'Conferência feita. Confira as linhas abaixo.')}</div>`+
+      (r.linhas||[]).map(l=>`<div class="linha"><span>${esc(l.nome)}</span><b>${Number(l.pecas).toLocaleString('pt-BR')} peças</b></div>`).join('')+
+      (r.total_lido!==null&&r.total_lido!==undefined?`<div class="linha total"><span>Total lido no quadro</span><span>${Number(r.total_lido).toLocaleString('pt-BR')} peças</span></div>`:'')+
+      `<div class="linha"><span>Total no aplicativo</span><b>${totalSemana().toLocaleString('pt-BR')} peças</b></div>`+
+      (r.diferenca!==null&&r.diferenca!==undefined&&r.diferenca!==0?`<div class="aviso">Diferença: ${r.diferenca>0?'+':''}${Number(r.diferenca).toLocaleString('pt-BR')} peças no quadro em relação ao aplicativo.</div>`:'')+
+      (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+
+      `<button class="btn sec pequeno" type="button" id="btnConferirQuadroDeNovo" style="margin-top:10px">Conferir de novo</button>`;
+    const b=$('btnConferirQuadroDeNovo');if(b)b.onclick=()=>conferirQuadroIA(arquivoQuadroAtual);
+  }catch(e){
+    el.innerHTML=`<div class="erro">${esc(e.message||'A IA não conseguiu conferir o quadro agora.')}</div>`+
+      `<button class="btn sec pequeno" type="button" id="btnConferirQuadroDeNovo" style="margin-top:10px">Tentar de novo</button>`;
+    const b=$('btnConferirQuadroDeNovo');if(b)b.onclick=()=>conferirQuadroIA(arquivoQuadroAtual);
+  }finally{conferindoQuadro=false;}
+}
+$('btnQuadroFoto').onclick=()=>$('quadroFoto').click();
+$('quadroFoto').addEventListener('change',async e=>{
+  const arquivo=e.target.files[0];if(!arquivo)return;
+  try{
+    $('quadroFotoPrev').src=await comprimirFoto(arquivo,1200,850000);
+    $('quadroFotoPrev').classList.remove('oculto');
+    $('quadroFotoVazia').classList.add('oculto');
+    $('btnQuadroFoto').textContent='Trocar foto do quadro';
+    arquivoQuadroAtual=arquivo;
+    conferirQuadroIA(arquivo);
+  }catch(err){
+    const el=$('leituraQuadro');el.classList.remove('oculto');
+    el.innerHTML=`<div class="erro">${esc(err.message)}</div>`;
+  }
+});
+// Perguntar para a IA sobre produção/meta/bônus, só com dados da própria tela.
+$('btnPerguntarIA').onclick=async()=>{
+  const pergunta=$('iaPergunta').value.trim();
+  if(!pergunta)return $('iaResposta').innerHTML='<div class="erro">Escreva a pergunta para a IA.</div>';
+  const btn=$('btnPerguntarIA');btn.disabled=true;
+  $('iaResposta').innerHTML='<div class="aviso">🤖 A IA está conferindo os dados da tela…</div>';
+  try{
+    const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
+    $('iaResposta').innerHTML=`<div class="ok">${esc(r.resposta||'A IA não respondeu agora.')}</div>`;
+  }catch(e){
+    $('iaResposta').innerHTML=`<div class="erro">${esc(e.message||'A IA não conseguiu responder agora.')}</div>`;
+  }finally{btn.disabled=false;}
+};
+
 // Foto da notinha: botão grande do tema com prévia, sem seletor de arquivo cru.
 function limparFotoCorte(){
   arquivoNotinhaAtual=null;
@@ -790,7 +933,7 @@ function limparFotoCorte(){
   $('corteFotoPrev').removeAttribute('src');$('corteFotoPrev').classList.add('oculto');
   $('corteFotoVazia').classList.remove('oculto');
   $('btnCorteFoto').textContent='Escolher foto da notinha';
-  $('corteFotoAjuda').textContent='Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.';
+  $('corteFotoAjuda').textContent='Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.';
 }
 $('btnCorteFoto').onclick=()=>$('corteFoto').click();
 $('corteFoto').addEventListener('change',async e=>{

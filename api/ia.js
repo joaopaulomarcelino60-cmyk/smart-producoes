@@ -1,0 +1,368 @@
+'use strict';
+
+/*
+ * Smart Produções — IA de verdade (Gemini) no servidor da Vercel.
+ *
+ * A chave fica SOMENTE na variável de ambiente GEMINI_API_KEY da Vercel.
+ * Nunca coloque a chave neste arquivo, no index.html ou no chat.
+ *
+ * Segurança:
+ * - Só aceita POST de usuário logado no Supabase e aprovado no aplicativo.
+ * - Limita tamanho da foto/pergunta e frequência por usuário.
+ * - Não recebe nem devolve dado privado de outra pessoa: o aplicativo manda
+ *   apenas o resumo da tela da própria pessoa e o servidor corta campos
+ *   sensíveis do contexto antes de chamar a IA.
+ */
+
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.supabase.co';
+// Chave publishable é pública (a mesma do index.html); pode ser trocada por env.
+const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_FeqRZrF_7q_SRETPsjuUSw_c_AeflrR';
+const OWNER_EMAIL = 'joaopaulomarcelino60@gmail.com';
+const MODELO = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+
+const LIMITE_CORPO = 3_500_000;       // bytes do JSON recebido
+const LIMITE_IMAGEM_B64 = 2_800_000;  // ~2,1 MB de imagem
+const LIMITE_TEXTO = 12_000;          // pergunta + contexto
+const JANELA_MS = 60_000;
+const MAX_POR_MINUTO = 12;
+const MAX_POR_DIA = 150;
+const chamadas = new Map(); // por instância do servidor; freio simples antiabuso
+
+function responder(res, status, corpo) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(corpo));
+}
+
+function erro(res, status, codigo, mensagem) {
+  responder(res, status, { ok: false, codigo, mensagem });
+}
+
+function dentroDoLimite(chave) {
+  const agora = Date.now();
+  const dia = new Date(agora).toISOString().slice(0, 10);
+  let r = chamadas.get(chave);
+  if (!r || r.dia !== dia) r = { dia, totalDia: 0, recentes: [] };
+  r.recentes = r.recentes.filter(t => agora - t < JANELA_MS);
+  if (r.recentes.length >= MAX_POR_MINUTO || r.totalDia >= MAX_POR_DIA) {
+    chamadas.set(chave, r);
+    return false;
+  }
+  r.recentes.push(agora);
+  r.totalDia += 1;
+  chamadas.set(chave, r);
+  if (chamadas.size > 5000) chamadas.clear();
+  return true;
+}
+
+async function lerCorpo(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    if (req.body.length > LIMITE_CORPO) throw Object.assign(new Error('grande'), { codigo: 'MUITO_GRANDE' });
+    return JSON.parse(req.body || '{}');
+  }
+  const partes = [];
+  let total = 0;
+  for await (const parte of req) {
+    total += parte.length;
+    if (total > LIMITE_CORPO) throw Object.assign(new Error('grande'), { codigo: 'MUITO_GRANDE' });
+    partes.push(parte);
+  }
+  const texto = Buffer.concat(partes).toString('utf8');
+  return texto ? JSON.parse(texto) : {};
+}
+
+async function usuarioAprovado(req) {
+  const cab = String(req.headers.authorization || '');
+  const token = cab.startsWith('Bearer ') ? cab.slice(7).trim() : '';
+  if (!token) return null;
+
+  const cabecalhos = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token };
+  const rUser = await fetch(SUPABASE_URL + '/auth/v1/user', { headers: cabecalhos });
+  if (!rUser.ok) return null;
+  const user = await rUser.json();
+  if (!user || !user.id) return null;
+
+  const urlPerfil = SUPABASE_URL + '/rest/v1/profiles?select=id,email,status,category&id=eq.' +
+    encodeURIComponent(user.id) + '&limit=1';
+  const rPerfil = await fetch(urlPerfil, { headers: cabecalhos });
+  if (!rPerfil.ok) return null;
+  const perfis = await rPerfil.json();
+  const perfil = Array.isArray(perfis) ? perfis[0] : null;
+  if (!perfil) return null;
+
+  const ehDono = String(perfil.email || user.email || '').toLowerCase() === OWNER_EMAIL;
+  if (!ehDono && perfil.status !== 'approved') return { bloqueado: true, user, perfil };
+  return { user, perfil, ehDono };
+}
+
+function limparContexto(valor, profundidade) {
+  if (profundidade > 5) return undefined;
+  if (Array.isArray(valor)) return valor.slice(0, 80).map(v => limparContexto(v, profundidade + 1));
+  if (valor && typeof valor === 'object') {
+    const saida = {};
+    for (const [chave, v] of Object.entries(valor).slice(0, 60)) {
+      // Nunca repassar identificação/contato/foto/senha de ninguém para a IA.
+      if (/email|senha|password|token|foto|photo|telefone|phone|cpf|endereco|address/i.test(chave)) continue;
+      const limpo = limparContexto(v, profundidade + 1);
+      if (limpo !== undefined) saida[chave] = limpo;
+    }
+    return saida;
+  }
+  if (typeof valor === 'string') return valor.slice(0, 500);
+  if (typeof valor === 'number' || typeof valor === 'boolean' || valor === null) return valor;
+  return undefined;
+}
+
+function validarImagem(imagem) {
+  if (!imagem || typeof imagem !== 'object') return null;
+  const mime = String(imagem.mimeType || imagem.mime_type || '').toLowerCase();
+  const dados = String(imagem.data || '').replace(/^data:[^;]+;base64,/, '').replace(/\s/g, '');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) return null;
+  if (!dados || dados.length > LIMITE_IMAGEM_B64) return null;
+  if (!/^[A-Za-z0-9+/=]+$/.test(dados)) return null;
+  return { mime, dados };
+}
+
+const SCHEMA_NOTINHA = {
+  type: 'object',
+  properties: {
+    titulo_sugerido: { type: 'string' },
+    pacotes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          tamanho: { type: 'integer', enum: [34, 36, 38, 40, 42, 44, 46, 48] },
+          pecas: { type: 'integer', minimum: 1, maximum: 5000 }
+        },
+        required: ['tamanho', 'pecas']
+      }
+    },
+    texto_lido: { type: 'string' },
+    avisos: { type: 'array', items: { type: 'string' } }
+  },
+  required: ['pacotes', 'avisos']
+};
+
+const SCHEMA_QUADRO = {
+  type: 'object',
+  properties: {
+    linhas: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          nome: { type: 'string' },
+          pecas: { type: 'integer', minimum: 0, maximum: 100000 }
+        },
+        required: ['nome', 'pecas']
+      }
+    },
+    total_lido: { type: ['integer', 'null'] },
+    bate_com_aplicativo: { type: ['boolean', 'null'] },
+    diferenca: { type: ['integer', 'null'] },
+    resumo: { type: 'string' },
+    avisos: { type: 'array', items: { type: 'string' } }
+  },
+  required: ['linhas', 'resumo', 'avisos']
+};
+
+const SCHEMA_AJUDA = {
+  type: 'object',
+  properties: { resposta: { type: 'string' } },
+  required: ['resposta']
+};
+
+function montarPedido(acao, corpo, perfil) {
+  const contexto = limparContexto(corpo.contexto || {}, 0);
+  const contextoTxt = JSON.stringify(contexto).slice(0, LIMITE_TEXTO);
+  const categoria = perfil.category || 'sem categoria';
+
+  if (acao === 'notinha') {
+    return {
+      schema: SCHEMA_NOTINHA,
+      prompt:
+        'Você lê foto de notinha de corte de confecção de jeans no Brasil. ' +
+        'Identifique CADA PACOTE separadamente, com tamanho par entre 34 e 48 e quantidade de peças do pacote. ' +
+        'Tabela de tamanhos com quantidades embaixo: cada quantidade é um pacote daquele tamanho; ' +
+        'segunda linha de quantidades é outro pacote de cada tamanho. ' +
+        '"2 pacotes de 60 tam 38" vira dois pacotes tamanho 38 com 60 peças. ' +
+        'Não invente número que não esteja legível: se uma linha estiver ilegível ou ambígua, ' +
+        'não chute; explique em avisos. Ignore total geral, telefone, data e código que não seja pacote. ' +
+        'titulo_sugerido: nome curto do corte se estiver escrito, senão vazio. ' +
+        'texto_lido: transcrição fiel do que conseguiu ler. Responda só no formato pedido.'
+    };
+  }
+  if (acao === 'quadro') {
+    return {
+      schema: SCHEMA_QUADRO,
+      prompt:
+        'Você confere foto de quadro de giz de produção de confecção. Leia cada linha com nome do corte e peças, ' +
+        'e o total escrito se houver. Não invente número ilegível; avise em avisos. ' +
+        'Compare com os dados atuais do aplicativo abaixo: bate_com_aplicativo true se linhas e total conferem, ' +
+        'false se algo difere, null se não deu para conferir. diferenca = total lido no quadro menos total do aplicativo, ' +
+        'ou null. resumo curto em português dizendo se bateu e o que conferir. ' +
+        'Dados atuais do aplicativo (só desta pessoa/equipe, sem dado privado de outra pessoa): ' + contextoTxt
+    };
+  }
+  const pergunta = String(corpo.pergunta || '').trim().slice(0, 2000);
+  return {
+    schema: SCHEMA_AJUDA,
+    prompt:
+      'Você é a ajuda do aplicativo Smart Produções, de produção por peça em confecção de jeans. ' +
+      'Responda em português simples e curto, usando só os dados da tela abaixo e contas que dá para conferir. ' +
+      'Não invente número que não esteja nos dados; se faltar dado, diga o que falta. ' +
+      'Nunca revele nem chute valor por peça, diária, ganho ou dado privado de outra pessoa; ' +
+      'o contexto traz só o ganho da própria pessoa quando ela pode ver. ' +
+      'Categoria de quem pergunta: ' + categoria + '. ' +
+      'Dados atuais da tela: ' + contextoTxt + '\nPergunta: ' + pergunta
+  };
+}
+
+function sanearResultado(acao, dados) {
+  if (!dados || typeof dados !== 'object') return null;
+  if (acao === 'notinha') {
+    const pacotes = (Array.isArray(dados.pacotes) ? dados.pacotes : [])
+      .map(p => ({ tamanho: Number(p.tamanho), pecas: Math.round(Number(p.pecas)) }))
+      .filter(p => [34, 36, 38, 40, 42, 44, 46, 48].includes(p.tamanho) && p.pecas >= 1 && p.pecas <= 5000)
+      .slice(0, 60);
+    return {
+      titulo_sugerido: String(dados.titulo_sugerido || '').slice(0, 120),
+      pacotes,
+      texto_lido: String(dados.texto_lido || '').slice(0, 6000),
+      avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 12)
+    };
+  }
+  if (acao === 'quadro') {
+    return {
+      linhas: (Array.isArray(dados.linhas) ? dados.linhas : [])
+        .map(l => ({ nome: String(l.nome || '').slice(0, 120), pecas: Math.round(Number(l.pecas)) }))
+        .filter(l => l.nome && Number.isFinite(l.pecas) && l.pecas >= 0)
+        .slice(0, 60),
+      total_lido: Number.isFinite(Number(dados.total_lido)) && dados.total_lido !== null ? Math.round(Number(dados.total_lido)) : null,
+      bate_com_aplicativo: typeof dados.bate_com_aplicativo === 'boolean' ? dados.bate_com_aplicativo : null,
+      diferenca: Number.isFinite(Number(dados.diferenca)) && dados.diferenca !== null ? Math.round(Number(dados.diferenca)) : null,
+      resumo: String(dados.resumo || '').slice(0, 1000),
+      avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 12)
+    };
+  }
+  return { resposta: String(dados.resposta || '').slice(0, 4000) };
+}
+
+async function chamarGemini(chave, acao, corpo, perfil) {
+  const { schema, prompt } = montarPedido(acao, corpo, perfil);
+  const partes = [{ text: prompt }];
+  if (acao === 'notinha' || acao === 'quadro') {
+    const imagem = validarImagem(corpo.imagem);
+    if (!imagem) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
+    partes.push({ inline_data: { mime_type: imagem.mime, data: imagem.dados } });
+  }
+
+  const controlador = new AbortController();
+  const relogio = setTimeout(() => controlador.abort(), 45_000);
+  let resposta;
+  try {
+    resposta = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(MODELO) + ':generateContent',
+      {
+        method: 'POST',
+        signal: controlador.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: partes }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+            responseJsonSchema: schema
+          }
+        })
+      }
+    );
+  } finally {
+    clearTimeout(relogio);
+  }
+
+  if (!resposta.ok) {
+    const detalhe = await resposta.text().catch(() => '');
+    const limite = resposta.status === 429 || /quota|rate limit|resource_exhausted/i.test(detalhe);
+    throw Object.assign(new Error('gemini ' + resposta.status), {
+      codigo: limite ? 'LIMITE_IA' : 'IA_FALHOU',
+      status: resposta.status
+    });
+  }
+  const json = await resposta.json();
+  const texto = (((json.candidates || [])[0] || {}).content || {}).parts
+    ?.map(p => p.text || '').join('').trim();
+  if (!texto) throw Object.assign(new Error('vazio'), { codigo: 'IA_FALHOU' });
+  let dados;
+  try { dados = JSON.parse(texto); }
+  catch (e) { throw Object.assign(new Error('json'), { codigo: 'IA_FALHOU' }); }
+  const limpo = sanearResultado(acao, dados);
+  if (!limpo) throw Object.assign(new Error('formato'), { codigo: 'IA_FALHOU' });
+  return limpo;
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return erro(res, 405, 'METODO', 'Use o botão do aplicativo para falar com a IA.');
+
+  const tamanho = Number(req.headers['content-length'] || 0);
+  if (tamanho > LIMITE_CORPO) {
+    return erro(res, 413, 'MUITO_GRANDE', 'Foto grande demais para a IA. Escolha uma foto mais leve ou complete na mão.');
+  }
+
+  let corpo;
+  try { corpo = await lerCorpo(req); }
+  catch (e) {
+    if (e.codigo === 'MUITO_GRANDE') {
+      return erro(res, 413, 'MUITO_GRANDE', 'Foto grande demais para a IA. Escolha uma foto mais leve ou complete na mão.');
+    }
+    return erro(res, 400, 'PEDIDO_INVALIDO', 'Pedido incompleto. Tente de novo pelo aplicativo.');
+  }
+
+  const acao = String(corpo.acao || '');
+  if (!['notinha', 'quadro', 'ajuda'].includes(acao)) {
+    return erro(res, 400, 'ACAO_INVALIDA', 'Pedido de IA não reconhecido.');
+  }
+  if (acao === 'ajuda' && !String(corpo.pergunta || '').trim()) {
+    return erro(res, 400, 'SEM_PERGUNTA', 'Escreva a pergunta para a IA.');
+  }
+  if (JSON.stringify(corpo.contexto || {}).length > LIMITE_TEXTO) {
+    return erro(res, 413, 'MUITO_GRANDE', 'Dados demais para a IA conferir de uma vez.');
+  }
+
+  let sessao;
+  try { sessao = await usuarioAprovado(req); }
+  catch (e) { sessao = null; }
+  if (!sessao) return erro(res, 401, 'NAO_LOGADO', 'Entre na sua conta para usar a IA.');
+  if (sessao.bloqueado) {
+    return erro(res, 403, 'NAO_APROVADO', 'Sua conta ainda não foi aprovada pelo João, então a IA não abre.');
+  }
+  if (!dentroDoLimite(sessao.user.id)) {
+    return erro(res, 429, 'MUITAS_CHAMADAS', 'Muitas chamadas seguidas para a IA. Espere um minuto e tente de novo.');
+  }
+
+  const chave = process.env.GEMINI_API_KEY || '';
+  if (!chave) {
+    return erro(res, 503, 'SEM_CHAVE',
+      'A IA ainda não foi ligada: falta colocar a chave gratuita do Gemini na Vercel (GEMINI_API_KEY). O leitor simples continua como reserva.');
+  }
+
+  try {
+    const resultado = await chamarGemini(chave, acao, corpo, sessao.perfil);
+    responder(res, 200, { ok: true, acao, resultado });
+  } catch (e) {
+    if (e.codigo === 'IMAGEM_INVALIDA') {
+      return erro(res, 400, 'IMAGEM_INVALIDA', 'Essa foto não abriu para a IA. Escolha outra foto da galeria ou complete na mão.');
+    }
+    if (e.codigo === 'LIMITE_IA') {
+      return erro(res, 429, 'LIMITE_IA', 'A cota gratuita da IA acabou por agora. Espere um pouco; o leitor simples continua como reserva.');
+    }
+    if (e.name === 'AbortError') {
+      return erro(res, 504, 'IA_DEMOROU', 'A IA demorou demais para responder. Tente de novo ou complete na mão.');
+    }
+    return erro(res, 502, 'IA_FALHOU', 'A IA não conseguiu responder agora. Tente de novo; o leitor simples continua como reserva.');
+  }
+};

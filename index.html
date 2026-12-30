@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-13">
+<meta name="app-version" content="2026-12-30-14">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -145,6 +145,11 @@ nav#abas button.sel{color:#ffb25e}
 .auth-cartao input[type=text],.auth-cartao input[type=email],.auth-cartao input[type=password]{
  padding:16px 14px;border:2px solid #b9c9da;border-radius:14px;font-size:17px;background:#fbfdff;min-height:58px}
 .auth-cartao input:focus{border-color:var(--laranja);box-shadow:0 0 0 4px rgba(232,130,30,.18)}
+.senha-wrap{position:relative}
+.senha-wrap input{width:100%;padding-right:58px!important}
+.btn-olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:none;background:transparent;
+ font-size:23px;cursor:pointer;border-radius:12px;line-height:1}
+.btn-olho:active{background:#ffe9d2}
 .auth-cartao .btn.bloco{margin-top:20px;padding:16px 18px;font-size:18px;border-radius:14px;min-height:58px;
  background:linear-gradient(180deg,#ffb35c,var(--laranja) 58%,#cf6d0d);box-shadow:0 8px 20px rgba(232,130,30,.4);border:2px dashed rgba(255,255,255,.65)}
 .auth-foto{text-align:center;background:#fff8ef;border:2px dashed var(--laranja);border-radius:16px;padding:16px 12px 14px;margin-top:6px}
@@ -302,7 +307,7 @@ animation:riscoGiz .6s 1.78s ease-out both}
       </div>
       <form id="formEntrar">
         <label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="email" placeholder="seu@email.com" required>
-        <label for="loginSenha">Senha</label><input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha" required>
+        <label for="loginSenha">Senha</label><div class="senha-wrap"><input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha" required><button class="btn-olho" type="button" data-olho="loginSenha" aria-label="Mostrar senha">👁️</button></div>
         <label class="lembrar" for="lembrarConta"><input type="checkbox" id="lembrarConta" checked>
           <span><strong>Lembrar de mim / manter conectado</strong>
           <small>Entre uma vez e continue logado neste aparelho. Você só sai da conta quando quiser.</small></span></label>
@@ -315,13 +320,13 @@ animation:riscoGiz .6s 1.78s ease-out both}
           <div class="auth-foto-vazia" id="cadFotoVazia" aria-hidden="true">📷</div>
           <img id="cadFotoPrev" class="foto-prev oculto" alt="Foto escolhida para o cadastro">
           <button class="btn-galeria" id="btnFotoGaleria" type="button">Escolher foto da galeria</button>
-          <input type="file" id="cadFoto" accept="image/*" class="oculto" aria-label="Escolher foto da galeria">
-          <p class="pequeno-txt" id="cadFotoAjuda">Escolha uma foto sua já salva no celular, com o rosto aparecendo.</p>
+          <input type="file" id="cadFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto da galeria">
+          <p class="pequeno-txt" id="cadFotoAjuda">Escolha qualquer foto sua já salva no celular, com o rosto aparecendo. Qualquer formato e tamanho: o aplicativo ajusta sozinho.</p>
         </div>
         <label for="cadEmail">Email</label><input type="email" id="cadEmail" autocomplete="email" placeholder="seu@email.com" required>
-        <label for="cadSenha">Criar senha</label><input type="password" id="cadSenha" autocomplete="new-password" minlength="6" placeholder="Pelo menos 6 caracteres" required>
-        <p class="pequeno-txt">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
-        <button class="btn bloco" type="submit">Criar conta</button>
+        <div id="cadSenhaBloco"><label for="cadSenha">Criar senha</label><div class="senha-wrap"><input type="password" id="cadSenha" autocomplete="new-password" minlength="6" placeholder="Pelo menos 6 caracteres" required><button class="btn-olho" type="button" data-olho="cadSenha" aria-label="Mostrar senha">👁️</button></div></div>
+        <p class="pequeno-txt" id="cadAviso">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
+        <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
       </form>
       <div id="authMsg" role="status"></div>
     </div>
@@ -484,19 +489,30 @@ function confirmar(titulo,texto,rotulo='Confirmar'){return new Promise(res=>{
   $('mSim').onclick=()=>{fecharModal();res(true);};
 });}
 function comprimirFoto(file,maxLado,maxBytes){return new Promise((res,rej)=>{
-  if(!file||!file.type.startsWith('image/'))return rej(new Error('Escolha uma foto de verdade.'));
+  if(!file)return rej(new Error('Escolha uma foto da galeria.'));
+  // Qualquer foto serve: não barra por tipo nem tamanho. Tenta ler e comprimir;
+  // foto de iPhone (HEIC) que o navegador não lê entra original se couber.
   const img=new Image();const url=URL.createObjectURL(file);
   img.onload=()=>{URL.revokeObjectURL(url);
     let escala=Math.min(1,maxLado/Math.max(img.width,img.height));
-    const tentar=q=>{const c=document.createElement('canvas');
-      c.width=Math.round(img.width*escala);c.height=Math.round(img.height*escala);
+    const tentar=(q,esc)=>{const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*esc));c.height=Math.max(1,Math.round(img.height*esc));
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       const d=c.toDataURL('image/jpeg',q);
-      if(d.length<=maxBytes||q<=0.35)return d;return tentar(q-0.15);};
-    res(tentar(0.82));};
-  img.onerror=()=>rej(new Error('Não consegui ler essa foto. Tente outra.'));
+      if(d.length<=maxBytes)return d;
+      if(q>0.35)return tentar(q-0.15,esc);
+      if(esc>0.2)return tentar(0.6,esc*0.7);
+      return d;};
+    res(tentar(0.82,escala));};
+  img.onerror=()=>{URL.revokeObjectURL(url);
+    if(file.size<=290000){const r=new FileReader();
+      r.onload=()=>{const d=String(r.result||'');
+        if(d.startsWith('data:image/'))res(d);
+        else rej(new Error('Essa foto não abriu aqui. Escolha outra foto da galeria.'));};
+      r.onerror=()=>rej(new Error('Não consegui ler essa foto. Escolha outra da galeria.'));
+      r.readAsDataURL(file);}
+    else rej(new Error('Essa foto não abriu aqui. Escolha outra foto da galeria.'));};
   img.src=url;});}
-
 // ---------- Topo / data ----------
 (function(){const d=new Date();const s=semanaAtual(d);
   const dia=d.toLocaleDateString('pt-BR',{weekday:'long'});
@@ -504,18 +520,44 @@ function comprimirFoto(file,maxLado,maxBytes){return new Promise((res,rej)=>{
 })();
 
 // ---------- Auth ----------
+// Correção do loop cadastro/login: conta no Auth sem perfil (cadastro parcial)
+// não pode mandar criar conta de novo. Quem já tem conta entra com a senha e
+// o perfil que falta é criado/recuperado na hora, com nome e foto informados.
+let completandoCadastro=false;
+let intervaloPolling=null;
 $('lembrarConta').checked=lembrarDeMim;
 $('lembrarConta').addEventListener('change',e=>definirLembrarDeMim(e.target.checked));
+document.querySelectorAll('[data-olho]').forEach(b=>{b.onclick=()=>{
+  const campo=$(b.dataset.olho);const mostrar=campo.type==='password';
+  campo.type=mostrar?'text':'password';
+  b.textContent=mostrar?'🙈':'👁️';
+  b.setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha');
+  campo.focus();};});
 $('abaEntrar').onclick=()=>trocarAuth(true);
 $('abaCriar').onclick=()=>trocarAuth(false);
 function trocarAuth(entrar){
+  completandoCadastro=false;
+  $('cadEmail').readOnly=false;
+  $('cadSenhaBloco').classList.remove('oculto');$('cadSenha').required=true;
+  $('btnCriarConta').textContent='Criar conta';
+  $('cadAviso').textContent='Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.';
   $('abaEntrar').classList.toggle('sel',entrar);$('abaCriar').classList.toggle('sel',!entrar);
   $('formEntrar').classList.toggle('oculto',!entrar);$('formCriar').classList.toggle('oculto',entrar);
   $('authSub').textContent=entrar?'Entre para ver os cortes da confecção.':'Crie sua conta com nome verdadeiro e foto do rosto.';
   $('authMsg').innerHTML='';
 }
+function msgAuth(classe,txt){$('authMsg').innerHTML=`<div class="${classe}">${esc(txt)}</div>`;}
+// Nome/foto guardados neste aparelho só até o perfil existir (ex.: confirmação
+// de email no meio do cadastro). Apaga assim que o perfil é criado.
+const CHAVE_PENDENTE='smart-producoes-cadastro-pendente';
+function guardarPendente(email,nome,foto){
+  try{localStorage.setItem(CHAVE_PENDENTE,JSON.stringify({email,nome,foto}));}catch(e){}}
+function lerPendente(email){
+  try{const d=JSON.parse(localStorage.getItem(CHAVE_PENDENTE)||'null');
+    return d&&d.email===String(email||'').toLowerCase()?d:null;}catch(e){return null;}}
+function apagarPendente(){try{localStorage.removeItem(CHAVE_PENDENTE);}catch(e){}}
 let fotoCadastro=null;
-// Foto do cadastro vem da galeria, sem forçar a câmera ao vivo.
+// Foto do cadastro vem da galeria, sem forçar a câmera ao vivo. Qualquer foto.
 $('btnFotoGaleria').onclick=()=>$('cadFoto').click();
 $('cadFoto').addEventListener('change',async e=>{
   if(!e.target.files[0])return;
@@ -525,34 +567,88 @@ $('cadFoto').addEventListener('change',async e=>{
     $('btnFotoGaleria').textContent='Trocar foto da galeria';
     $('cadFotoAjuda').textContent='Foto escolhida. Se não ficou boa, toque em trocar foto.';
     $('authMsg').innerHTML='';
-  }catch(err){$('authMsg').innerHTML=`<div class="erro">${esc(err.message)}</div>`;fotoCadastro=null;}
+  }catch(err){msgAuth('erro',err.message);fotoCadastro=null;}
   e.target.value='';
 });
+// Cria o perfil que falta para quem já está logado no Auth. Se já existir, usa ele.
+async function criarPerfilFaltante(nome,foto){
+  const email=String(eu.email||'').toLowerCase();
+  const {error}=await sb.from('profiles').insert({id:eu.id,email,full_name:nome,photo_data:foto});
+  if(!error){apagarPendente();return null;}
+  if(/duplicate|unique|23505/i.test(error.message||'')){
+    const {data:p}=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();
+    if(p){apagarPendente();return null;}
+    return 'Esse email já está em outro cadastro. Fale com o João para liberar.';
+  }
+  return traduzErro(error.message);
+}
+function mostrarCompletarCadastro(){
+  trocarAuth(false);completandoCadastro=true;
+  $('cadEmail').value=eu.email;$('cadEmail').readOnly=true;
+  $('cadSenhaBloco').classList.add('oculto');$('cadSenha').required=false;
+  $('btnCriarConta').textContent='Terminar cadastro e entrar';
+  const dono=String(eu.email||'').toLowerCase()===OWNER_EMAIL;
+  if(dono&&!$('cadNome').value.trim())$('cadNome').value='João Paulo Marcelino Borges';
+  $('cadAviso').textContent=dono?'Você é o dono: ao terminar, entra direto, já aprovado.'
+    :'Sua conta já existe. Falta só nome e foto para terminar; depois o João aprova.';
+  $('authSub').textContent='Falta terminar seu cadastro.';
+  msgAuth('aviso','Sua conta já existe, não precisa criar de novo. Confira nome, escolha a foto e toque em “Terminar cadastro e entrar”.');
+}
 $('formCriar').addEventListener('submit',async e=>{e.preventDefault();
   const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim().toLowerCase(),senha=$('cadSenha').value;
-  if(nome.split(/\s+/).length<2)return $('authMsg').innerHTML='<div class="erro">Escreva seu nome real completo, com sobrenome. Sem apelido.</div>';
-  if(!fotoCadastro)return $('authMsg').innerHTML='<div class="erro">A foto do seu rosto é obrigatória.</div>';
-  $('authMsg').innerHTML='<div class="aviso">Criando conta…</div>';
+  if(nome.split(/\s+/).length<2)return msgAuth('erro','Escreva seu nome real completo, com sobrenome. Sem apelido.');
+  if(!fotoCadastro)return msgAuth('erro','Escolha uma foto sua da galeria para terminar.');
+  if(completandoCadastro&&eu){ // já logado, só falta o perfil: nada de signUp de novo
+    msgAuth('aviso','Terminando seu cadastro…');
+    const erro=await criarPerfilFaltante(nome,fotoCadastro);
+    if(erro)return msgAuth('erro',erro);
+    return iniciar();
+  }
+  if(senha.length<6)return msgAuth('erro','Senha curta demais. Use pelo menos 6 caracteres.');
+  definirLembrarDeMim(true);$('lembrarConta').checked=true;
+  msgAuth('aviso','Criando conta…');
+  guardarPendente(email,nome,fotoCadastro);
   const {data,error}=await sb.auth.signUp({email,password:senha});
-  if(error)return $('authMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;
-  if(!data.session)return $('authMsg').innerHTML='<div class="aviso">Conta criada. Confirme o email que chegou e depois entre aqui para terminar o cadastro.</div>';
-  const {error:e2}=await sb.from('profiles').insert({id:data.user.id,email,full_name:nome,photo_data:fotoCadastro});
-  if(e2)return $('authMsg').innerHTML=`<div class="erro">${esc(traduzErro(e2.message))}</div>`;
+  const jaExiste=(error&&/already registered|already exists|user_already_exists/i.test(error.message||''))
+    ||(data&&data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0);
+  if(error&&!jaExiste)return msgAuth('erro',traduzErro(error.message));
+  if(jaExiste||!data.session){
+    // Email já tem conta (ou falta confirmar): entra com a mesma senha e
+    // completa o perfil que faltava, em vez de bloquear no “já tem conta”.
+    const {error:eLogin}=await sb.auth.signInWithPassword({email,password:senha});
+    if(eLogin){
+      if(/email not confirmed/i.test(eLogin.message||''))
+        return msgAuth('aviso','Sua conta já existe. Confirme o email que chegou na sua caixa de entrada e depois toque em Entrar com essa mesma senha. Nome e foto ficam guardados aqui para terminar sozinho.');
+      trocarAuth(true);$('loginEmail').value=email;
+      return msgAuth('erro','Esse email já tem conta, mas a senha não confere. Toque no olhinho para conferir e entre com a senha que você criou antes. Não precisa criar conta de novo.');
+    }
+  }
+  const {data:{user}}=await sb.auth.getUser();eu=user;
+  if(!eu)return msgAuth('erro','Não consegui entrar agora. Toque em Entrar e tente com email e senha.');
+  const erroPerfil=await criarPerfilFaltante(nome,fotoCadastro);
+  if(erroPerfil)return msgAuth('erro',erroPerfil);
   iniciar();
 });
 $('formEntrar').addEventListener('submit',async e=>{e.preventDefault();
   definirLembrarDeMim($('lembrarConta').checked);
-  $('authMsg').innerHTML='<div class="aviso">Entrando…</div>';
-  const {error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginSenha').value});
-  if(error)return $('authMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;
+  const email=$('loginEmail').value.trim().toLowerCase();
+  msgAuth('aviso','Entrando…');
+  const {error}=await sb.auth.signInWithPassword({email,password:$('loginSenha').value});
+  if(error)return msgAuth('erro',traduzErro(error.message));
   iniciar();
 });
 $('btnSair').onclick=sairDaConta;
 function traduzErro(m){
-  if(/Invalid login credentials/i.test(m))return 'Email ou senha errados.';
-  if(/already registered/i.test(m))return 'Esse email já tem conta. Toque em Entrar.';
-  if(/Password should/i.test(m))return 'Senha curta demais. Use pelo menos 6 caracteres.';
-  if(/duplicate|unique/i.test(m))return 'Esse cadastro já existe.';
+  m=String(m||'');
+  if(/Invalid login credentials/i.test(m))return 'Email ou senha errados. Toque no olhinho 👁️ para conferir a senha. Se você já criou a conta antes, use a senha daquela vez.';
+  if(/email not confirmed/i.test(m))return 'Falta confirmar seu email. Abra o email que chegou, confirme, e depois entre aqui com a mesma senha.';
+  if(/already registered|already exists/i.test(m))return 'Esse email já tem conta. Toque em Entrar e use sua senha.';
+  if(/Password should|weak password/i.test(m))return 'Senha curta demais. Use pelo menos 6 caracteres.';
+  if(/rate limit|too many/i.test(m))return 'Muitas tentativas seguidas. Espere um pouco e tente de novo.';
+  if(/duplicate|unique/i.test(m))return 'Esse cadastro já existe. Toque em Entrar.';
+  if(/photo_data|check constraint/i.test(m))return 'Não consegui guardar essa foto. Escolha outra foto da galeria.';
+  if(/full_name/i.test(m))return 'Escreva seu nome real completo, com sobrenome.';
+  if(/fetch|network|failed to fetch/i.test(m))return 'Sem internet agora. Confira a conexão e tente de novo.';
   return m;
 }
 
@@ -560,13 +656,27 @@ async function iniciar(){
   const {data:{user}}=await sb.auth.getUser();eu=user;
   $('telaAuth').classList.add('oculto');$('telaEspera').classList.add('oculto');
   if(!eu){$('telaAuth').classList.remove('oculto');return;}
-  const {data:p}=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();
+  let {data:p,error:erroPerfil}=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();
+  if(erroPerfil){$('telaAuth').classList.remove('oculto');
+    msgAuth('erro','Não consegui carregar seu cadastro agora. Confira a internet e toque em Entrar de novo.');return;}
   perfil=p;
-  if(!perfil){ // conta criada mas cadastro não terminou (ex.: confirmação de email)
-    $('telaAuth').classList.remove('oculto');trocarAuth(false);
-    $('cadEmail').value=eu.email;
-    $('authMsg').innerHTML='<div class="aviso">Falta terminar seu cadastro: nome real completo e foto do rosto. Use a mesma senha para criar a conta de novo aqui — se disser que já existe, fale com o João.</div>';
+  if(!perfil){ // conta no Auth sem perfil: completa sem criar conta de novo
+    const pendente=lerPendente(eu.email);
+    if(pendente&&pendente.nome&&pendente.foto){
+      const erro=await criarPerfilFaltante(pendente.nome,pendente.foto);
+      if(!erro){const r=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();perfil=r.data;}
+    }
+  }
+  if(!perfil){
+    $('telaAuth').classList.remove('oculto');
+    mostrarCompletarCadastro();
     return;
+  }
+  apagarPendente();
+  if(ehDono()&&(perfil.status!=='approved'||!perfil.category)){
+    // Dono entra direto aprovado, mesmo se o perfil nasceu pendente.
+    perfil.status='approved';perfil.category=perfil.category||'gerente';
+    sb.from('profiles').update({status:'approved',category:perfil.category}).eq('id',eu.id).then(()=>{});
   }
   $('quemTopo').classList.remove('oculto');
   $('fotoTopo').src=perfil.photo_data;$('nomeTopo').textContent=perfil.full_name;
@@ -592,7 +702,7 @@ async function iniciar(){
   montarLancar();
   await carregarTudo();
   ligarRealtime();
-  setInterval(()=>{if(!document.hidden)carregarTudo(true);},20000);
+  if(!intervaloPolling)intervaloPolling=setInterval(()=>{if(!document.hidden)carregarTudo(true);},20000);
   perguntaSexta();
 }
 

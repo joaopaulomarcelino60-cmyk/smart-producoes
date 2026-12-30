@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-19">
+<meta name="app-version" content="2026-12-30-20">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -439,7 +439,7 @@ input[type=file]{display:none!important}
           <img id="corteFotoPrev" class="previa oculto" alt="Foto da notinha escolhida">
           <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha</button>
           <input type="file" id="corteFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto da notinha">
-          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.</p>
+          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.</p>
           <div class="leitura oculto" id="leituraNotinha"></div>
         </div>
         <h3>Pacotes</h3>
@@ -478,17 +478,6 @@ input[type=file]{display:none!important}
           <button id="btnTravar"></button><button id="btnFecharSemana"></button>
         </div>
       </div>
-      <div class="card">
-        <h2>Conferir foto do quadro com IA</h2>
-        <p class="pequeno-txt">Escolha a foto do quadro físico. A IA lê as linhas e confere com o aplicativo. Confira antes de fechar a semana.</p>
-        <div class="foto-tema">
-          <div class="foto-vazia" id="quadroFotoVazia" aria-hidden="true">🖍</div>
-          <img id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida">
-          <button class="btn-foto" id="btnQuadroFoto" type="button">Escolher foto do quadro</button>
-          <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto do quadro">
-          <div class="leitura oculto" id="leituraQuadro"></div>
-        </div>
-      </div>
       <div class="card"><h2>Histórico de semanas</h2><div id="historicoSemanas"></div></div>
     </section>
 
@@ -505,13 +494,6 @@ input[type=file]{display:none!important}
         <button class="btn bloco" id="btnSugestao">Enviar sugestão</button>
       </div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
-      <div class="card">
-        <h2>Perguntar para a IA</h2>
-        <p class="pequeno-txt">Pergunte sobre produção, meta, cortes e bônus. A IA usa só os dados que você já vê na tela; valor de outra pessoa não aparece.</p>
-        <label>Sua pergunta</label><textarea id="iaPergunta" placeholder="Ex.: quantas peças faltam para bater a meta?"></textarea>
-        <div id="iaResposta"></div>
-        <button class="btn bloco" id="btnPerguntarIA" type="button">Perguntar para a IA</button>
-      </div>
       <div class="card"><h2>Colocar na tela do celular</h2>
         <p>Se abriu pelo Messenger, abra este link no navegador do celular. Depois, no menu do navegador, toque em “Adicionar à tela inicial”. Fica como aplicativo, sem precisar atualizar.</p></div>
     </section>
@@ -674,43 +656,63 @@ $('btnFotoGaleria').onclick=()=>$('cadFoto').click();
 // corrigir antes de lançar. Número que não foi lido não é inventado: se a
 // leitura falhar ou vier incompleta, mostra o que leu e completa na mão.
 // PARSER_NOTINHA_INICIO
+// Corrige confusões comuns da leitura dentro de trechos com número:
+// O/o/Q viram 0, l/I/| viram 1, S vira 5, B vira 8, Z vira 2, G vira 6,
+// A vira 4 (ex.: "3A" = 34, "12O" = 120, "l20" = 120).
+function corrigirNumerosOCR(texto){
+  return String(texto||'').replace(/[0-9OoQlI|SsBbZzGgAa][0-9OoQlI|SsBbZzGgAa.,]*/g,trecho=>{
+    if(!/[0-9]/.test(trecho))return trecho;
+    return trecho.replace(/[OoQ]/g,'0').replace(/[lI|]/g,'1').replace(/[Ss]/g,'5')
+      .replace(/[Bb]/g,'8').replace(/[Zz]/g,'2').replace(/[Gg]/g,'6').replace(/[Aa]/g,'4');
+  });
+}
 function parseNotinha(texto){
   const TAM=[34,36,38,40,42,44,46,48];
   const pacotes=[],avisos=[];
-  const linhas=String(texto||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const linhas=corrigirNumerosOCR(texto).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   const nums=l=>(l.match(/\d+/g)||[]).map(Number);
   const tamanhoExplicito=l=>{const m=l.match(/(?:tam(?:anho)?|n[ºo])\s*[:.\-]?\s*(34|36|38|40|42|44|46|48)\b/);return m?+m[1]:null;};
   let cabecalho=null;
   for(const bruta of linhas){
     const l=bruta.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-      .replace(/(\d)[.,](\d{3})\b/g,'$1$2').replace(/[|]/g,'1');
+      .replace(/(\d)[.,](\d{3})\b/g,'$1$2')
+      .replace(/\bpeca\b/g,'pecas').replace(/\bpacote\b/g,'pacotes');
     const ns=nums(l);
     if(!ns.length)continue;
     if(/\b(total|geral|soma)\b/.test(l)&&!/tam/.test(l)){cabecalho=null;continue;}
+    if(/\b(telefone|celular|data|hora|cnpj|cpf|cep)\b/.test(l))continue;
     // Cabeçalho de tabela: só tamanhos pares em ordem (34 36 38 40...)
     if(ns.length>=3&&ns.every(n=>TAM.includes(n))&&ns.every((n,i)=>i===0||n>ns[i-1])){cabecalho=ns;continue;}
     // Linha de quantidades embaixo do cabeçalho, na mesma ordem dos tamanhos.
     // Outra linha igual embaixo = outro pacote de cada tamanho.
-    if(cabecalho&&ns.length===cabecalho.length&&!/[a-z]/.test(l.replace(/pecas?|pcs?|un/g,''))){
+    if(cabecalho&&ns.length===cabecalho.length&&!/[a-z]/.test(l.replace(/pecas|pcs|un/g,''))){
       ns.forEach((q,i)=>{if(q>0&&q<=5000)pacotes.push({size:cabecalho[i],qty:q});});
       continue;
     }
+    // Vários pares na mesma linha: "34: 60 36: 90 38: 120" / "tam 34 - 60, tam 36 - 90"
+    const pares=[...l.matchAll(/(?:tam(?:anho)?\s*)?(34|36|38|40|42|44|46|48)\s*[-:=]\s*(\d{1,4})\b/g)]
+      .filter(m=>+m[2]>0&&+m[2]<=5000&&!TAM.includes(+m[2]));
+    if(pares.length>=2){pares.forEach(m=>pacotes.push({size:+m[1],qty:+m[2]}));continue;}
     const tam=tamanhoExplicito(l);
     let m;
-    // "2 pacotes de 60 tam 38" / "tam 38: 2 pacotes x 60"
-    if((m=l.match(/(\d+)\s*(?:pacotes?|pct)\s*(?:de|x|com)\s*(\d+)/))){
+    // "2 pacotes de 60 tam 38" / "tam 38: 2 pacotes x 60" / "38 - 2 pacotes de 60"
+    if((m=l.match(/(\d+)\s*(?:pacotes|pct|pcts)\s*(?:de|x|com)\s*(\d+)/))){
       const t=tam||ns.find(n=>TAM.includes(n)&&n!==+m[1]&&n!==+m[2]);
       if(t&&+m[1]>=1&&+m[1]<=60&&+m[2]>0&&+m[2]<=5000){
         for(let i=0;i<+m[1];i++)pacotes.push({size:t,qty:+m[2]});continue;}
     }
     // "3 pacotes, 360 peças, tam 38": divide igual só se fechar certinho.
-    if((m=l.match(/(\d+)\s*(?:pacotes?|pct)\b[^0-9]*(\d+)\s*(?:pecas?|pcs?)/))){
+    if((m=l.match(/(\d+)\s*(?:pacotes|pct|pcts)\b[^0-9]*(\d+)\s*(?:pecas|pcs)/))){
       const t=tam||ns.find(n=>TAM.includes(n)&&n!==+m[1]&&n!==+m[2]);
       if(t&&+m[1]>=1&&+m[2]>0){
         if(+m[2]%+m[1]===0){for(let i=0;i<+m[1];i++)pacotes.push({size:t,qty:+m[2]/+m[1]});}
         else{pacotes.push({size:t,qty:+m[2]});
           avisos.push('Linha “'+bruta+'”: '+m[2]+' peças em '+m[1]+' pacotes não divide igual; deixei um pacote só para você corrigir.');}
         continue;}
+    }
+    // "pacote tam 38 com 120 peças" / "tam 38, pacote de 120"
+    if((m=l.match(/(?:pacotes|pct)\s*(?:de|com)?\s*(\d+)\s*(?:pecas|pcs)?/))&&tam&&+m[1]>0&&+m[1]<=5000&&+m[1]!==tam){
+      pacotes.push({size:tam,qty:+m[1]});continue;
     }
     // "38: 2x60" / "2x60 tam 38"
     if((m=l.match(/(?:^|\s)(\d+)\s*[x*]\s*(\d+)(?:\s|$)/))&&!TAM.includes(+m[1])){
@@ -719,21 +721,19 @@ function parseNotinha(texto){
         for(let i=0;i<+m[1];i++)pacotes.push({size:t,qty:+m[2]});continue;}
     }
     // "120 peças tam 38"
-    if((m=l.match(/(\d+)\s*(?:pecas?|pcs?)\b/))&&tam){
+    if((m=l.match(/(\d+)\s*(?:pecas|pcs)\b/))&&tam){
       if(+m[1]>0&&+m[1]<=5000){pacotes.push({size:tam,qty:+m[1]});continue;}
     }
-    // "38 - 120" / "38: 120" / "tam 38 120" / "38 120 90" (pacotes do mesmo tamanho)
+    // "38 - 120" / "38: 120" / "tam 38 120" / "38 120" / "38 120 90"
     const inicio=TAM.includes(ns[0])?ns[0]:tam;
     if(inicio){
       const qtds=(TAM.includes(ns[0])?ns.slice(1):ns.filter(n=>n!==tam))
         .filter(q=>q>0&&q<=5000);
-      // Sem palavra de pacote/peça e quantidade igual a tamanho pode ser
-      // outra coluna da tabela; só aceita com separador ou palavra na linha.
-      if(qtds.length&&(/[-:=]/.test(l)||/pecas?|pcs?|pacotes?|tam/.test(l)||qtds.some(q=>!TAM.includes(q)))){
+      if(qtds.length&&(/[-:=]/.test(l)||/pecas|pcs|pacotes|tam/.test(l)||qtds.some(q=>!TAM.includes(q)))){
         qtds.forEach(q=>pacotes.push({size:inicio,qty:q}));continue;
       }
     }
-    if(/tam|pacote|peca/.test(l))avisos.push('Não entendi a linha: “'+bruta+'”. Confira e complete na mão se precisar.');
+    if(/tam|pacotes|pecas/.test(l))avisos.push('Não entendi a linha: “'+bruta+'”. Confira e complete na mão se precisar.');
   }
   return{pacotes:pacotes.slice(0,60),avisos};
 }
@@ -749,181 +749,108 @@ function carregarTesseract(){
     document.head.appendChild(sc);});
   return tesseractPromise;
 }
-function prepararImagemOCR(file){return new Promise((res,rej)=>{
+// Prepara a foto em jeitos diferentes para tentar a leitura mais de uma vez:
+// 1) ampliada, cinza e contraste forte; 2) preto e branco pelo limiar da
+// própria foto (Otsu); 3) maior ainda, contraste suave e fundo clareado.
+function prepararImagemOCR(file,variante){return new Promise((res,rej)=>{
   const img=new Image();const url=URL.createObjectURL(file);
   img.onload=()=>{URL.revokeObjectURL(url);
-    const escala=Math.min(2.5,2000/Math.max(img.width,img.height));
+    const alvo=variante===3?2600:2000;
+    const escala=Math.min(variante===3?3:2.5,alvo/Math.max(img.width,img.height));
     const c=document.createElement('canvas');
     c.width=Math.max(1,Math.round(img.width*escala));c.height=Math.max(1,Math.round(img.height*escala));
-    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,0,0,c.width,c.height);
     try{const d=ctx.getImageData(0,0,c.width,c.height),px=d.data;
-      for(let i=0;i<px.length;i+=4){const g=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
-        const v=Math.max(0,Math.min(255,(g-128)*1.4+128));px[i]=px[i+1]=px[i+2]=v;}
+      const cinzas=new Uint8Array(c.width*c.height);
+      for(let i=0,j=0;i<px.length;i+=4,j++)
+        cinzas[j]=Math.round(0.299*px[i]+0.587*px[i+1]+0.114*px[i+2]);
+      let limiar=170;
+      if(variante===2){ // Otsu: melhor limiar preto/branco da própria foto
+        const hist=new Array(256).fill(0);cinzas.forEach(g=>hist[g]++);
+        let soma=0;for(let t=0;t<256;t++)soma+=t*hist[t];
+        let somaFundo=0,pesoFundo=0,maior=0;
+        for(let t=0;t<256;t++){pesoFundo+=hist[t];if(!pesoFundo)continue;
+          const pesoFrente=cinzas.length-pesoFundo;if(!pesoFrente)break;
+          somaFundo+=t*hist[t];
+          const mF=somaFundo/pesoFundo,mT=(soma-somaFundo)/pesoFrente;
+          const entre=pesoFundo*pesoFrente*(mF-mT)*(mF-mT);
+          if(entre>maior){maior=entre;limiar=t;}}
+      }
+      const contraste=variante===1?1.6:1.25;
+      for(let i=0,j=0;i<px.length;i+=4,j++){
+        let v=cinzas[j];
+        if(variante===2)v=v>limiar?255:0;
+        else v=Math.max(0,Math.min(255,(v-128)*contraste+128+(variante===3?18:0)));
+        px[i]=px[i+1]=px[i+2]=v;}
       ctx.putImageData(d,0,0);}catch(e){}
     res(c);};
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('foto não abriu para leitura'));};
   img.src=url;});}
 function leituraUI(html){const el=$('leituraNotinha');el.classList.remove('oculto');el.innerHTML=html;}
-async function lerNotinhaSimples(arquivo){
+// Nota de uma tentativa: pacotes achados e confiança pesam a favor,
+// aviso de linha não entendida pesa contra.
+function notaLeitura(r,confianca){
+  return r.pacotes.length*10+(confianca||0)/5-r.avisos.length*4;
+}
+async function lerNotinha(arquivo){
   if(!arquivo||lendoNotinha)return;lendoNotinha=true;
   const progresso=(txt,pct)=>leituraUI(
     `<div class="aviso">🧾 ${esc(txt)}</div><div class="barra" style="margin-top:8px"><i style="width:${Math.round(pct||0)}%"></i></div>`);
+  const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;
   try{
-    progresso('Preparando a leitura da notinha…',5);
-    const [Tesseract,canvas]=await Promise.all([carregarTesseract(),prepararImagemOCR(arquivo)]);
-    const {data}=await Tesseract.recognize(canvas,'por',{logger:m=>{
-      if(m.status==='recognizing text')progresso('Lendo a notinha todinha… '+Math.round((m.progress||0)*100)+'%',10+(m.progress||0)*90);
-      else progresso('Baixando o leitor da notinha (só na primeira vez)…',8);}});
-    const texto=(data&&data.text||'').trim();
-    const {pacotes:lidos,avisos}=parseNotinha(texto);
-    const detalhe=texto?`<details><summary>Ver o que o aplicativo leu</summary><pre>${esc(texto)}</pre></details>`:'';
+    progresso('Preparando a leitura da notinha…',3);
+    const Tesseract=await carregarTesseract();
+    const tentativas=[
+      {variante:1,psm:'6',rotulo:'tentativa 1 de 3'},
+      {variante:2,psm:'6',rotulo:'tentativa 2 de 3, preto e branco'},
+      {variante:3,psm:'4',rotulo:'tentativa 3 de 3, foto maior'}];
+    let melhor=null;
+    for(let t=0;t<tentativas.length;t++){
+      const {variante,psm,rotulo}=tentativas[t];
+      const base=5+t*31;
+      progresso('Lendo a notinha todinha ('+rotulo+')…',base);
+      try{
+        const canvas=await prepararImagemOCR(arquivo,variante);
+        const {data}=await Tesseract.recognize(canvas,'por',{
+          tessedit_pageseg_mode:psm,preserve_interword_spaces:'1',
+          logger:m=>{
+            if(m.status==='recognizing text')
+              progresso('Lendo a notinha todinha ('+rotulo+')… '+Math.round((m.progress||0)*100)+'%',base+(m.progress||0)*28);
+            else progresso('Baixando o leitor da notinha (só na primeira vez)…',base);}});
+        const texto=(data&&data.text||'').trim();
+        const r=parseNotinha(texto);
+        const nota=notaLeitura(r,data&&data.confidence);
+        if(!melhor||nota>melhor.nota)melhor={...r,texto,nota,confianca:data&&data.confidence};
+        // Leitura boa já na primeira: não faz a pessoa esperar as outras.
+        if(melhor.pacotes.length>=2&&!melhor.avisos.length&&(melhor.confianca||0)>=75)break;
+        if(t===0&&melhor.pacotes.length&&!melhor.avisos.length&&(melhor.confianca||0)>=85)break;
+      }catch(e){/* tenta o próximo jeito de preparar a foto */}
+    }
+    if(!melhor)throw new Error('leitor não respondeu');
+    const lidos=melhor.pacotes,avisos=melhor.avisos;
+    const detalhe=melhor.texto?`<details><summary>Ver o que o aplicativo leu</summary><pre>${esc(melhor.texto)}</pre></details>`:'';
     if(lidos.length){
       $('linhasPacotes').innerHTML='';
       lidos.forEach(p=>addLinhaPacote(p.size,p.qty));
       const tot=lidos.reduce((s,p)=>s+p.qty,0);
       leituraUI(`<div class="ok">✅ Li a notinha: <b>${lidos.length} pacote(s)</b>, <b>${tot} peças</b> no total `+
-        `(${lidos.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
-        avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+
-        `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+        `(${lidos.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo com o papel, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
+        avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+botaoDeNovo);
     }else{
-      leituraUI(`<div class="aviso">Não consegui identificar os pacotes nessa foto. A foto continua guardada atrás do Ver foto. `+
-        `Complete os pacotes na mão abaixo, sem travar, ou troque por uma foto mais perto e com luz.</div>`+
-        avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+
-        `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+      leituraUI(`<div class="aviso">Não consegui identificar os pacotes nessa foto, mesmo tentando de 3 jeitos. A foto continua guardada atrás do Ver foto. `+
+        `Complete os pacotes na mão abaixo, sem travar, ou troque por uma foto mais perto, reta e com luz.</div>`+
+        avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+botaoDeNovo);
     }
     const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
   }catch(e){
     leituraUI(`<div class="aviso">Não consegui ler a notinha agora (${esc(e.message||'erro na leitura')}). `+
-      `A foto continua guardada atrás do Ver foto e dá para completar os pacotes na mão abaixo.</div>`+
-      `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+      `A foto continua guardada atrás do Ver foto e dá para completar os pacotes na mão abaixo.</div>`+botaoDeNovo);
     const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
   }finally{lendoNotinha=false;}
 }
-
-
-// ---------- IA de verdade (Gemini no servidor da Vercel) ----------
-// A chave fica só no servidor (/api/ia). Aqui vai apenas a foto/pergunta e o
-// resumo que a própria pessoa já vê. Se a IA falhar ou ainda não tiver chave,
-// a notinha cai para o leitor simples do celular, sem travar.
-async function chamarIA(acao,extra){
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session)throw new Error('Entre na sua conta para usar a IA.');
-  let r;
-  try{
-    r=await fetch('/api/ia',{method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
-      body:JSON.stringify({acao,...extra})});
-  }catch(e){throw new Error('Sem internet para falar com a IA agora.');}
-  let dados=null;try{dados=await r.json();}catch(e){}
-  if(!r.ok||!dados||!dados.ok)
-    throw new Error((dados&&dados.mensagem)||'A IA não conseguiu responder agora.');
-  return dados.resultado;
-}
-function contextoIA(){
-  const ctx={
-    semana:{numero:semana.week_no,mes:MESES[semana.month-1],ano:semana.year,
-      meta:semana.goal||null,total_selecionado:totalSemana(),
-      faltam_para_meta:semana.goal?Math.max(0,semana.goal-totalSemana()):null,
-      fechada:!!semana.closed,travada:!!semana.locked},
-    cortes:cortes.map((c,i)=>({posicao:i+1,nome:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
-      pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
-      pacotes:pacotesDoCorte(c.id).map(p=>({tamanho:p.size,pecas:p.qty,selecionado:!!p.selected}))}))
-  };
-  // Ganho/bônus: só o da própria pessoa e só para quem pode ver. Auxiliar não
-  // recebe bônus de costureiro; ninguém recebe valor de outra pessoa.
-  if(!ehAuxiliar()){
-    ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
-    ctx.bonus_dos_cortes=cortes.map(c=>{const b=bonus[c.id]||{bonus_per_piece:0,people:6};
-      return{nome:c.title,bonus_por_peca:Number(b.bonus_per_piece||0),pessoas:b.people||6};});
-  }else{
-    ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
-  }
-  return ctx;
-}
-async function imagemParaIA(arquivo){
-  const dados=await comprimirFoto(arquivo,1800,1900000);
-  const m=String(dados).match(/^data:([^;]+);base64,(.+)$/);
-  if(!m)throw new Error('Essa foto não abriu para a IA. Escolha outra foto da galeria.');
-  return{mimeType:m[1],data:m[2]};
-}
-let lendoNotinhaIA=false;
-async function lerNotinha(arquivo){
-  if(!arquivo||lendoNotinhaIA||lendoNotinha)return;
-  lendoNotinhaIA=true;
-  leituraUI('<div class="aviso">🤖 A IA está lendo a notinha todinha…</div><div class="barra" style="margin-top:8px"><i style="width:45%"></i></div>');
-  try{
-    const imagem=await imagemParaIA(arquivo);
-    const r=await chamarIA('notinha',{imagem});
-    const lidos=(r.pacotes||[]).map(p=>({size:Number(p.tamanho),qty:Number(p.pecas)}))
-      .filter(p=>TAMANHOS.includes(p.size)&&p.qty>0);
-    if(!lidos.length)throw new Error('A IA não identificou pacotes nessa foto.');
-    if(r.titulo_sugerido&&!$('corteTitulo').value.trim())$('corteTitulo').value=r.titulo_sugerido;
-    $('linhasPacotes').innerHTML='';
-    lidos.forEach(p=>addLinhaPacote(p.size,p.qty));
-    const tot=lidos.reduce((soma,p)=>soma+p.qty,0);
-    leituraUI(`<div class="ok">🤖 A IA leu a notinha: <b>${lidos.length} pacote(s)</b>, <b>${tot} peças</b> no total `+
-      `(${lidos.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
-      (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+
-      (r.texto_lido?`<details><summary>Ver o que a IA leu</summary><pre>${esc(r.texto_lido)}</pre></details>`:'')+
-      `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
-    const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
-  }catch(e){
-    leituraUI(`<div class="aviso">${esc(e.message||'A IA não conseguiu ler agora.')} Vou tentar o leitor simples do celular como reserva.</div>`);
-    await lerNotinhaSimples(arquivo);
-  }finally{lendoNotinhaIA=false;}
-}
-// Conferir foto do quadro físico com a IA.
-let arquivoQuadroAtual=null,conferindoQuadro=false;
-async function conferirQuadroIA(arquivo){
-  if(!arquivo||conferindoQuadro)return;conferindoQuadro=true;
-  const el=$('leituraQuadro');el.classList.remove('oculto');
-  el.innerHTML='<div class="aviso">🤖 A IA está lendo o quadro e conferindo com o aplicativo…</div><div class="barra" style="margin-top:8px"><i style="width:45%"></i></div>';
-  try{
-    const imagem=await imagemParaIA(arquivo);
-    const r=await chamarIA('quadro',{imagem,contexto:contextoIA()});
-    const bate=r.bate_com_aplicativo===true;
-    el.innerHTML=`<div class="${bate?'ok':'aviso'}">${bate?'✅':'⚠'} ${esc(r.resumo||'Conferência feita. Confira as linhas abaixo.')}</div>`+
-      (r.linhas||[]).map(l=>`<div class="linha"><span>${esc(l.nome)}</span><b>${Number(l.pecas).toLocaleString('pt-BR')} peças</b></div>`).join('')+
-      (r.total_lido!==null&&r.total_lido!==undefined?`<div class="linha total"><span>Total lido no quadro</span><span>${Number(r.total_lido).toLocaleString('pt-BR')} peças</span></div>`:'')+
-      `<div class="linha"><span>Total no aplicativo</span><b>${totalSemana().toLocaleString('pt-BR')} peças</b></div>`+
-      (r.diferenca!==null&&r.diferenca!==undefined&&r.diferenca!==0?`<div class="aviso">Diferença: ${r.diferenca>0?'+':''}${Number(r.diferenca).toLocaleString('pt-BR')} peças no quadro em relação ao aplicativo.</div>`:'')+
-      (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+
-      `<button class="btn sec pequeno" type="button" id="btnConferirQuadroDeNovo" style="margin-top:10px">Conferir de novo</button>`;
-    const b=$('btnConferirQuadroDeNovo');if(b)b.onclick=()=>conferirQuadroIA(arquivoQuadroAtual);
-  }catch(e){
-    el.innerHTML=`<div class="erro">${esc(e.message||'A IA não conseguiu conferir o quadro agora.')}</div>`+
-      `<button class="btn sec pequeno" type="button" id="btnConferirQuadroDeNovo" style="margin-top:10px">Tentar de novo</button>`;
-    const b=$('btnConferirQuadroDeNovo');if(b)b.onclick=()=>conferirQuadroIA(arquivoQuadroAtual);
-  }finally{conferindoQuadro=false;}
-}
-$('btnQuadroFoto').onclick=()=>$('quadroFoto').click();
-$('quadroFoto').addEventListener('change',async e=>{
-  const arquivo=e.target.files[0];if(!arquivo)return;
-  try{
-    $('quadroFotoPrev').src=await comprimirFoto(arquivo,1200,850000);
-    $('quadroFotoPrev').classList.remove('oculto');
-    $('quadroFotoVazia').classList.add('oculto');
-    $('btnQuadroFoto').textContent='Trocar foto do quadro';
-    arquivoQuadroAtual=arquivo;
-    conferirQuadroIA(arquivo);
-  }catch(err){
-    const el=$('leituraQuadro');el.classList.remove('oculto');
-    el.innerHTML=`<div class="erro">${esc(err.message)}</div>`;
-  }
-});
-// Perguntar para a IA sobre produção/meta/bônus, só com dados da própria tela.
-$('btnPerguntarIA').onclick=async()=>{
-  const pergunta=$('iaPergunta').value.trim();
-  if(!pergunta)return $('iaResposta').innerHTML='<div class="erro">Escreva a pergunta para a IA.</div>';
-  const btn=$('btnPerguntarIA');btn.disabled=true;
-  $('iaResposta').innerHTML='<div class="aviso">🤖 A IA está conferindo os dados da tela…</div>';
-  try{
-    const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
-    $('iaResposta').innerHTML=`<div class="ok">${esc(r.resposta||'A IA não respondeu agora.')}</div>`;
-  }catch(e){
-    $('iaResposta').innerHTML=`<div class="erro">${esc(e.message||'A IA não conseguiu responder agora.')}</div>`;
-  }finally{btn.disabled=false;}
-};
 
 // Foto da notinha: botão grande do tema com prévia, sem seletor de arquivo cru.
 function limparFotoCorte(){
@@ -933,7 +860,7 @@ function limparFotoCorte(){
   $('corteFotoPrev').removeAttribute('src');$('corteFotoPrev').classList.add('oculto');
   $('corteFotoVazia').classList.remove('oculto');
   $('btnCorteFoto').textContent='Escolher foto da notinha';
-  $('corteFotoAjuda').textContent='Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.';
+  $('corteFotoAjuda').textContent='Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.';
 }
 $('btnCorteFoto').onclick=()=>$('corteFoto').click();
 $('corteFoto').addEventListener('change',async e=>{

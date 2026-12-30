@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-7">
+<meta name="app-version" content="2026-12-30-9">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
-<link rel="manifest" href="manifest.json?v=2026-12-30-7">
+<link rel="manifest" href="manifest.json?v=2026-12-30-9">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--laranja:#e8821e;--azul:#1d3a5f;--verde:#1e5c3a;--vermelho:#c0392b}
@@ -104,6 +104,52 @@ nav#abas button.sel{color:#ffb25e}
 .modal .acoes{display:flex;gap:10px;margin-top:16px}.modal .acoes .btn{flex:1}
 .oculto{display:none!important}
 .pequeno-txt{font-size:13px;color:#4c6072;margin-top:6px}
+/* Entrar / Criar conta no design do aplicativo: jeans, giz e costura laranja */
+#telaAuth{padding:6px 0 18px}
+.auth-cartao{background:linear-gradient(175deg,#ffffff 0%,#fffaf2 100%);border-radius:22px;padding:22px 18px 20px;margin-bottom:14px;
+ box-shadow:0 16px 38px rgba(0,0,0,.42);border:3px dashed rgba(232,130,30,.65);position:relative;overflow:hidden}
+.auth-cartao:before{content:"";position:absolute;inset:7px;border:2px dashed rgba(29,58,95,.22);border-radius:17px;pointer-events:none}
+.auth-topo{text-align:center;position:relative;padding:2px 0 4px}
+.auth-quadro{position:relative;border-radius:14px;padding:26px 14px 20px;overflow:hidden;
+ background:
+  radial-gradient(ellipse at 22% 18%,rgba(255,255,255,.10),transparent 46%),
+  radial-gradient(ellipse at 82% 88%,rgba(255,255,255,.07),transparent 42%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px),
+  linear-gradient(165deg,#274d3d 0%,#17392c 55%,#102a20 100%);
+ border:12px solid #8a5a2b;
+ border-image:linear-gradient(160deg,#c98d4b,#8a5a2b 42%,#6e441e 68%,#a9743a) 1;
+ box-shadow:inset 0 0 0 3px rgba(0,0,0,.35),inset 0 0 42px rgba(0,0,0,.45),0 14px 30px rgba(0,0,0,.38)}
+.auth-quadro:before{content:"";position:absolute;left:14px;right:14px;bottom:9px;height:5px;border-radius:99px;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.28) 18%,rgba(255,255,255,.12) 82%,transparent)}
+.auth-nome{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:clamp(32px,9vw,46px);line-height:1.15;color:#f7f3e8;
+ text-shadow:0 0 1px rgba(255,255,255,.85),1px 1px 0 rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.45)}
+.auth-nome .giz-amarelo{color:#ffd95e}
+.auth-risco{width:min(68vw,300px);height:10px;margin:6px auto 0;display:block}
+.auth-risco path{stroke:#ffb35c;stroke-width:3.5;fill:none;stroke-linecap:round;opacity:.92}
+.auth-coracao{position:absolute;right:16px;top:10px;color:#ff9db8;font-size:20px;opacity:.9;transform:rotate(8deg);
+ text-shadow:0 0 2px rgba(255,255,255,.5)}
+.auth-sub{font-size:15px;color:#40566b;margin-top:8px;line-height:1.4}
+#authEscolha{background:#e8eef5;border:2px solid #c9d4df;border-radius:16px;padding:5px;gap:5px;margin:18px 0 8px;position:relative}
+#authEscolha button{border:none;border-radius:12px;background:transparent;font-size:17px;font-weight:800;padding:14px 10px;min-height:54px;color:var(--azul)}
+#authEscolha button.sel{background:linear-gradient(180deg,#ffb35c,var(--laranja) 60%,#cf6d0d);color:#fff;box-shadow:0 6px 16px rgba(232,130,30,.42)}
+.auth-cartao form{position:relative}
+.auth-cartao label{font-size:15px;font-weight:800;color:var(--azul);margin:16px 0 6px}
+.auth-cartao input[type=text],.auth-cartao input[type=email],.auth-cartao input[type=password]{
+ padding:16px 14px;border:2px solid #b9c9da;border-radius:14px;font-size:17px;background:#fbfdff;min-height:58px}
+.auth-cartao input:focus{border-color:var(--laranja);box-shadow:0 0 0 4px rgba(232,130,30,.18)}
+.auth-cartao .btn.bloco{margin-top:20px;padding:16px 18px;font-size:18px;border-radius:14px;min-height:58px;
+ background:linear-gradient(180deg,#ffb35c,var(--laranja) 58%,#cf6d0d);box-shadow:0 8px 20px rgba(232,130,30,.4);border:2px dashed rgba(255,255,255,.65)}
+.auth-foto{text-align:center;background:#fff8ef;border:2px dashed var(--laranja);border-radius:16px;padding:16px 12px 14px;margin-top:6px}
+.auth-foto .foto-prev{width:128px;height:128px;margin:4px auto 12px;border:4px solid var(--laranja);box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.auth-foto-vazia{width:128px;height:128px;border-radius:50%;margin:4px auto 12px;border:3px dashed #c9a06a;background:#fff;
+ display:flex;align-items:center;justify-content:center;font-size:46px;color:#c9a06a}
+.btn-galeria{display:block;width:100%;background:#fff;color:var(--azul);border:2px solid var(--azul);border-radius:14px;
+ padding:15px 14px;font-size:17px;font-weight:800;cursor:pointer;min-height:56px}
+.btn-galeria:active{transform:scale(.98)}
+.auth-foto .pequeno-txt{font-size:14px;margin-top:9px}
+#authMsg{position:relative}
+#authMsg .erro,#authMsg .ok,#authMsg .aviso{border:2px dashed currentColor;border-radius:14px;padding:14px;font-size:15px;font-weight:600;line-height:1.4}
+.auth-rodape{text-align:center;color:#dbe8f5;font-size:14px;line-height:1.45;padding:2px 14px}
 /* Tela de abertura */
 #abertura{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;cursor:pointer;color:#fff;
 background:
@@ -221,28 +267,42 @@ animation:aberturaCostura 1s .85s ease both}
 <main>
   <!-- LOGIN / CADASTRO -->
   <section id="telaAuth" class="oculto">
-    <div class="card">
+    <div class="auth-cartao">
+      <div class="auth-topo">
+        <div class="auth-quadro" role="img" aria-label="Quadro de giz escrito Smart Produções">
+          <span class="auth-coracao" aria-hidden="true">♥</span>
+          <div class="auth-nome"><span class="giz-amarelo">S</span>mart <span class="giz-amarelo">P</span>roduções</div>
+          <svg class="auth-risco" viewBox="0 0 320 10" aria-hidden="true"><path d="M4 6 Q44 1 84 6 T164 6 T244 6 T316 5"/></svg>
+        </div>
+        <p class="auth-sub" id="authSub">Entre para ver os cortes da confecção.</p>
+      </div>
       <div class="escolha" id="authEscolha">
-        <button id="abaEntrar" class="sel">Entrar</button>
-        <button id="abaCriar">Criar conta</button>
+        <button id="abaEntrar" class="sel" type="button">Entrar</button>
+        <button id="abaCriar" type="button">Criar conta</button>
       </div>
       <form id="formEntrar">
-        <label>Email</label><input type="email" id="loginEmail" autocomplete="email" required>
-        <label>Senha</label><input type="password" id="loginSenha" autocomplete="current-password" required>
+        <label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="email" placeholder="seu@email.com" required>
+        <label for="loginSenha">Senha</label><input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha" required>
         <button class="btn bloco" type="submit">Entrar</button>
       </form>
       <form id="formCriar" class="oculto">
-        <label>Nome real completo</label><input type="text" id="cadNome" autocomplete="name" placeholder="Nome e sobrenome de verdade" required>
+        <label for="cadNome">Nome real completo</label><input type="text" id="cadNome" autocomplete="name" placeholder="Nome e sobrenome de verdade" required>
         <label>Foto do seu rosto (obrigatória)</label>
-        <input type="file" id="cadFoto" accept="image/*" capture="user" required>
-        <img id="cadFotoPrev" class="foto-prev oculto" alt="">
-        <label>Email</label><input type="email" id="cadEmail" autocomplete="email" required>
-        <label>Criar senha</label><input type="password" id="cadSenha" autocomplete="new-password" minlength="6" required>
+        <div class="auth-foto">
+          <div class="auth-foto-vazia" id="cadFotoVazia" aria-hidden="true">📷</div>
+          <img id="cadFotoPrev" class="foto-prev oculto" alt="Foto escolhida para o cadastro">
+          <button class="btn-galeria" id="btnFotoGaleria" type="button">Escolher foto da galeria</button>
+          <input type="file" id="cadFoto" accept="image/*" class="oculto" aria-label="Escolher foto da galeria">
+          <p class="pequeno-txt" id="cadFotoAjuda">Escolha uma foto sua já salva no celular, com o rosto aparecendo.</p>
+        </div>
+        <label for="cadEmail">Email</label><input type="email" id="cadEmail" autocomplete="email" placeholder="seu@email.com" required>
+        <label for="cadSenha">Criar senha</label><input type="password" id="cadSenha" autocomplete="new-password" minlength="6" placeholder="Pelo menos 6 caracteres" required>
         <p class="pequeno-txt">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
         <button class="btn bloco" type="submit">Criar conta</button>
       </form>
-      <div id="authMsg"></div>
+      <div id="authMsg" role="status"></div>
     </div>
+    <p class="auth-rodape">Cada pessoa entra com o próprio email e senha.<br>O João aprova e escolhe a categoria de cada um.</p>
   </section>
 
   <section id="telaEspera" class="oculto"><div class="card"><h2 id="esperaTitulo"></h2><p id="esperaTexto"></p>
@@ -396,13 +456,22 @@ $('abaCriar').onclick=()=>trocarAuth(false);
 function trocarAuth(entrar){
   $('abaEntrar').classList.toggle('sel',entrar);$('abaCriar').classList.toggle('sel',!entrar);
   $('formEntrar').classList.toggle('oculto',!entrar);$('formCriar').classList.toggle('oculto',entrar);
+  $('authSub').textContent=entrar?'Entre para ver os cortes da confecção.':'Crie sua conta com nome verdadeiro e foto do rosto.';
   $('authMsg').innerHTML='';
 }
 let fotoCadastro=null;
+// Foto do cadastro vem da galeria, sem forçar a câmera ao vivo.
+$('btnFotoGaleria').onclick=()=>$('cadFoto').click();
 $('cadFoto').addEventListener('change',async e=>{
+  if(!e.target.files[0])return;
   try{fotoCadastro=await comprimirFoto(e.target.files[0],512,350000);
     $('cadFotoPrev').src=fotoCadastro;$('cadFotoPrev').classList.remove('oculto');
+    $('cadFotoVazia').classList.add('oculto');
+    $('btnFotoGaleria').textContent='Trocar foto da galeria';
+    $('cadFotoAjuda').textContent='Foto escolhida. Se não ficou boa, toque em trocar foto.';
+    $('authMsg').innerHTML='';
   }catch(err){$('authMsg').innerHTML=`<div class="erro">${esc(err.message)}</div>`;fotoCadastro=null;}
+  e.target.value='';
 });
 $('formCriar').addEventListener('submit',async e=>{e.preventDefault();
   const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim().toLowerCase(),senha=$('cadSenha').value;

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-11">
+<meta name="app-version" content="2026-12-30-12">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -96,6 +96,10 @@ nav#abas button.sel{color:#ffb25e}
 .usuario .nome{font-weight:700}.usuario .sub{font-size:13px;color:#4c6072}
 .etiqueta{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:#e8eef5;color:var(--azul);text-transform:uppercase}
 .etiqueta.pendente{background:#fff0d6;color:#8a5a00}.etiqueta.bloqueado{background:#fdecea;color:#8c2418}
+.etiqueta.andamento{background:#e7f5ec;color:#14532d}.etiqueta.proximo{background:#fff0d6;color:#8a5a00}
+.etiqueta.finalizado{background:#e8eef5;color:#4c6072}
+.quadro .q-status{display:block;font-size:12px;opacity:.85}
+.escolha.status-corte button{padding:10px 6px;font-size:14px}
 #toast{position:fixed;left:12px;right:12px;bottom:104px;z-index:60;background:#12263f;color:#fff;border:2px dashed var(--laranja);
  border-radius:14px;padding:15px;font-size:16px;font-weight:700;text-align:center;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .modal-fundo{position:fixed;inset:0;background:rgba(8,18,30,.55);backdrop-filter:blur(16px) brightness(.55);-webkit-backdrop-filter:blur(16px) brightness(.55);z-index:95;display:none;align-items:center;justify-content:center;padding:16px}
@@ -346,6 +350,12 @@ animation:riscoGiz .6s 1.78s ease-out both}
         <label>Meta de quantidade (opcional)</label><input type="number" id="corteMeta" min="1" placeholder="Ex.: 400">
         <label>Faixa de tamanho da meta (opcional)</label>
         <div class="escolha" id="metaTamanhos"></div>
+        <label>Como esse corte entra?</label>
+        <div class="escolha status-corte" id="corteStatus">
+          <button type="button" data-s="andamento" class="sel">Em andamento</button>
+          <button type="button" data-s="proximo">Próximo da fila</button>
+          <button type="button" data-s="finalizado">Finalizado</button>
+        </div>
         <div id="lancarMsg"></div>
         <button class="btn bloco verde" id="btnLancar">Lançar corte</button>
       </div>
@@ -626,12 +636,26 @@ function ligarRealtime(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'cuts'},payload=>{
       if(payload.new.created_by!==eu.id)toast('🧾 Chegou corte novo: '+payload.new.title);
       carregarTudo(true);})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'cuts'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
       if(payload.new.author_id!==eu.id)toast('📣 Recado novo da equipe');carregarTudo(true);})
     .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>carregarTudo(true))
     .subscribe();
+}
+const ROTULO_STATUS={andamento:'Em andamento',proximo:'Próximo da fila',finalizado:'Finalizado'};
+const statusDoCorte=c=>ROTULO_STATUS[c&&c.status]?c.status:'andamento';
+const seloStatus=c=>`<span class="etiqueta ${statusDoCorte(c)}">${ROTULO_STATUS[statusDoCorte(c)]}</span>`;
+// Antes de o Arthur rodar o SQL da coluna status, o insert com status falha;
+// nesse caso repete sem a coluna para o lançamento não travar.
+async function inserirCorte(dados){
+  let r=await sb.from('cuts').insert(dados).select().single();
+  if(r.error&&'status' in dados&&/status|column|schema cache/i.test(r.error.message||'')){
+    const semStatus={...dados};delete semStatus.status;
+    r=await sb.from('cuts').insert(semStatus).select().single();
+  }
+  return r;
 }
 const pacotesDoCorte=id=>pacotes.filter(p=>p.cut_id===id);
 const pecasSelecionadas=id=>pacotesDoCorte(id).filter(p=>p.selected).reduce((s,p)=>s+p.qty,0);
@@ -708,7 +732,14 @@ $('btnRecado').onclick=async()=>{
 };
 
 // ---------- Notinha / cortes ----------
+let statusLancamento='andamento';
 function montarLancar(){
+  statusLancamento='andamento';
+  $('corteStatus').querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('sel',b.dataset.s===statusLancamento);
+    b.onclick=()=>{statusLancamento=b.dataset.s;
+      $('corteStatus').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));};
+  });
   $('linhasPacotes').innerHTML='';addLinhaPacote();addLinhaPacote();
   $('metaTamanhos').innerHTML=TAMANHOS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('');
   $('metaTamanhos').querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -735,8 +766,9 @@ $('btnLancar').onclick=async()=>{
   if($('corteFoto').files[0]){try{foto=await comprimirFoto($('corteFoto').files[0],1200,850000);}
     catch(e){return $('lancarMsg').innerHTML=`<div class="erro">${esc(e.message)}</div>`;}}
   $('btnLancar').disabled=true;$('lancarMsg').innerHTML='<div class="aviso">Lançando…</div>';
-  const {data:corte,error}=await sb.from('cuts').insert({week_id:semana.id,title:titulo,photo_data:foto,
-    target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id}).select().single();
+  const {data:corte,error}=await inserirCorte({week_id:semana.id,title:titulo,photo_data:foto,
+    target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
+    status:statusLancamento});
   if(error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;}
   await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l,selected:true})));
   await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:0,people:6});
@@ -760,8 +792,10 @@ function desenharCortes(){
       const dividido=ps.some(p=>p.selected&&(!c.size_min||p.size===c.size_min))&&naFaixa!==c.target_qty&&naFaixa>0;
       if(dividido)meta+='<div class="aviso">⚠ Atenção: pacote dividido para fechar a meta. Confira as peças separadas.</div>';
     }
-    return `<div class="card"><h2>${esc(c.title)}</h2>
-      ${c.photo_data?`<button class="btn sec pequeno" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
+    return `<div class="card"><h2>${esc(c.title)} ${seloStatus(c)}</h2>
+      ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
+        `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
+      ${c.photo_data?`<button class="btn sec pequeno" style="margin-top:8px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
       ${meta}
       ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
         onchange="alternarPacote('${p.id}',this.checked)">
@@ -775,6 +809,31 @@ function desenharCortes(){
         :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div>`;}).join('');
 }
+window.mudarStatusCorte=async(id,novo)=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const c=cortes.find(x=>x.id===id);if(!c||statusDoCorte(c)===novo)return;
+  if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (dono) muda o status nela, ou destrave a semana. Obrigado.');
+  const {data,error}=await sb.from('cuts').update({status:novo}).eq('id',id).select();
+  if(error){
+    if(/status|column|schema cache/i.test(error.message||''))
+      return toast('Status ainda não liberado no banco. Avise o Arthur para rodar o SQL do status.');
+    return toast(traduzErro(error.message));
+  }
+  if(!data||!data.length)return bloqueioPop('Não mudou: sem permissão nesse corte/semana. Obrigado.');
+  c.status=novo;desenharCortes();desenharQuadro();
+  toast(`“${c.title}” agora está: ${ROTULO_STATUS[novo]}.`);
+  // Finalizou um: oferece passar o próximo da fila para Em andamento.
+  if(novo==='finalizado'){
+    const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo');
+    if(prox)modal(`<h2>Corte finalizado</h2>
+      <p style="margin-top:8px">Passar “${esc(prox.title)}”, o próximo da fila, para Em andamento?</p>
+      <div class="acoes"><button class="btn sec" onclick="fecharModal()">Agora não</button>
+      <button class="btn" id="mPromoverProximo">Em andamento</button></div>`);
+    const bp=$('mPromoverProximo');
+    if(bp)bp.onclick=()=>{fecharModal();mudarStatusCorte(prox.id,'andamento');};
+  }
+  carregarTudo(true);
+};
 window.verFoto=id=>{const c=cortes.find(x=>x.id===id);
   modal(`<h2>${esc(c.title)}</h2><img class="grande" src="${c.photo_data}" alt="Foto da notinha">
    <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);};
@@ -837,8 +896,8 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
   try{
     const semanaDestino=opcao.mesma?semana:await garantirSemanaInfo(opcao.info);
     if(semanaDestino.locked&&!ehDono())return bloqueioPop('A semana de destino está travada. Destrave para receber o resto. Obrigado.');
-    const r=await sb.from('cuts').insert({week_id:semanaDestino.id,title:tituloNovo,photo_data:c.photo_data,
-      target_qty:null,size_min:null,size_max:null,created_by:eu.id}).select().single();
+    const r=await inserirCorte({week_id:semanaDestino.id,title:tituloNovo,photo_data:c.photo_data,
+      target_qty:null,size_min:null,size_max:null,created_by:eu.id,status:'proximo'});
     if(r.error)throw r.error;novo=r.data;
     const b=bonus[id]||{bonus_per_piece:0,people:6};
     const rb=await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:b.bonus_per_piece,people:b.people});
@@ -890,8 +949,9 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
     <div class="acoes"><button class="btn sec" id="mDesfazerEx">Desfazer</button>
     <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazerEx').onclick=async()=>{
-    const {data:novo,error:e2}=await sb.from('cuts').insert({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
-      target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:c.created_by||eu.id}).select().single();
+    const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
+      target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:c.created_by||eu.id,
+      status:statusDoCorte(c)});
     if(e2||!novo){toast('Não deu para desfazer agora.');return;}
     if(ps.length)await sb.from('packages').insert(ps.map(p=>({cut_id:novo.id,size:p.size,qty:p.qty,selected:p.selected})));
     if(b)await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:b.bonus_per_piece,people:b.people});
@@ -957,14 +1017,14 @@ window.apagarCorteOutraSemana=async id=>{
 function desenharQuadro(){
   const total=totalSemana();
   const linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
-    <span>${esc(c.title)}</span><b>${pecasSelecionadas(c.id)}</b></div>`).join('')||'<div class="q-linha">Sem cortes ainda</div>';
+    <span>${esc(c.title)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}</span></span><b>${pecasSelecionadas(c.id)}</b></div>`).join('')||'<div class="q-linha">Sem cortes ainda</div>';
   const pt=ehAuxiliar()?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
     <span><span class="t-verde">T</span> <span class="t-verde">${total}</span></span></div>`;
   $('quadroArea').innerHTML=`<div class="quadro"><h2>Semana ${semana.week_no} ${MESES[semana.month-1]} ♥</h2>
     <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>${linhas}
     <div class="q-linha" style="border-top:2px dashed rgba(255,255,255,.5);margin-top:8px;padding-top:10px">
     <span>Total de peças</span><b>${total}</b></div>${pt}</div>`;
-  $('resumoSemana').innerHTML=cortes.map(c=>`<div class="linha"><span>${esc(c.title)}</span><b>${pecasSelecionadas(c.id)} peças</b></div>`).join('')
+  $('resumoSemana').innerHTML=cortes.map(c=>`<div class="linha"><span>${esc(c.title)} ${seloStatus(c)}</span><b>${pecasSelecionadas(c.id)} peças</b></div>`).join('')
     +`<div class="linha total"><span>Total</span><span>${total} peças</span></div>`;
   if(ehGerente()){
     $('metaSemanaInput').value=semana.goal||'';

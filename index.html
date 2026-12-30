@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-23">
+<meta name="app-version" content="2026-12-30-24">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1511,7 +1511,14 @@ async function garantirSemana(){
   if(!data){const r=await sb.from('weeks').insert({...s,goal:2000}).select().single();data=r.data;}
   return data;
 }
+let _cargaEmAndamento=null,_ultimaCarga=0,_ultimoAvisoLento=0;
 async function carregarTudo(silencioso){
+  // Cache de pedidos iguais: realtime + polling chamando junto viram uma
+  // consulta só; repetição em menos de 5s reaproveita o que já está na tela.
+  if(_cargaEmAndamento)return _cargaEmAndamento;
+  if(silencioso&&Date.now()-_ultimaCarga<5000)return;
+  _cargaEmAndamento=(async()=>{
+  const _inicio=performance.now();
   try{
     semana=await garantirSemana();
     const [c,p,ct,b,r,aj,sw]=await Promise.all([
@@ -1541,8 +1548,15 @@ async function carregarTudo(silencioso){
         sb.from('suggestions').select('*').order('created_at',{ascending:false})]);
       usuarios=u.data||[];sugestoes=sg.data||[];
     }
-    desenharTudo();
+    desenharTudo();_ultimaCarga=Date.now();
+    const _ms=performance.now()-_inicio;
+    if(_ms>1000&&Date.now()-_ultimoAvisoLento>60000){_ultimoAvisoLento=Date.now();
+      console.warn('[Smart Produções] resposta lenta:',Math.round(_ms)+'ms');
+      if(!silencioso)toast('Resposta demorou '+(_ms/1000).toFixed(1).replace('.',',')+'s. Se repetir, avisa o João.');}
   }catch(err){if(!silencioso)toast('Sem conexão agora. Tentando de novo…');}
+  finally{_cargaEmAndamento=null;}
+  })();
+  return _cargaEmAndamento;
 }
 function ligarRealtime(){
   if(canal)return;

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-21">
+<meta name="app-version" content="2026-12-30-22">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -819,6 +819,209 @@ function prepararImagemOCR(file,variante){return new Promise((res,rej)=>{
     res(c);};
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('foto não abriu para leitura'));};
   img.src=url;});}
+
+// ---------- Grade Platinum: tinta azul + células por posição ----------
+// A notinha Platinum tem tabela impressa (36 38 40 42 44 46 + TOTAL) e as
+// quantidades escritas à mão em azul. O leitor de texto lê mal letra de mão,
+// então aqui: tenta rotações 0/90/270, isola a tinta azul, acha a fileira de
+// quantidades alinhadas, agrupa os dígitos de cada célula, tenta OCR só de
+// dígitos em cada célula e, se a mão não fechar, deixa os tamanhos prontos
+// com preenchimento rápido da quantidade repetida. Nada é inventado.
+function carregarImagemArquivo(file){return new Promise((res,rej)=>{
+  const img=new Image();const url=URL.createObjectURL(file);
+  img.onload=()=>{URL.revokeObjectURL(url);res(img);};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('foto não abriu para leitura'));};
+  img.src=url;});}
+function canvasRotacionado(img,rot,alvo){
+  const escala=Math.min(1,(alvo||1600)/Math.max(img.width,img.height));
+  const w=Math.round(img.width*escala),h=Math.round(img.height*escala);
+  const c=document.createElement('canvas');
+  if(rot===90||rot===270){c.width=h;c.height=w;}else{c.width=w;c.height=h;}
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.translate(c.width/2,c.height/2);ctx.rotate(rot*Math.PI/180);
+  ctx.drawImage(img,-w/2,-h/2,w,h);return c;
+}
+// Componentes de tinta azul (caneta) num canvas reduzido.
+function componentesAzul(canvas){
+  const escala=Math.min(1,1200/Math.max(canvas.width,canvas.height));
+  const w=Math.max(1,Math.round(canvas.width*escala)),h=Math.max(1,Math.round(canvas.height*escala));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');ctx.drawImage(canvas,0,0,w,h);
+  let px;try{px=ctx.getImageData(0,0,w,h).data;}catch(e){return{comps:[],w,h,escala};}
+  const mascara=new Uint8Array(w*h);
+  for(let i=0,j=0;i<px.length;i+=4,j++){
+    const azul=px[i+2]-Math.max(px[i],px[i+1]);
+    if(azul>16&&px[i+2]>50)mascara[j]=1;
+  }
+  const visto=new Uint8Array(w*h),comps=[];
+  for(let inicio=0;inicio<mascara.length;inicio++){
+    if(!mascara[inicio]||visto[inicio])continue;
+    let minx=w,maxx=0,miny=h,maxy=0,n=0;const pilha=[inicio];visto[inicio]=1;
+    while(pilha.length){
+      const atual=pilha.pop(),x=atual%w,y=(atual/w)|0;n++;
+      if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;
+        const ni=ny*w+nx;if(mascara[ni]&&!visto[ni]){visto[ni]=1;pilha.push(ni);}
+      }
+    }
+    const cw=maxx-minx+1,ch=maxy-miny+1;
+    if(n>=25&&ch>=14&&cw>=4&&ch<=h*0.14&&cw<=w*0.22)
+      comps.push({n,x0:minx,y0:miny,x1:maxx,y1:maxy,cx:(minx+maxx)/2,cy:(miny+maxy)/2});
+  }
+  return{comps,w,h,escala};
+}
+// Agrupa componentes de uma fileira nas células da grade: as quantidades
+// ficam em colunas igualmente espaçadas (tamanhos + total), então procura o
+// espaçamento e o começo de coluna que melhor encaixam os dígitos azuis.
+function agruparQuantidades(comps,largura){
+  const ordenados=[...comps].sort((a,b)=>a.cx-b.cx);
+  if(ordenados.length<4)return[];
+  let melhor=null;
+  for(let passo=largura*0.085;passo<=largura*0.17;passo+=2){
+    for(let inicio=ordenados[0].cx-passo*0.4;inicio<=ordenados[0].cx+passo*0.4;inicio+=4){
+      let nota=0;const usados=new Set();
+      for(const comp of ordenados){
+        const coluna=Math.round((comp.cx-inicio)/passo);
+        if(coluna<0||coluna>7){nota-=50;continue;}
+        nota+=Math.max(0,40-Math.abs(comp.cx-(inicio+coluna*passo)));
+        usados.add(coluna);
+      }
+      nota+=usados.size*60;
+      if(!melhor||nota>melhor.nota)melhor={nota,passo,inicio};
+    }
+  }
+  const porColuna=new Map();
+  for(const comp of ordenados){
+    const coluna=Math.round((comp.cx-melhor.inicio)/melhor.passo);
+    if(coluna<0||coluna>7)continue;
+    if(!porColuna.has(coluna))porColuna.set(coluna,{x0:comp.x0,x1:comp.x1,y0:comp.y0,y1:comp.y1,partes:0,coluna});
+    const g=porColuna.get(coluna);
+    g.x0=Math.min(g.x0,comp.x0);g.x1=Math.max(g.x1,comp.x1);
+    g.y0=Math.min(g.y0,comp.y0);g.y1=Math.max(g.y1,comp.y1);g.partes++;
+  }
+  return[...porColuna.values()].sort((a,b)=>a.coluna-b.coluna);
+}
+// Acha a fileira de quantidades: componentes azuis alinhados na horizontal,
+// espalhados pela largura (a linha da tabela), em cada rotação.
+function fileiraQuantidades(canvas){
+  const {comps,w,h,escala}=componentesAzul(canvas);
+  if(comps.length<4)return null;
+  const tol=Math.max(18,h*0.022),fileiras=[];
+  for(const comp of [...comps].sort((a,b)=>a.cy-b.cy)){
+    let fileira=fileiras.find(f=>Math.abs(f.cy-comp.cy)<tol);
+    if(!fileira){fileira={cy:comp.cy,comps:[]};fileiras.push(fileira);}
+    fileira.comps.push(comp);
+    fileira.cy=fileira.comps.reduce((s,c)=>s+c.cy,0)/fileira.comps.length;
+  }
+  let melhor=null;
+  for(const f of fileiras){
+    if(f.comps.length<6)continue;
+    const grupos=agruparQuantidades(f.comps,w);
+    if(grupos.length<4)continue;
+    const span=(grupos[grupos.length-1].x1-grupos[0].x0)/w;
+    if(span<0.35)continue;
+    const nota=grupos.length*10+span*12+f.comps.length*0.3;
+    if(!melhor||nota>melhor.nota)melhor={grupos,cy:f.cy,nota,w,h,escala};
+  }
+  return melhor;
+}
+// Recorta uma região do canvas já isolando a tinta azul (preto no branco),
+// ampliada, para o OCR só de dígitos da célula.
+function recorteAzul(canvas,x0,y0,x1,y1){
+  const pad=14;
+  x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);
+  x1=Math.min(canvas.width,x1+pad);y1=Math.min(canvas.height,y1+pad);
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round((x1-x0)*3));c.height=Math.max(1,Math.round((y1-y0)*3));
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(canvas,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);
+  try{const d=ctx.getImageData(0,0,c.width,c.height),px=d.data;
+    for(let i=0;i<px.length;i+=4){
+      const azul=px[i+2]-Math.max(px[i],px[i+1]);
+      const v=(azul>14&&px[i+2]>45)?0:255;px[i]=px[i+1]=px[i+2]=v;}
+    ctx.putImageData(d,0,0);}catch(e){}
+  const comMargem=document.createElement('canvas');
+  comMargem.width=c.width+100;comMargem.height=c.height+100;
+  const mctx=comMargem.getContext('2d');mctx.fillStyle='#fff';
+  mctx.fillRect(0,0,comMargem.width,comMargem.height);mctx.drawImage(c,50,50);
+  return comMargem;
+}
+let workerOCRPromise=null;
+async function workerOCR(){
+  const Tesseract=await carregarTesseract();
+  if(!workerOCRPromise)workerOCRPromise=Tesseract.createWorker('por');
+  return workerOCRPromise;
+}
+// Tenta ler a grade Platinum de uma foto. Devolve pacotes por tamanho (qtd
+// pode vir vazia quando a letra de mão não fecha), total lido e avisos.
+async function lerGradePlatinum(file,progresso){
+  const img=await carregarImagemArquivo(file);
+  const candidatos=[];
+  for(const rot of [0,90,270]){
+    const canvas=canvasRotacionado(img,rot,1600);
+    const fileira=fileiraQuantidades(canvas);
+    if(fileira)candidatos.push({rot,canvas,fileira});
+  }
+  if(!candidatos.length)return null;
+  // Deitada de cabeça para baixo também alinha: o cabeçalho impresso
+  // (FACÇÃO/TOTAL/QUANT) decide a rotação certa.
+  let escolhido=candidatos[0];
+  if(candidatos.length>1){
+    const worker=await workerOCR();
+    await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'',preserve_interword_spaces:'1'});
+    for(const cand of candidatos){
+      progresso('Conferindo a posição da notinha…',20);
+      const {canvas,fileira}=cand;
+      const y1=Math.max(0,(fileira.cy/fileira.escala)-canvas.height*0.02);
+      const y0=Math.max(0,y1-canvas.height*0.24);
+      const faixa=document.createElement('canvas');
+      faixa.width=canvas.width;faixa.height=Math.max(1,Math.round(y1-y0));
+      faixa.getContext('2d').drawImage(canvas,0,y0,canvas.width,y1-y0,0,0,faixa.width,faixa.height);
+      try{const {data}=await worker.recognize(faixa);
+        const texto=(data&&data.text||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+        cand.pontos=(/FACCAO/.test(texto)?5:0)+(/TOTAL/.test(texto)?3:0)+(/QUANT/.test(texto)?3:0)
+          +(/PLATINUM|TRAVETE|LAVANDERIA/.test(texto)?2:0)+fileira.nota/20;
+        cand.textoCabecalho=data&&data.text||'';
+      }catch(e){cand.pontos=fileira.nota/20;}
+    }
+    candidatos.sort((a,b)=>(b.pontos||0)-(a.pontos||0));
+    escolhido=candidatos[0];
+  }
+  const {canvas,fileira}=escolhido;
+  const grupos=fileira.grupos;
+  // Último grupo é o TOTAL; os anteriores são os tamanhos em ordem.
+  // 8 grupos = 34..46 + total; 7 = 36..46 + total; menos que isso começa no 36.
+  const temTotal=grupos.length>=5;
+  const gruposTam=temTotal?grupos.slice(0,-1):grupos;
+  const tamanhos=gruposTam.length>=7?[34,36,38,40,42,44,46]:[36,38,40,42,44,46,48];
+  const worker=await workerOCR();
+  await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789'});
+  const lerCelula=async grupo=>{
+    const inv=1/fileira.escala;
+    const celula=recorteAzul(canvas,grupo.x0*inv,grupo.y0*inv,grupo.x1*inv,grupo.y1*inv);
+    try{const {data}=await worker.recognize(celula);
+      const digitos=String(data&&data.text||'').replace(/\D/g,'');
+      const qtd=digitos?+digitos:0;
+      if(qtd>=2&&qtd<=3000&&digitos.length>=2&&(data.confidence||0)>=35)return qtd;
+    }catch(e){}
+    return null;
+  };
+  const pacotes=[];
+  for(let i=0;i<gruposTam.length&&i<tamanhos.length;i++){
+    progresso('Lendo a célula do tamanho '+tamanhos[i]+'…',30+Math.round(55*i/Math.max(1,gruposTam.length)));
+    pacotes.push({size:tamanhos[i],qty:await lerCelula(gruposTam[i])});
+  }
+  let totalLido=null;
+  if(temTotal){progresso('Lendo o total da notinha…',88);totalLido=await lerCelula(grupos[grupos.length-1]);}
+  await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'',preserve_interword_spaces:'1'});
+  return{pacotes,totalLido,rotacao:escolhido.rot,
+    textoCabecalho:escolhido.textoCabecalho||'',
+    avisos:gruposTam.length<7&&gruposTam.length>=5?
+      ['Achei '+gruposTam.length+' quantidades na tabela e encaixei a partir do tamanho 36. Confira se o primeiro pacote é 34 e ajuste o tamanho na linha, se for.']:[]};
+}
+
 function leituraUI(html){const el=$('leituraNotinha');el.classList.remove('oculto');el.innerHTML=html;}
 // Nota de uma tentativa: pacotes achados e confiança pesam a favor,
 // aviso de linha não entendida pesa contra.
@@ -834,6 +1037,42 @@ async function lerNotinha(entrada){
   const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;
   try{
     progresso('Preparando a leitura da notinha…',3);
+    // Primeiro a grade Platinum (tinta azul + células por posição).
+    let grade=null;
+    try{grade=await lerGradePlatinum(arquivo,progresso);}catch(e){grade=null;}
+    if(grade&&grade.pacotes.length>=4){
+      const pacotes=[...grade.pacotes],avisos=[...grade.avisos];
+      for(let f=1;f<arquivos.length;f++){
+        try{const outra=await lerGradePlatinum(arquivos[f],progresso);
+          if(outra)pacotes.push(...outra.pacotes);}catch(e){}
+      }
+      const cab=parseNotinha(grade.textoCabecalho||'');
+      if(cab.data&&!$('corteData').value)$('corteData').value=cab.data;
+      $('linhasPacotes').innerHTML='';
+      pacotes.forEach(p=>addLinhaPacote(p.size,p.qty||''));atualizarTotalLanc();
+      const lidas=pacotes.filter(p=>p.qty).length;
+      const sugestao=(grade.totalLido&&pacotes.length&&grade.totalLido%pacotes.length===0)?
+        grade.totalLido/pacotes.length:null;
+      leituraUI(`<div class="ok">🧾 Achei a tabela da notinha: <b>${pacotes.length} pacote(s)</b> `+
+        `(${pacotes.map(p=>'tam '+p.size+(p.qty?': '+p.qty:'')).join(' · ')}).`+
+        (lidas?` Li a quantidade de ${lidas}.`:' A letra de mão das quantidades não fechou na leitura.')+
+        ` Confira com o papel antes de lançar.</div>`+
+        avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+
+        `<div class="aviso"><b>Quantidade repetida?</b> Escreva uma vez e toque em aplicar: `+
+        `<span style="display:flex;gap:8px;margin-top:8px"><input type="number" id="qtdRepetida" min="1" placeholder="Ex.: 166" style="flex:1">`+
+        `<button class="btn pequeno" type="button" id="btnQtdRepetida">Aplicar a todos</button></span>`+
+        (sugestao?`<button class="btn sec pequeno" type="button" id="btnQtdTotal" style="margin-top:8px">Usar ${sugestao} em cada um (total ${grade.totalLido} ÷ ${pacotes.length} pacotes)</button>`:'')+
+        `</div>`+botaoDeNovo);
+      const aplicar=qtd=>{
+        if(!qtd||qtd<1)return;
+        [...$('linhasPacotes').children].forEach(d=>{d.querySelector('.qtd').value=qtd;});
+        atualizarTotalLanc();toast('Quantidade '+qtd+' aplicada a todos os pacotes. Confira com o papel.');
+      };
+      const bq=$('btnQtdRepetida');if(bq)bq.onclick=()=>aplicar(+$('qtdRepetida').value);
+      const bt=$('btnQtdTotal');if(bt)bt.onclick=()=>aplicar(sugestao);
+      const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
+      return;
+    }
     const Tesseract=await carregarTesseract();
     const tentativas=[
       {variante:1,psm:'6',rotulo:'tentativa 1 de 3'},

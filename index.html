@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-4">
+<meta name="app-version" content="2026-12-30-6">
 <title>Smart Produções</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
@@ -48,6 +48,19 @@ input:focus,textarea:focus{outline:none;border-color:var(--laranja)}
 .erro{background:#fdecea;color:#8c2418;border-radius:10px;padding:11px;margin-top:10px;font-size:14px}
 .ok{background:#e7f5ec;color:#14532d;border-radius:10px;padding:11px;margin-top:10px;font-size:14px}
 .aviso{background:#fff4e0;color:#7a4a00;border-radius:10px;padding:11px;margin-top:10px;font-size:14px}
+/* Bloqueio: fundo fortemente borrado e escurecido, sem dado legível atrás.
+   O fundo borrado é só desenho decorativo; dado restrito nem é carregado. */
+.borrado-wrap{position:relative;overflow:hidden;border-radius:12px;padding:34px 16px;min-height:150px;display:flex;align-items:center;justify-content:center}
+.borrado-fundo{position:absolute;inset:-30px;filter:blur(24px) brightness(.45);background:repeating-linear-gradient(180deg,#5b7ea6 0 34px,#93a9c4 34px 44px,#c49a68 44px 78px,#7d93ad 78px 88px);transform:scale(1.2)}
+.borrado-msg{position:relative;background:rgba(255,244,224,.96);color:#7a4a00;border-radius:12px;padding:18px 16px;font-size:16px;font-weight:700;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.45)}
+#bloqueioFundo{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;
+ background:rgba(6,14,24,.55);backdrop-filter:blur(20px) brightness(.45);-webkit-backdrop-filter:blur(20px) brightness(.45)}
+#bloqueioFundo .bloqueio-caixa{background:#fff4e0;color:#7a4a00;border-radius:16px;padding:24px 20px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+#bloqueioFundo .bloqueio-caixa p{font-size:17px;font-weight:700;line-height:1.4}
+#telaEspera{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:18px;
+ background:rgba(6,14,24,.55);backdrop-filter:blur(20px) brightness(.45);-webkit-backdrop-filter:blur(20px) brightness(.45)}
+#telaEspera .card{max-width:440px;width:100%;margin:0;text-align:center}
+#telaEspera.oculto{display:none}
 .escolha{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .escolha button{flex:1 1 auto;padding:12px 10px;border-radius:10px;border:2px solid #c9d4df;background:#fff;
  font-size:15px;font-weight:600;cursor:pointer;color:#16222e;min-height:48px}
@@ -84,7 +97,7 @@ nav#abas button.sel{color:#ffb25e}
 .etiqueta.pendente{background:#fff0d6;color:#8a5a00}.etiqueta.bloqueado{background:#fdecea;color:#8c2418}
 #toast{position:fixed;left:12px;right:12px;bottom:104px;z-index:60;background:#12263f;color:#fff;border:2px dashed var(--laranja);
  border-radius:14px;padding:15px;font-size:16px;font-weight:700;text-align:center;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.modal-fundo{position:fixed;inset:0;background:rgba(8,18,30,.72);z-index:70;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-fundo{position:fixed;inset:0;background:rgba(8,18,30,.55);backdrop-filter:blur(16px) brightness(.55);-webkit-backdrop-filter:blur(16px) brightness(.55);z-index:70;display:none;align-items:center;justify-content:center;padding:16px}
 .modal{background:#fff;border-radius:16px;padding:20px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
 .modal img.grande{width:100%;border-radius:10px}
 .modal .acoes{display:flex;gap:10px;margin-top:16px}.modal .acoes .btn{flex:1}
@@ -232,7 +245,8 @@ animation:aberturaCostura 1s .85s ease both}
   </section>
 
   <section id="telaEspera" class="oculto"><div class="card"><h2 id="esperaTitulo"></h2><p id="esperaTexto"></p>
-    <button class="btn bloco sec" onclick="location.reload()">Atualizar</button></div></section>
+    <button class="btn bloco sec" onclick="location.reload()">Atualizar</button>
+    <button class="btn bloco" id="btnSairEspera" type="button">Sair da conta</button></div></section>
 
   <div id="app" class="oculto">
     <div class="meta-topo oculto" id="metaTopo"></div>
@@ -313,6 +327,10 @@ animation:aberturaCostura 1s .85s ease both}
 </nav>
 
 <div id="toast"></div>
+<div id="bloqueioFundo" role="alertdialog" aria-modal="true"><div class="bloqueio-caixa">
+  <p id="bloqueioTexto"></p>
+  <button class="btn bloco" id="btnBloqueioOk" type="button">Entendi</button>
+</div></div>
 <div class="modal-fundo" id="modalFundo"><div class="modal" id="modalCaixa"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -335,6 +353,12 @@ const ehAuxiliar=()=>perfil&&perfil.category==='auxiliar'&&!ehDono();
 const dinheiro=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function semanaAtual(d=new Date()){return{year:d.getFullYear(),month:d.getMonth()+1,week_no:Math.min(4,Math.ceil(d.getDate()/7))};}
+// Pop-up de bloqueio/acesso restrito: borra e escurece tudo atrás (regra do João).
+function bloqueioPop(txt){$('bloqueioTexto').textContent=txt;$('bloqueioFundo').style.display='flex';}
+function fecharBloqueio(){$('bloqueioFundo').style.display='none';}
+$('btnBloqueioOk').onclick=fecharBloqueio;
+$('bloqueioFundo').addEventListener('click',e=>{if(e.target.id==='bloqueioFundo')fecharBloqueio();});
+$('btnSairEspera').onclick=async()=>{await sb.auth.signOut();location.reload();};
 function toast(txt){const t=$('toast');t.textContent=txt;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000);}
 function modal(html){$('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';}
 function fecharModal(){$('modalFundo').style.display='none';}
@@ -433,7 +457,7 @@ async function iniciar(){
     $('telaEspera').classList.remove('oculto');return;
   }
   $('app').classList.remove('oculto');$('abas').classList.remove('oculto');
-  $('abaUsuarios').classList.toggle('oculto',!ehDono());
+  $('abaUsuarios').classList.remove('oculto');
   $('cardRecado').classList.toggle('oculto',!ehGerente());
   $('cardLancar').classList.toggle('oculto',!ehGerente());
   $('cardSemana').classList.toggle('oculto',!ehGerente());
@@ -548,13 +572,13 @@ function desenharRecado(){
   $('recadoTopo').innerHTML=html;
 }
 window.apagarRecado=async id=>{
-  if(!ehGerente())return toast('Só o dono e o gerente de produção apagam recado.');
+  if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção apagam recado. Obrigado.');
   const r=recados.find(x=>x.id===id);if(!r)return;
   const meu=r.author_id===eu.id;
   if(!await confirmar('Apagar recado',`Apagar o recado “${r.text}”? Some para todo mundo.${meu?'':' Recado de outra pessoa: não tem desfazer.'}`,'Apagar'))return;
   const {data,error}=await sb.from('messages').delete().eq('id',id).select();
   if(error)return toast(traduzErro(error.message));
-  if(!data||!data.length)return toast('Não apagou: falta liberar no banco o gerente apagar recado de outra pessoa. Avise o Arthur.');
+  if(!data||!data.length)return bloqueioPop('Não apagou: falta liberar no banco o gerente apagar recado de outra pessoa. Avise o Arthur.');
   if(meu){
     modal(`<h2>Recado apagado</h2><div class="acoes"><button class="btn sec" id="mDesfazerRecado">Desfazer</button>
       <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
@@ -636,15 +660,15 @@ function desenharCortes(){
       <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
       ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" onclick="passarResto('${c.id}')">Passar resto</button>`:''}
       ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" onclick="removerCorte('${c.id}')">Remover corte</button>`
-        :`<button class="btn sec pequeno" style="margin-top:10px" onclick="toast('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
+        :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div>`;}).join('');
 }
 window.verFoto=id=>{const c=cortes.find(x=>x.id===id);
   modal(`<h2>${esc(c.title)}</h2><img class="grande" src="${c.photo_data}" alt="Foto da notinha">
    <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);};
-window.alternarPacote=async(id,sel)=>{const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
+window.alternarPacote=async(id,sel)=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
   if(error)toast(traduzErro(error.message));carregarTudo(true);};
-window.selecionarTodos=async id=>{await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
+window.selecionarTodos=async id=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
 function infoProximaSemana(s){
   if(s.week_no<4)return{year:s.year,month:s.month,week_no:s.week_no+1};
   if(s.month<12)return{year:s.year,month:s.month+1,week_no:1};
@@ -664,12 +688,12 @@ function titulosParte(titulo){
   return{original:m?titulo:montar(1),novo:montar(atual+1),parteNova:atual+1};
 }
 window.passarResto=async id=>{
-  if(!ehGerente())return toast('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const c=cortes.find(x=>x.id===id);if(!c)return;
   const naoSel=pacotesDoCorte(id).filter(p=>!p.selected);
   const restoPecas=naoSel.reduce((s,p)=>s+p.qty,0),selPecas=pecasSelecionadas(id);
   if(!naoSel.length||!restoPecas)return toast('Não há resto: todos os pacotes já estão selecionados.');
-  if(semana.locked&&!ehDono())return toast('Semana travada. Destrave a semana para passar o resto.');
+  if(semana.locked&&!ehDono())return bloqueioPop('Semana travada. Destrave a semana para passar o resto. Obrigado.');
   const tit=titulosParte(c.title);
   const fmt=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
   const diaSemana=d=>d.toLocaleDateString('pt-BR',{weekday:'long'});
@@ -700,7 +724,7 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
   let novo=null;
   try{
     const semanaDestino=opcao.mesma?semana:await garantirSemanaInfo(opcao.info);
-    if(semanaDestino.locked&&!ehDono())return toast('A semana de destino está travada. Destrave para receber o resto.');
+    if(semanaDestino.locked&&!ehDono())return bloqueioPop('A semana de destino está travada. Destrave para receber o resto. Obrigado.');
     const r=await sb.from('cuts').insert({week_id:semanaDestino.id,title:tituloNovo,photo_data:c.photo_data,
       target_qty:null,size_min:null,size_max:null,created_by:eu.id}).select().single();
     if(r.error)throw r.error;novo=r.data;
@@ -739,9 +763,9 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
 async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
   // Dono e gerente apagam corte de qualquer pessoa. Semana travada: só o dono
   // (o banco também barra o gerente em semana travada).
-  if(!ehGerente()){toast('Só o dono e o gerente de produção apagam corte.');return false;}
+  if(!ehGerente()){bloqueioPop('Só o dono e o gerente de produção apagam corte. Obrigado.');return false;}
   if(semanaDoCorte&&semanaDoCorte.locked&&!ehDono()){
-    toast('Semana travada: só o João (dono) apaga corte nela, ou destrave a semana.');return false;}
+    bloqueioPop('Semana travada: só o João (dono) apaga corte nela, ou destrave a semana. Obrigado.');return false;}
   const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
   const tot=ps.reduce((a,p)=>a+p.qty,0);
   const onde=semanaDoCorte?` da Semana ${semanaDoCorte.week_no} ${MESES[semanaDoCorte.month-1]} ${semanaDoCorte.year}${semanaDoCorte.locked?' (travada)':''}`:'';
@@ -749,7 +773,7 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
     `Apagar “${c.title}”${onde}? São ${sel} peças selecionadas de ${tot} no total, em ${ps.length} pacote(s). Some para todo mundo e a meta e o quadro recalculam.`,'Apagar corte'))return false;
   const {data,error}=await sb.from('cuts').delete().eq('id',c.id).select();
   if(error){toast(traduzErro(error.message));return false;}
-  if(!data||!data.length){toast('Não apagou: sem permissão nesse corte/semana.');return false;}
+  if(!data||!data.length){bloqueioPop('Não apagou: sem permissão nesse corte/semana. Obrigado.');return false;}
   modal(`<h2>Corte apagado</h2><p style="margin-top:8px">“${esc(c.title)}” sumiu para todo mundo.</p>
     <div class="acoes"><button class="btn sec" id="mDesfazerEx">Desfazer</button>
     <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
@@ -768,15 +792,15 @@ window.removerCorte=async id=>{
   await apagarCorteConfirmado(c,pacotesDoCorte(id),bonus[id],semana);
 };
 window.apagarPacote=async id=>{
-  if(!ehGerente())return toast('Só o dono e o gerente de produção apagam pacote.');
-  if(semana.locked&&!ehDono())return toast('Semana travada: só o João (dono) apaga nela, ou destrave a semana.');
+  if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção apagam pacote. Obrigado.');
+  if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (dono) apaga nela, ou destrave a semana. Obrigado.');
   const p=pacotes.find(x=>x.id===id);if(!p)return;
   const c=cortes.find(x=>x.id===p.cut_id);
   if(!await confirmar('Apagar pacote',
     `Apagar o pacote tamanho ${p.size}, ${p.qty} peças${c?` do corte “${c.title}”`:''}? Some para todo mundo e a meta e o quadro recalculam.`,'Apagar pacote'))return;
   const {data,error}=await sb.from('packages').delete().eq('id',id).select();
   if(error)return toast(traduzErro(error.message));
-  if(!data||!data.length)return toast('Não apagou: sem permissão nesse pacote/semana.');
+  if(!data||!data.length)return bloqueioPop('Não apagou: sem permissão nesse pacote/semana. Obrigado.');
   modal(`<h2>Pacote apagado</h2><div class="acoes"><button class="btn sec" id="mDesfazerPacote">Desfazer</button>
     <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazerPacote').onclick=async()=>{
@@ -786,7 +810,7 @@ window.apagarPacote=async id=>{
 };
 // Cortes de qualquer semana (teste/erro antigo): gerente/dono abrem pelo histórico e apagam.
 window.verCortesSemana=async weekId=>{
-  if(!ehGerente())return toast('Só o dono e o gerente de produção veem isso.');
+  if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção veem isso. Obrigado.');
   const w=semanasTodas.find(x=>x.id===weekId);if(!w)return;
   modal('<h2>Carregando cortes…</h2>');
   const {data:cs}=await sb.from('cuts').select('*').eq('week_id',weekId).order('created_at');
@@ -865,7 +889,7 @@ function desenharCostureiro(){
   const el=$('costureiroArea');
   if(ehAuxiliar()){
     el.innerHTML=`<div class="card"><h2>Costureiro</h2>
-      <div class="aviso">Você não é costureiro e nem gerente de produção. Essa parte está restrita somente a esses cargos. Obrigado.</div></div>
+      <div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é costureiro e nem gerente de produção. Essa parte está restrita somente a esses cargos. Obrigado.</div></div></div>
       <div class="card"><h2>Meu ganho</h2>
       <label>Como você recebe?</label>
       <div class="escolha" id="auxTipo">
@@ -951,6 +975,7 @@ async function mudarValorPeca(){
   $('mPadNao').onclick=()=>{fecharModal();toast('Valor usado agora, padrão continua '+dinheiro(antigo)+'.');};
 }
 window.salvarBonus=async id=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const valor=+$('bonus-'+id).value||0;
   const sel=document.querySelector(`.pessoas[data-corte="${id}"] button.sel`);
   const pessoas=sel?+sel.dataset.n:6;
@@ -1024,16 +1049,16 @@ function desenharSugestoes(){
     :'Nenhuma sugestão ainda.';
 }
 window.apagarSugestao=async id=>{
-  if(!ehDono())return toast('Só o dono apaga sugestão.');
+  if(!ehDono())return bloqueioPop('Só o dono apaga sugestão. Obrigado.');
   const sg=sugestoes.find(x=>x.id===id);if(!sg)return;
   if(!await confirmar('Apagar sugestão',`Apagar a sugestão de ${sg.name}: “${sg.text}”? Não tem desfazer.`,'Apagar'))return;
   const {data,error}=await sb.from('suggestions').delete().eq('id',id).select();
   if(error)return toast(traduzErro(error.message));
-  if(!data||!data.length)return toast('Não apagou: sem permissão.');
+  if(!data||!data.length)return bloqueioPop('Não apagou: sem permissão. Obrigado.');
   toast('Sugestão apagada.');carregarTudo(true);
 };
 function desenharUsuarios(){
-  if(!ehDono())return;
+  if(!ehDono()){$('listaUsuarios').innerHTML='<div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é administrador do aplicativo. Muito obrigado.</div></div>';return;}
   const rotulo={pending:'aguardando aprovação',approved:'aprovado',blocked:'bloqueado',rejected:'recusado'};
   $('listaUsuarios').innerHTML=usuarios.map(u=>`<div class="usuario">
     <img src="${u.photo_data}" alt="">
@@ -1054,10 +1079,12 @@ function desenharUsuarios(){
     </div></div>`).join('')||'Nenhum usuário ainda.';
 }
 window.mudarUsuario=async(id,campos)=>{
+  if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
   const {error}=await sb.from('profiles').update(campos).eq('id',id);
   if(error)return toast(traduzErro(error.message));
   toast('Salvo.');carregarTudo(true);};
 window.bloquearUsuario=async(id,nome)=>{
+  if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
   if(!await confirmar('Bloquear',`Bloquear ${nome}? A pessoa não vê mais nada no aplicativo.`,'Bloquear'))return;
   mudarUsuario(id,{status:'blocked'});};
 

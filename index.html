@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-24">
+<meta name="app-version" content="2026-12-30-25">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -622,7 +622,7 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
           <div id="corteFotosPrev" style="display:flex;flex-wrap:wrap;gap:8px"></div>
           <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha (1 a 6 de uma vez)</button>
           <input type="file" id="corteFoto" multiple accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher fotos da notinha">
-          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.</p>
+          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. Sem IA, o leitor do celular tenta como reserva. A foto fica guardada atrás do botão Ver foto.</p>
           <div class="leitura oculto" id="leituraNotinha"></div>
         </div>
         <h3>Pacotes</h3>
@@ -665,7 +665,7 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
         </div>
       </div>
       <div class="card"><h2>Conferir foto do quadro</h2>
-        <p class="pequeno-txt">Escolha a foto do quadro físico: o leitor do celular lê os números e compara com o total do aplicativo.</p>
+        <p class="pequeno-txt">Escolha a foto do quadro físico: a IA lê os números e compara com o total do aplicativo. Sem IA, o leitor do celular tenta como reserva.</p>
         <div class="foto-tema">
           <div class="foto-vazia" id="quadroFotoVazia" aria-hidden="true">🖍</div>
           <img id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida">
@@ -674,6 +674,10 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
           <p class="pequeno-txt">Toque no botão grande, escolha a foto e confira a prévia aqui antes da leitura.</p>
         </div>
         <div class="leitura oculto" id="leituraQuadro"></div></div>
+      <div class="card"><h2>Organizar fila e meta com IA</h2>
+        <p class="pequeno-txt">A IA sugere a ordem dos cortes, quem fica em andamento e o que falta para a meta. É só sugestão: nada muda sozinho, você confere e decide.</p>
+        <button class="btn bloco" id="btnIAOrganizar" type="button">Sugerir organização com IA</button>
+        <div class="leitura oculto" id="iaOrganizacao"></div></div>
       <div class="card"><h2>Histórico de semanas</h2><div id="historicoSemanas"></div></div>
     </section>
 
@@ -689,6 +693,11 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
         <div id="sugMsg"></div>
         <button class="btn bloco" id="btnSugestao">Enviar sugestão</button>
       </div>
+      <div class="card"><h2>Perguntar para a IA</h2>
+        <p class="pequeno-txt">Pergunte sobre produção, meta, cortes e bônus. A IA usa só os dados que você já vê aqui, sem ganho de outra pessoa.</p>
+        <label>Sua pergunta</label><textarea id="iaPergunta" placeholder="Ex.: quanto falta para a meta? Qual corte faço primeiro?"></textarea>
+        <button class="btn bloco" id="btnIAAjuda" type="button">Perguntar para a IA</button>
+        <div class="leitura oculto" id="iaResposta"></div></div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
       <div class="card"><h2>Colocar na tela do celular</h2>
         <p>Toque no botão para instalar na tela inicial. Fica como aplicativo, sem precisar atualizar.</p>
@@ -710,6 +719,15 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
 </nav>
 
 <div id="toast"></div>
+<div id="sireneRecado" class="oculto" role="alert" style="position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#b91c1c;color:#fff;border:3px dashed #ffd93d;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:17px">
+  <b>🚨 Recado novo do gerente</b>
+  <div id="sireneTexto" style="margin:6px 0 10px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn pequeno" id="btnPararSirene" type="button">Parar sirene</button>
+    <button class="btn sec pequeno" id="btnSilenciarSirene" type="button">Silenciar</button>
+    <button class="btn sec pequeno oculto" id="btnOuvirSirene" type="button">Toque para ouvir a sirene</button>
+  </div>
+</div>
 <div id="bloqueioFundo" role="alertdialog" aria-modal="true"><div class="bloqueio-caixa">
   <p id="bloqueioTexto"></p>
   <button class="btn bloco" id="btnBloqueioOk" type="button">Entendi</button>
@@ -767,6 +785,63 @@ async function sairDaConta(){
   location.reload();
 }
 $('btnSairEspera').onclick=sairDaConta;
+
+// ---------- Sirene de recado novo do gerente (aplicativo aberto) ----------
+// Toca sirene com WebAudio quando chega recado de outra pessoa. Se o
+// navegador bloquear som antes de um toque, mostra botão para ouvir e
+// não trava nada. Para sozinha em 30s ou no botão Parar/Silenciar.
+let audioSirene=null,oscSirene=null,ganhoSirene=null,relogioSirene=null,sireneSilenciadaAte=0;
+const recadosSireneVistos=new Set();
+function prepararAudioSirene(){
+  try{
+    if(!audioSirene)audioSirene=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioSirene.state==='suspended')audioSirene.resume().catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener('pointerdown',prepararAudioSirene,{passive:true});
+document.addEventListener('keydown',prepararAudioSirene);
+function pararSirene(esconder){
+  if(relogioSirene){clearTimeout(relogioSirene);relogioSirene=null;}
+  try{if(oscSirene){oscSirene.stop();oscSirene.disconnect();}}catch(e){}
+  try{if(ganhoSirene)ganhoSirene.disconnect();}catch(e){}
+  oscSirene=null;ganhoSirene=null;
+  if(esconder!==false)$('sireneRecado').classList.add('oculto');
+}
+function tocarSirene(){
+  prepararAudioSirene();
+  if(!audioSirene||audioSirene.state!=='running'){
+    $('btnOuvirSirene').classList.remove('oculto');return false;}
+  $('btnOuvirSirene').classList.add('oculto');
+  pararSirene(false);
+  try{
+    oscSirene=audioSirene.createOscillator();ganhoSirene=audioSirene.createGain();
+    oscSirene.type='triangle';ganhoSirene.gain.value=0.16;
+    const t=audioSirene.currentTime;
+    for(let i=0;i<40;i++){ // sobe e desce, jeito sirene, por até 30s
+      oscSirene.frequency.setValueAtTime(720,t+i*0.75);
+      oscSirene.frequency.linearRampToValueAtTime(1240,t+i*0.75+0.37);
+      oscSirene.frequency.linearRampToValueAtTime(720,t+i*0.75+0.75);}
+    oscSirene.connect(ganhoSirene);ganhoSirene.connect(audioSirene.destination);
+    oscSirene.start();
+    relogioSirene=setTimeout(()=>pararSirene(true),30000);
+    return true;
+  }catch(e){$('btnOuvirSirene').classList.remove('oculto');return false;}
+}
+function avisarRecadoNovo(recado){
+  if(!recado||recado.author_id===eu.id)return;
+  if(recado.id){if(recadosSireneVistos.has(recado.id))return;recadosSireneVistos.add(recado.id);}
+  $('sireneTexto').textContent=recado.text||'Chegou um recado novo. Veja no topo da aba Notinha.';
+  $('sireneRecado').classList.remove('oculto');
+  try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,500]);}catch(e){}
+  if(Date.now()<sireneSilenciadaAte){$('btnOuvirSirene').classList.remove('oculto');return;}
+  tocarSirene();
+}
+$('btnPararSirene').onclick=()=>pararSirene(true);
+$('btnSilenciarSirene').onclick=()=>{sireneSilenciadaAte=Date.now()+10*60*1000;pararSirene(true);
+  toast('Sirene silenciada por 10 minutos. Recado novo ainda aparece na tela.');};
+$('btnOuvirSirene').onclick=()=>{sireneSilenciadaAte=0;prepararAudioSirene();
+  setTimeout(tocarSirene,60);};
+
 function popAviso(titulo,texto){
   if(estaEditando()||$('modalFundo').style.display==='flex')return toast(titulo+': '+texto);
   modal(`<h2>${esc(titulo)}</h2><p style="margin-top:8px;font-size:17px">${esc(texto)}</p>
@@ -807,6 +882,69 @@ function comprimirFoto(file,maxLado,maxBytes){return new Promise((res,rej)=>{
       r.readAsDataURL(file);}
     else rej(new Error('Essa foto não abriu aqui. Escolha outra foto da galeria.'));};
   img.src=url;});}
+
+// ---------- IA no servidor (/api/ia, chave escondida na Vercel) ----------
+// Tenta a IA primeiro; sem chave/cota ou falha, quem chama cai para o
+// leitor do celular/manual. Só manda resumo da própria tela, sem dado
+// privado de outra pessoa (auxiliar não manda bônus/ganho de costureiro).
+async function chamarIA(acao,extra){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session||!session.access_token)throw new Error('Entre na sua conta para usar a IA.');
+  let r;
+  try{r=await fetch('/api/ia',{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
+    body:JSON.stringify({acao,...(extra||{})})});}
+  catch(e){throw new Error('Sem conexão com o servidor da IA.');}
+  let j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok||!j||!j.ok)throw new Error((j&&j.mensagem)||'A IA não respondeu agora.');
+  return j.resultado;
+}
+async function fotoParaIA(file){
+  const d=await comprimirFoto(file,1400,620000);
+  const m=String(d).match(/^data:([^;]+);base64,(.*)$/);
+  if(!m||!/^image\/(jpeg|png|webp)$/.test(m[1]))throw new Error('Essa foto não abriu para a IA.');
+  return{mimeType:m[1],data:m[2]};
+}
+function contextoIA(){
+  const total=totalSemana(),meta=semana?(semana.goal||null):null;
+  const ctx={semana:semana?('Semana '+semana.week_no+' '+MESES[semana.month-1]+' '+semana.year):'',
+    total_pecas_selecionadas:total,meta_semanal:meta,
+    falta_para_meta:meta?Math.max(0,meta-total):null,
+    passou_da_meta:meta?Math.max(0,total-meta):null,
+    categoria:ehDono()?'dono':(perfil?perfil.category:''),
+    cortes:cortes.map((c,i)=>({posicao:i+1,titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
+      pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
+      resto:pecasTotais(c.id)-pecasSelecionadas(c.id),
+      pacotes:pacotesDoCorte(c.id).map(p=>({tamanho:p.size,pecas:p.qty,selecionado:!!p.selected}))}))};
+  if(!ehAuxiliar()){
+    ctx.bonus_por_corte=cortes.map(c=>{const b=bonus[c.id]||{};
+      return{titulo:c.title,bonus_por_peca:Number(b.bonus_per_piece||0),pessoas:b.people||6};});
+    ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
+    if(ajustes){ctx.meu_tipo_pagamento=ajustes.pay_type;
+      if(ajustes.pay_type==='peca')ctx.meu_valor_por_peca=Number(ajustes.piece_value||0);}
+  }
+  return ctx;
+}
+async function lerNotinhaIA(arquivos,progresso){
+  progresso('🤖 A IA está lendo a notinha…',20);
+  const imagens=[];
+  for(const a of arquivos.slice(0,6))imagens.push(await fotoParaIA(a));
+  const r=await chamarIA('notinha',{imagens});
+  const pacotes=(r.pacotes||[]).map(p=>({size:p.tamanho,qty:p.pecas}))
+    .filter(p=>TAMANHOS.includes(p.size)&&p.qty>0);
+  if(!pacotes.length)throw new Error('A IA não identificou pacotes nessa foto.');
+  if(r.titulo_sugerido&&!$('corteTitulo').value.trim())$('corteTitulo').value=r.titulo_sugerido;
+  if(r.data&&!$('corteData').value)$('corteData').value=r.data;
+  $('linhasPacotes').innerHTML='';
+  pacotes.forEach(p=>addLinhaPacote(p.size,p.qty));atualizarTotalLanc();
+  const tot=pacotes.reduce((a,p)=>a+p.qty,0);
+  const detalhe=r.texto_lido?`<details><summary>Ver o que a IA leu</summary><pre>${esc(r.texto_lido)}</pre></details>`:'';
+  leituraUI(`<div class="ok">🤖 A IA leu a notinha: <b>${pacotes.length} pacote(s)</b>, <b>${tot} peças</b> `+
+    `(${pacotes.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo com o papel, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
+    (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+
+    `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
+  const b=$('btnLerDeNovo');if(b)b.onclick=()=>lerNotinha(arquivoNotinhaAtual);
+}
 // ---------- Topo / data ----------
 (function(){const d=new Date();const s=semanaAtual(d);
   const dia=d.toLocaleDateString('pt-BR',{weekday:'long'});
@@ -1223,6 +1361,8 @@ async function lerNotinha(entrada){
   const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;
   try{
     progresso('Preparando a leitura da notinha…',3);
+    try{await lerNotinhaIA(arquivos,progresso);return;}
+    catch(eIA){progresso('IA indisponível ('+(eIA.message||'sem resposta')+'). Tentando o leitor do celular…',8);}
     // Primeiro a grade Platinum (tinta azul + células por posição).
     let grade=null;
     try{grade=await lerGradePlatinum(arquivo,progresso);}catch(e){grade=null;}
@@ -1331,7 +1471,7 @@ function limparFotoCorte(){
   $('corteFotoPrev').removeAttribute('src');$('corteFotoPrev').classList.add('oculto');
   $('corteFotoVazia').classList.remove('oculto');
   $('btnCorteFoto').textContent='Escolher foto da notinha (1 a 6 de uma vez)';
-  $('corteFotoAjuda').textContent='Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.';
+  $('corteFotoAjuda').textContent='Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. Sem IA, o leitor do celular tenta como reserva. A foto fica guardada atrás do botão Ver foto.';
 }
 $('btnCorteFoto').onclick=()=>$('corteFoto').click();
 $('corteFoto').addEventListener('change',async e=>{
@@ -1568,7 +1708,7 @@ function ligarRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
-      if(payload.new.author_id!==eu.id)popAviso('📣 Recado da equipe',payload.new.text);carregarTudo(true);})
+      if(payload.new.author_id!==eu.id){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}carregarTudo(true);})
     .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>carregarTudo(true))
     .subscribe();
 }
@@ -2433,7 +2573,21 @@ $('btnQuadroFoto').onclick=()=>$('quadroFoto').click();
 $('quadroFoto').addEventListener('change',async e=>{
   const arquivo=e.target.files[0];if(!arquivo)return;
   const ui=html=>{const el=$('leituraQuadro');el.classList.remove('oculto');el.innerHTML=html;};
-  ui('<div class="aviso">🖍 Lendo a foto do quadro…</div>');
+  ui('<div class="aviso">🤖 A IA está lendo a foto do quadro…</div>');
+  try{
+    const r=await chamarIA('quadro',{imagens:[await fotoParaIA(arquivo)],
+      contexto:{total_aplicativo:totalSemana(),
+        cortes:cortes.map(c=>({titulo:c.title,pecas_selecionadas:pecasSelecionadas(c.id)}))}});
+    ui(`<div class="${r.bate_com_aplicativo?'ok':'aviso'}">🤖 ${esc(r.resumo||'Leitura do quadro pronta.')}<br>`+
+      (r.linhas&&r.linhas.length?`Linhas lidas: ${r.linhas.map(l=>esc(l.nome)+': '+l.pecas).join(' · ')}<br>`:'')+
+      (r.total_lido!==null&&r.total_lido!==undefined?`Total lido no quadro: <b>${Number(r.total_lido).toLocaleString('pt-BR')} peças</b>. `:'')+
+      `Total no aplicativo: <b>${totalSemana().toLocaleString('pt-BR')} peças</b>.`+
+      (r.diferenca?` Diferença: ${Number(r.diferenca).toLocaleString('pt-BR')} peças.`:'')+`</div>`+
+      (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join(''));
+    e.target.value='';return;
+  }catch(eIA){
+    ui('<div class="aviso">IA indisponível ('+esc(eIA.message||'sem resposta')+'). Tentando o leitor do celular…</div>');
+  }
   try{
     const Tesseract=await carregarTesseract();
     let melhor=null;
@@ -2465,6 +2619,33 @@ $('quadroFoto').addEventListener('change',async e=>{
   }
   e.target.value='';
 });
+
+
+// ---------- Perguntar para a IA / organizar fila e meta ----------
+$('btnIAAjuda').onclick=async()=>{
+  const pergunta=$('iaPergunta').value.trim();
+  const el=$('iaResposta');el.classList.remove('oculto');
+  if(!pergunta){el.innerHTML='<div class="aviso">Escreva a pergunta primeiro.</div>';return;}
+  $('btnIAAjuda').disabled=true;el.innerHTML='<div class="aviso">🤖 A IA está pensando…</div>';
+  try{const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
+    el.innerHTML=`<div class="ok">🤖 ${esc(r.resposta||'')}</div>`;}
+  catch(e){el.innerHTML=`<div class="aviso">${esc(e.message||'A IA não respondeu agora.')}</div>`;}
+  finally{$('btnIAAjuda').disabled=false;}
+};
+$('btnIAOrganizar').onclick=async()=>{
+  const el=$('iaOrganizacao');el.classList.remove('oculto');
+  $('btnIAOrganizar').disabled=true;el.innerHTML='<div class="aviso">🤖 A IA está organizando a fila…</div>';
+  try{const r=await chamarIA('organizacao',{contexto:contextoIA()});
+    const rot={andamento:'Em andamento',proximo:'Próximo da fila',finalizado:'Finalizado'};
+    el.innerHTML=`<div class="ok">🤖 ${esc(r.resumo||'')}</div>`+
+      (r.ordem_sugerida||[]).map((o,i)=>`<div class="linha"><span>${i+1}º · ${esc(o.titulo)}<br><span class="sub">${esc(rot[o.status_sugerido]||'')} — ${esc(o.motivo||'')}</span></span></div>`).join('')+
+      (r.meta?`<div class="aviso"><b>Meta:</b> ${esc(r.meta)}</div>`:'')+
+      (r.proximos_passos||[]).map(p=>`<div class="aviso">➡ ${esc(p)}</div>`).join('')+
+      (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+
+      `<p class="pequeno-txt">Sugestão da IA: nada foi mudado. Para aplicar, use Subir/Descer e os botões de status nos cortes.</p>`;}
+  catch(e){el.innerHTML=`<div class="aviso">${esc(e.message||'A IA não respondeu agora.')}</div>`;}
+  finally{$('btnIAOrganizar').disabled=false;}
+};
 
 // ---------- Instalar na tela inicial (só pela Sugestão, sem pop-up) ----------
 let promptInstalar=null;

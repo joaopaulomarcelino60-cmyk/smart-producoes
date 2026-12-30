@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-14">
+<meta name="app-version" content="2026-12-30-15">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -649,7 +649,8 @@ function traduzErro(m){
   if(/photo_data|check constraint/i.test(m))return 'Não consegui guardar essa foto. Escolha outra foto da galeria.';
   if(/full_name/i.test(m))return 'Escreva seu nome real completo, com sobrenome.';
   if(/fetch|network|failed to fetch/i.test(m))return 'Sem internet agora. Confira a conexão e tente de novo.';
-  return m;
+  if(/permission denied|row-level security|42501/i.test(m))return 'O banco ainda não liberou seu cadastro. Avise o João/Arthur para rodar a correção de permissão e tente de novo em seguida.';
+  return 'Não consegui concluir agora. Confira os dados e tente de novo; se continuar, avise o João.';
 }
 
 async function iniciar(){

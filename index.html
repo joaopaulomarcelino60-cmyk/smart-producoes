@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d3a5f">
+<!-- Versão do aplicativo: subir este número a cada republicação para quem
+     está dentro atualizar sozinho, sem sair da conta. -->
+<meta name="app-version" content="2026-12-30-2">
 <title>Smart Produções</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
@@ -323,7 +326,7 @@ const $=id=>document.getElementById(id);
 const TAMANHOS=[34,36,38,40,42,44,46,48];
 const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
 const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d3a6ff'];
-let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[];
+let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
 let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
 
 const ehDono=()=>perfil && perfil.email.toLowerCase()===OWNER_EMAIL;
@@ -453,9 +456,10 @@ async function garantirSemana(){
 async function carregarTudo(silencioso){
   try{
     semana=await garantirSemana();
-    const [c,p,b,r,aj,sw]=await Promise.all([
+    const [c,p,ct,b,r,aj,sw]=await Promise.all([
       sb.from('cuts').select('*').eq('week_id',semana.id).order('created_at'),
       sb.from('packages').select('*').order('size'),
+      sb.from('cuts').select('id,week_id'),
       ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('*'),
       sb.from('messages').select('*').order('created_at',{ascending:false}).limit(5),
       sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
@@ -463,6 +467,11 @@ async function carregarTudo(silencioso){
     ]);
     cortes=c.data||[];const ids=new Set(cortes.map(x=>x.id));
     pacotes=(p.data||[]).filter(x=>ids.has(x.cut_id));
+    // Peças selecionadas por semana (todas): a Parte 2 passada para a próxima
+    // semana já conta na meta daquela semana, sem entrar na meta da atual.
+    const semanaDoCorte={};(ct.data||[]).forEach(x=>semanaDoCorte[x.id]=x.week_id);
+    totaisSemanas={};(p.data||[]).forEach(x=>{if(x.selected&&semanaDoCorte[x.cut_id])
+      totaisSemanas[semanaDoCorte[x.cut_id]]=(totaisSemanas[semanaDoCorte[x.cut_id]]||0)+x.qty;});
     bonus={};(b.data||[]).forEach(x=>bonus[x.cut_id]=x);
     recados=r.data||[];semanasTodas=sw.data||[];
     ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
@@ -514,6 +523,12 @@ function desenharMeta(){
     const dif=semana.goal-total;
     txt+=dif>0?`<div>Faltam <b>${dif.toLocaleString('pt-BR')}</b> para a meta de ${semana.goal.toLocaleString('pt-BR')}</div>`
               :`<div>🎉 Meta batida! Passou <b>${Math.abs(dif).toLocaleString('pt-BR')}</b> da meta de ${semana.goal.toLocaleString('pt-BR')}</div>`;
+  }
+  const proxInfo=infoProximaSemana(semana);
+  const proxSemana=semanasTodas.find(w=>w.year===proxInfo.year&&w.month===proxInfo.month&&w.week_no===proxInfo.week_no);
+  if(proxSemana&&(totaisSemanas[proxSemana.id]||0)>0){
+    const jaTem=totaisSemanas[proxSemana.id],metaProx=proxSemana.goal||semana.goal;
+    txt+=`<div style="margin-top:6px">Próxima semana (Semana ${proxSemana.week_no} ${MESES[proxSemana.month-1]}): já tem <b>${jaTem.toLocaleString('pt-BR')}</b> peças contando na meta${metaProx?` de ${metaProx.toLocaleString('pt-BR')} — faltam <b>${Math.max(0,metaProx-jaTem).toLocaleString('pt-BR')}</b>`:''}</div>`;
   }
   if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:6px">Semana fechada</div>';
   if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:6px">Semana travada</div>';
@@ -640,14 +655,14 @@ window.passarResto=async id=>{
     const info=semanaAtual(d),naMesma=mesmaSemana(info);
     return{dias,data:d,info,mesma:naMesma,
       rotulo:(dias===1?'Próximo dia (amanhã)':'Daqui a 2 dias')+' — '+diaSemana(d)+', '+fmt(d),
-      detalhe:naMesma?'fica nesta semana, como corte separado marcado para '+fmt(d)
-        :'essa data já cai na Semana '+info.week_no+' '+MESES[info.month-1]+', então vai para a próxima semana'};
+      detalhe:naMesma?'fica nesta semana, como corte separado marcado para '+fmt(d)+', e conta na meta desta semana'
+        :'essa data já cai na Semana '+info.week_no+' '+MESES[info.month-1]+', então vai para a próxima semana e já conta na meta de lá'};
   });
   const prox=infoProximaSemana(semana);
   const inicioProx=new Date(prox.year,prox.month-1,(prox.week_no-1)*7+1);
   opcoes.push({dias:0,data:inicioProx,info:prox,mesma:false,
     rotulo:'Próxima semana — Semana '+prox.week_no+' '+MESES[prox.month-1]+', a partir de '+fmt(inicioProx),
-    detalhe:'vai para a Semana '+prox.week_no+' '+MESES[prox.month-1]});
+    detalhe:'vai para a Semana '+prox.week_no+' '+MESES[prox.month-1]+' e já conta na meta de lá'});
   modal(`<h2>Passar resto</h2>
     <p style="margin-top:8px">Vão ${naoSel.length} pacote(s), ${restoPecas} peças, como “${esc(tit.novo)}”, já selecionados. Aqui ficam ${selPecas} peças em “${esc(tit.original)}”. Nada é duplicado: ${selPecas} + ${restoPecas} = ${selPecas+restoPecas} peças.</p>
     <p style="margin-top:8px"><b>Para quando?</b></p>
@@ -679,7 +694,12 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
     }
     const onde=opcao.mesma?'nesta semana, marcado para '+fmt(opcao.data)
       :'para a Semana '+opcao.info.week_no+' '+MESES[opcao.info.month-1];
-    modal(`<h2>Resto passado</h2><p style="margin-top:8px">“${esc(tituloNovo)}” foi ${onde} com ${restoPecas} peças já selecionadas. A equipe recebe o aviso de corte novo.</p>
+    const metaDestino=semanaDestino.goal||semana.goal;
+    const jaNaMeta=(totaisSemanas[semanaDestino.id]||0)+restoPecas;
+    const contaMeta=opcao.mesma
+      ?`Essas ${restoPecas} peças já contam na meta desta semana.`
+      :`Essas ${restoPecas} peças já começam contando na meta da próxima semana${metaDestino?`: serão ${jaNaMeta.toLocaleString('pt-BR')} de ${metaDestino.toLocaleString('pt-BR')}, faltando ${Math.max(0,metaDestino-jaNaMeta).toLocaleString('pt-BR')} quando a semana virar`:''}.`;
+    modal(`<h2>Resto passado</h2><p style="margin-top:8px">“${esc(tituloNovo)}” foi ${onde} com ${restoPecas} peças já selecionadas. ${contaMeta} A equipe recebe o aviso de corte novo.</p>
       <div class="acoes"><button class="btn sec" id="mDesfazerResto">Desfazer</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
     $('mDesfazerResto').onclick=async()=>{
       await sb.from('packages').update({cut_id:id,selected:false}).in('id',ids);
@@ -740,9 +760,14 @@ $('btnMetaSemana').onclick=async()=>{const g=+$('metaSemanaInput').value||null;
 $('btnTravar').onclick=async()=>{await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id);carregarTudo(true);};
 $('btnFecharSemana').onclick=async()=>{await sb.from('weeks').update({closed:!semana.closed}).eq('id',semana.id);carregarTudo(true);};
 function desenharHistorico(){
-  $('historicoSemanas').innerHTML=semanasTodas.map(w=>
-    `<div class="linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span>
-     <span>${w.id===semana.id?'<b>'+totalSemana()+' peças (atual)</b>':(w.closed?'fechada':'')}</span></div>`).join('')
+  $('historicoSemanas').innerHTML=semanasTodas.map(w=>{
+    const tot=w.id===semana.id?totalSemana():(totaisSemanas[w.id]||0);
+    const ehProxima=w.id!==semana.id&&(w.year>semana.year||(w.year===semana.year&&(w.month>semana.month||(w.month===semana.month&&w.week_no>semana.week_no))));
+    let direita=tot.toLocaleString('pt-BR')+' peças';
+    if(w.id===semana.id)direita='<b>'+direita+' (atual)</b>';
+    else if(ehProxima&&tot>0)direita+=' já na meta'+(w.goal?' — faltam '+Math.max(0,w.goal-tot).toLocaleString('pt-BR')+' de '+w.goal.toLocaleString('pt-BR'):'');
+    else if(w.closed)direita+=' · fechada';
+    return `<div class="linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span><span>${direita}</span></div>`;}).join('')
     ||'Sem histórico ainda.';
 }
 
@@ -936,6 +961,61 @@ document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.pagina').forEach(p=>p.classList.toggle('ativa',p.id==='pag-'+b.dataset.pag));
   window.scrollTo({top:0});
 });
+
+// ---------- Atualização automática (sem deslogar) ----------
+// A cada republicação, subir o app-version no <head>. Quem está dentro
+// verifica a versão publicada no mesmo link: se mudou e a pessoa não está
+// digitando/editando, recarrega sozinho; se está, mostra aviso para tocar.
+// O login fica guardado no aparelho (sessão do Supabase), recarregar não sai.
+const APP_VERSION=document.querySelector('meta[name="app-version"]').content;
+let versaoNova=null, verificandoVersao=false;
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.matches&&el.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'))el.dataset.editando='1';
+},true);
+function estaEditando(){
+  const a=document.activeElement;
+  if(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]'))return true;
+  // Campo mexido e ainda com conteúdo (lançamento pela metade, recado, etc.).
+  // Campo já limpo depois de salvar não segura a atualização.
+  if([...document.querySelectorAll('[data-editando="1"]')].some(el=>String(el.value||'').trim()!==''))return true;
+  if($('modalFundo').style.display==='flex')return true;
+  return [...document.querySelectorAll('input[type=file]')].some(f=>f.files&&f.files.length);
+}
+function mostrarAvisoVersao(){
+  if(document.getElementById('avisoVersao'))return;
+  const b=document.createElement('button');b.id='avisoVersao';b.type='button';
+  b.textContent='Nova versão disponível. Toque para atualizar';
+  b.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:999;background:#e8821e;color:#fff;'
+    +'border:2px dashed #fff;border-radius:12px;padding:15px;font-size:16px;font-weight:800;'
+    +'box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer';
+  b.onclick=()=>{
+    try{sessionStorage.setItem('sp-atualizou-para',versaoNova||'');}catch(e){}
+    location.replace(location.pathname+'?atualizar='+encodeURIComponent(versaoNova||Date.now()));
+  };
+  document.body.appendChild(b);
+}
+async function verificarVersao(){
+  if(verificandoVersao||document.hidden)return;
+  verificandoVersao=true;
+  try{
+    const r=await fetch(location.pathname+'?verificar='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return;
+    const html=await r.text();
+    const m=html.match(/<meta name="app-version" content="([^"]+)">/);
+    if(!m||m[1]===APP_VERSION)return;
+    versaoNova=m[1];
+    let jaTentou='';try{jaTentou=sessionStorage.getItem('sp-atualizou-para')||'';}catch(e){}
+    if(estaEditando()||jaTentou===versaoNova){mostrarAvisoVersao();return;}
+    try{sessionStorage.setItem('sp-atualizou-para',versaoNova);}catch(e){}
+    location.reload(); // login e dados ficam guardados; ninguém sai da conta
+  }catch(e){/* sem conexão: tenta na próxima verificação */}
+  finally{verificandoVersao=false;}
+}
+setInterval(verificarVersao,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarVersao();});
+window.addEventListener('focus',verificarVersao);
+setTimeout(verificarVersao,15000);
 
 iniciar();
 </script>

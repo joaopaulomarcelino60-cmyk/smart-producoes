@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-15">
+<meta name="app-version" content="2026-12-30-16">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
-<link rel="manifest" href="manifest.json?v=2026-12-30-9">
+<link rel="manifest" href="manifest.json?v=2026-12-30-16">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--laranja:#e8821e;--azul:#1d3a5f;--verde:#1e5c3a;--vermelho:#c0392b}
@@ -212,6 +212,80 @@ animation:riscoGiz .6s 1.78s ease-out both}
 #abertura .pular{position:absolute;left:0;right:0;bottom:34px;font-size:15px;opacity:0;animation:aberturaSobe .7s 2.05s ease both}
 @keyframes aberturaSobe{from{opacity:0;transform:translateY(18px)}to{opacity:.88;transform:none}}
 @media (prefers-reduced-motion:reduce){#abertura .quadroAbertura,#abertura .coracaoGiz,#abertura h1 .giz,#abertura .riscoGiz path,#abertura .pular{animation:none}#abertura .coracaoGiz,#abertura h1 .giz{opacity:1;transform:none;filter:none}#abertura .riscoGiz path{stroke-dashoffset:0}#abertura .pular{opacity:.88}}
+
+/* Tema combinado em todo o aplicativo: jeans, cartão branco com costura
+   laranja, quadro verde de giz e botões grandes. Nada de tela preta simples,
+   lista nativa preta/branca nem seletor de arquivo cru aparecendo. */
+:root{color-scheme:light}
+html{background:#1d3a5f}
+body{background:
+ repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),
+ repeating-linear-gradient(-45deg,rgba(0,0,0,.12) 0 2px,transparent 2px 4px),
+ linear-gradient(90deg,transparent 0 calc(50% - 322px),rgba(232,130,30,.35) calc(50% - 322px) calc(50% - 320px),transparent calc(50% - 320px) calc(50% + 320px),rgba(232,130,30,.35) calc(50% + 320px) calc(50% + 322px),transparent calc(50% + 322px)),
+ linear-gradient(160deg,#2b537d 0%,#1d3a5f 48%,#142a46 100%)}
+header{background:
+ radial-gradient(ellipse at 18% 0%,rgba(255,255,255,.10),transparent 45%),
+ linear-gradient(165deg,#274d3d,#17392c 60%,#102a20);
+ border-bottom:6px solid #8a5a2b;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+header h1{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:23px;color:#f7f3e8;
+ text-shadow:0 0 1px rgba(255,255,255,.8),1px 1px 0 rgba(255,255,255,.3)}
+header .data{color:#ffe9c9;font-weight:600}
+header .quem .nome{color:#fff}header .quem .cat{color:#ffd95e}
+.card,.meta-topo{background:linear-gradient(175deg,#fff 0%,#fffaf2 100%);border:3px dashed rgba(232,130,30,.55);
+ border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.34)}
+.card h2,.modal h2{color:var(--azul);font-size:19px;padding-bottom:8px;margin-bottom:12px;
+ border-bottom:3px dashed rgba(232,130,30,.55)}
+.card h3{color:var(--azul)}
+label{color:var(--azul);font-size:14px;font-weight:800}
+input[type=text],input[type=email],input[type=password],input[type=number],textarea{
+ padding:15px 14px;border:2px solid #b9c9da;border-radius:14px;background:#fbfdff;min-height:56px}
+input:focus,textarea:focus{border-color:var(--laranja);box-shadow:0 0 0 4px rgba(232,130,30,.18)}
+input:disabled{background:#eef3f8;color:#5b6f82}
+.btn{background:linear-gradient(180deg,#ffb35c,var(--laranja) 58%,#cf6d0d);border:2px dashed rgba(255,255,255,.65);
+ border-radius:14px;box-shadow:0 7px 18px rgba(232,130,30,.38);min-height:54px;padding:14px 18px}
+.btn.sec{background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:0 5px 14px rgba(29,58,95,.18)}
+.btn.verde{background:linear-gradient(180deg,#35a468,var(--verde) 60%,#14402a);box-shadow:0 7px 18px rgba(30,92,58,.38)}
+.btn.perigo{background:linear-gradient(180deg,#e05a4a,var(--vermelho) 60%,#93261a);box-shadow:0 7px 18px rgba(192,57,43,.35)}
+.btn.pequeno{min-height:46px;padding:10px 14px;border-radius:12px}
+.escolha button{border:2px solid #b9c9da;border-radius:14px;background:#fbfdff;min-height:54px;font-weight:800;color:var(--azul)}
+.escolha button.sel{background:linear-gradient(180deg,#ffb35c,var(--laranja) 60%,#cf6d0d);border-color:#cf6d0d;color:#fff;
+ box-shadow:0 6px 16px rgba(232,130,30,.42)}
+.escolha button:disabled{opacity:.45}
+.erro,.ok,.aviso{border:2px dashed currentColor;border-radius:14px;padding:14px;font-weight:600;line-height:1.4}
+.recado{background:linear-gradient(175deg,#fff8ef,#ffefd8);border:3px dashed var(--laranja);border-radius:18px;
+ box-shadow:0 10px 24px rgba(0,0,0,.30)}
+.meta-topo .grande{color:var(--azul)}
+.pacote{background:#fbfdff;border:2px solid #dbe6f0;border-radius:14px;padding:12px;margin:8px 0}
+.pacote input[type=checkbox]{width:30px;height:30px}
+.linha{padding:8px 2px}.linha.total{color:var(--azul)}
+.quadro{border:12px solid #8a5a2b;border-image:linear-gradient(160deg,#c98d4b,#8a5a2b 42%,#6e441e 68%,#a9743a) 1;
+ border-radius:10px}
+nav#abas{background:linear-gradient(180deg,#274b73,#12263f);border-top:3px dashed var(--laranja);
+ box-shadow:0 -8px 22px rgba(0,0,0,.35)}
+nav#abas button{margin:6px 3px;border-radius:14px;color:#dbe8f5}
+nav#abas button.sel{background:linear-gradient(180deg,#ffb35c,var(--laranja) 62%,#cf6d0d);color:#fff;
+ box-shadow:0 6px 16px rgba(232,130,30,.45)}
+#toast{background:linear-gradient(165deg,#274d3d,#17392c);border:3px dashed #ffb35c;border-radius:16px;
+ font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive}
+.modal{background:linear-gradient(175deg,#fff,#fffaf2);border:3px dashed rgba(232,130,30,.6);border-radius:20px;
+ box-shadow:0 18px 42px rgba(0,0,0,.45)}
+.modal img.grande{border:3px dashed var(--laranja);border-radius:14px}
+#bloqueioFundo .bloqueio-caixa,.borrado-msg{border:3px dashed var(--laranja);border-radius:18px}
+.usuario{background:#fbfdff;border:2px solid #dbe6f0;border-radius:16px;padding:14px;margin:10px 0}
+.etiqueta{border:1.5px dashed currentColor;padding:3px 10px}
+/* Escolher foto/arquivo: sempre botão grande do tema com prévia.
+   O input de arquivo fica escondido e nunca aparece cru. */
+input[type=file]{display:none!important}
+.foto-tema{text-align:center;background:#fff8ef;border:3px dashed var(--laranja);border-radius:18px;padding:16px 12px 14px;margin-top:6px}
+.foto-tema .foto-vazia{width:128px;height:128px;border-radius:18px;margin:4px auto 12px;border:3px dashed #c9a06a;background:#fff;
+ display:flex;align-items:center;justify-content:center;font-size:46px;color:#c9a06a}
+.foto-tema img.previa{width:100%;max-height:240px;object-fit:cover;border-radius:14px;border:3px dashed var(--laranja);
+ display:block;margin:4px auto 12px;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.foto-tema .pequeno-txt{font-size:14px;margin-top:9px}
+.btn-foto{display:block;width:100%;background:linear-gradient(180deg,#ffb35c,var(--laranja) 58%,#cf6d0d);color:#fff;
+ border:2px dashed rgba(255,255,255,.65);border-radius:14px;padding:16px 14px;font-size:17px;font-weight:800;
+ cursor:pointer;min-height:58px;box-shadow:0 8px 20px rgba(232,130,30,.4)}
+.btn-foto:active{transform:scale(.98)}
 </style>
 </head>
 <body>
@@ -352,7 +426,13 @@ animation:riscoGiz .6s 1.78s ease-out both}
         <h2>Lançar corte</h2>
         <label>Nome do corte</label><input type="text" id="corteTitulo" placeholder="Ex.: Calça skinny azul">
         <label>Foto da notinha (fica guardada atrás do botão Ver foto)</label>
-        <input type="file" id="corteFoto" accept="image/*">
+        <div class="foto-tema">
+          <div class="foto-vazia" id="corteFotoVazia" aria-hidden="true">🧾</div>
+          <img id="corteFotoPrev" class="previa oculto" alt="Foto da notinha escolhida">
+          <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha</button>
+          <input type="file" id="corteFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto da notinha">
+          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha já salva no celular. Ela fica guardada no corte, atrás do botão Ver foto.</p>
+        </div>
         <h3>Pacotes</h3>
         <div id="linhasPacotes"></div>
         <button class="btn sec pequeno" id="btnAddPacote" type="button">+ Pacote</button>
@@ -559,6 +639,31 @@ function apagarPendente(){try{localStorage.removeItem(CHAVE_PENDENTE);}catch(e){
 let fotoCadastro=null;
 // Foto do cadastro vem da galeria, sem forçar a câmera ao vivo. Qualquer foto.
 $('btnFotoGaleria').onclick=()=>$('cadFoto').click();
+// Foto da notinha: botão grande do tema com prévia, sem seletor de arquivo cru.
+function limparFotoCorte(){
+  $('corteFoto').value='';
+  $('corteFotoPrev').removeAttribute('src');$('corteFotoPrev').classList.add('oculto');
+  $('corteFotoVazia').classList.remove('oculto');
+  $('btnCorteFoto').textContent='Escolher foto da notinha';
+  $('corteFotoAjuda').textContent='Escolha a foto da notinha já salva no celular. Ela fica guardada no corte, atrás do botão Ver foto.';
+}
+$('btnCorteFoto').onclick=()=>$('corteFoto').click();
+$('corteFoto').addEventListener('change',async e=>{
+  const arquivo=e.target.files[0];
+  if(!arquivo){limparFotoCorte();return;}
+  try{
+    $('corteFotoPrev').src=await comprimirFoto(arquivo,1200,850000);
+    $('corteFotoPrev').classList.remove('oculto');
+    $('corteFotoVazia').classList.add('oculto');
+    $('btnCorteFoto').textContent='Trocar foto da notinha';
+    $('corteFotoAjuda').textContent='Foto escolhida. Se não ficou boa, toque em trocar foto.';
+    $('lancarMsg').innerHTML='';
+  }catch(err){
+    $('lancarMsg').innerHTML=`<div class="erro">${esc(err.message)}</div>`;
+    limparFotoCorte();
+  }
+});
+
 $('cadFoto').addEventListener('change',async e=>{
   if(!e.target.files[0])return;
   try{fotoCadastro=await comprimirFoto(e.target.files[0],512,350000);
@@ -909,7 +1014,7 @@ $('btnLancar').onclick=async()=>{
   await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l,selected:true})));
   await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:0,people:6});
   $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
-  $('corteTitulo').value='';$('corteFoto').value='';$('corteMeta').value='';montarLancar();
+  $('corteTitulo').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
   modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” já aparece para toda a equipe.</p>
     <div class="acoes"><button class="btn sec" id="mDesfazer">Desfazer lançamento</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazer').onclick=async()=>{await sb.from('cuts').delete().eq('id',corte.id);fecharModal();carregarTudo(true);};
@@ -934,7 +1039,7 @@ function desenharCortes(){
         <button type="button" class="btn sec pequeno" ${i===cortes.length-1?'disabled':''} onclick="moverCorte('${c.id}',1)">↓ Descer</button></div>`:''}
       ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
         `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
-      ${c.photo_data?`<button class="btn sec pequeno" style="margin-top:8px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
+      ${c.photo_data?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
       ${meta}
       ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
         onchange="alternarPacote('${p.id}',this.checked)">

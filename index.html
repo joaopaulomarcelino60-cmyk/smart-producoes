@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-9">
+<meta name="app-version" content="2026-12-30-10">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -150,55 +150,57 @@ nav#abas button.sel{color:#ffb25e}
 #authMsg{position:relative}
 #authMsg .erro,#authMsg .ok,#authMsg .aviso{border:2px dashed currentColor;border-radius:14px;padding:14px;font-size:15px;font-weight:600;line-height:1.4}
 .auth-rodape{text-align:center;color:#dbe8f5;font-size:14px;line-height:1.45;padding:2px 14px}
-/* Tela de abertura */
-#abertura{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;cursor:pointer;color:#fff;
+/* Tela de abertura: quadro de giz em tela cheia, estilo entrada de aplicativo */
+#abertura{position:fixed;inset:0;z-index:999;padding:clamp(10px,2.5vw,22px);text-align:center;cursor:pointer;color:#fff;
 background:
- repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 4px),
- repeating-linear-gradient(-45deg,rgba(0,0,0,.10) 0 2px,transparent 2px 4px),
- linear-gradient(160deg,#274b73 0%,#1d3a5f 45%,#162c49 100%);
+ repeating-linear-gradient(93deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),
+ repeating-linear-gradient(0deg,rgba(59,32,10,.16) 0 3px,transparent 3px 13px),
+ linear-gradient(145deg,#c98d4b 0%,#8a5a2b 38%,#65401c 68%,#a9743a 100%);
 transition:opacity .45s ease}
 #abertura.some{opacity:0;pointer-events:none}
-#abertura .letraS{font-size:clamp(110px,34vw,190px);font-weight:900;line-height:.9;letter-spacing:-4px;
-background:linear-gradient(180deg,#ffb35c 0%,var(--laranja) 55%,#c45f08 100%);
--webkit-background-clip:text;background-clip:text;color:transparent;
-filter:drop-shadow(0 10px 22px rgba(0,0,0,.55));
-animation:aberturaLetra 1.15s cubic-bezier(.16,1,.3,1) both}
-#abertura img{width:min(44vw,180px);height:auto;border-radius:24px;box-shadow:0 14px 34px rgba(0,0,0,.45);
-animation:aberturaEntra .8s .35s cubic-bezier(.2,1.4,.4,1) both}
-#abertura h1{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:clamp(34px,9.5vw,54px);line-height:1.15;letter-spacing:1px;color:#fdfdf8;
-text-shadow:0 0 1px rgba(255,255,255,.9),1px 1px 0 rgba(255,255,255,.35),-1px 0 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.45)}
+#abertura .quadroAbertura{position:relative;width:100%;height:100%;overflow:hidden;border-radius:8px;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px 18px 58px;
+background:
+ radial-gradient(ellipse at 20% 16%,rgba(255,255,255,.11),transparent 44%),
+ radial-gradient(ellipse at 84% 86%,rgba(255,255,255,.08),transparent 42%),
+ radial-gradient(ellipse at 58% 38%,rgba(255,255,255,.045),transparent 52%),
+ repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px),
+ linear-gradient(165deg,#294f3f 0%,#183b2e 52%,#0f2b21 100%);
+box-shadow:inset 0 0 0 3px rgba(0,0,0,.38),inset 0 0 70px rgba(0,0,0,.52),0 10px 28px rgba(0,0,0,.35);
+animation:quadroAberturaEntra .65s cubic-bezier(.16,1,.3,1) both}
+#abertura .quadroAbertura:before{content:"";position:absolute;left:22px;right:22px;bottom:18px;height:6px;border-radius:99px;
+background:linear-gradient(90deg,transparent,rgba(255,255,255,.30) 18%,rgba(255,255,255,.13) 82%,transparent)}
+#abertura .coracaoGiz{position:absolute;right:clamp(20px,6vw,54px);top:clamp(20px,6vh,48px);color:#ff9db8;
+font-size:clamp(26px,7vw,42px);opacity:0;transform:rotate(9deg) scale(.7);
+text-shadow:0 0 2px rgba(255,255,255,.55);animation:coracaoGiz .35s 1.95s ease-out both}
+#abertura h1{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:clamp(40px,11vw,78px);line-height:1.18;letter-spacing:1px;color:#fdfdf8;margin:0;
+text-shadow:0 0 1px rgba(255,255,255,.92),1px 1px 0 rgba(255,255,255,.35),-1px 0 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.45)}
 #abertura h1 .giz{display:inline-block;opacity:0;transform:translateY(6px) rotate(-4deg) scale(.7);filter:blur(2px);
 animation:gizEscreve .22s ease-out both;animation-delay:var(--d)}
 #abertura h1 .giz.espaco{width:.38em}
 #abertura h1 .giz.amarelo{color:#ffe98a}
-#abertura .riscoGiz{width:min(74vw,330px);height:8px;margin-top:-8px}
-#abertura .riscoGiz path{stroke:rgba(255,255,255,.85);stroke-width:3.5;fill:none;stroke-linecap:round;stroke-dasharray:340;stroke-dashoffset:340;
-animation:riscoGiz 1.5s .9s ease-out both}
+#abertura .riscoGiz{width:min(76vw,420px);height:12px;margin-top:-10px}
+#abertura .riscoGiz path{stroke:#ffb35c;stroke-width:4.5;fill:none;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;
+animation:riscoGiz .6s 1.78s ease-out both}
 @keyframes gizEscreve{0%{opacity:0;transform:translateY(6px) rotate(-4deg) scale(.7);filter:blur(2px)}
 60%{opacity:1;filter:blur(0)}
 100%{opacity:1;transform:translateY(0) rotate(var(--r,0deg)) scale(1);filter:blur(0)}}
 @keyframes riscoGiz{to{stroke-dashoffset:0}}
-#abertura .costura{width:min(72vw,320px);height:6px}
-#abertura .costura line{stroke:var(--laranja);stroke-width:5;stroke-linecap:round;stroke-dasharray:14 11;
-animation:aberturaCostura 1s .85s ease both}
-#abertura .pular{font-size:14px;opacity:.85;animation:aberturaSobe .7s 1.1s ease both}
-@keyframes aberturaLetra{0%{opacity:0;transform:scale(2.6);filter:blur(6px) drop-shadow(0 10px 22px rgba(0,0,0,.55))}
-55%{opacity:1;transform:scale(.94);filter:blur(0) drop-shadow(0 10px 22px rgba(0,0,0,.55))}
-100%{opacity:1;transform:scale(1)}}
-@keyframes aberturaEntra{from{opacity:0;transform:translateY(36px) scale(.82) rotate(-3deg)}to{opacity:1;transform:none}}
-@keyframes aberturaSobe{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes aberturaCostura{from{stroke-dashoffset:320}to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){#abertura .letraS,#abertura img,#abertura h1 .giz,#abertura .riscoGiz path,#abertura .costura line,#abertura .pular{animation:none}#abertura h1 .giz{opacity:1;transform:none;filter:none}#abertura .riscoGiz path{stroke-dashoffset:0}}
+@keyframes quadroAberturaEntra{from{opacity:.35;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
+@keyframes coracaoGiz{to{opacity:.92;transform:rotate(9deg) scale(1)}}
+#abertura .pular{position:absolute;left:0;right:0;bottom:34px;font-size:15px;opacity:0;animation:aberturaSobe .7s 2.05s ease both}
+@keyframes aberturaSobe{from{opacity:0;transform:translateY(18px)}to{opacity:.88;transform:none}}
+@media (prefers-reduced-motion:reduce){#abertura .quadroAbertura,#abertura .coracaoGiz,#abertura h1 .giz,#abertura .riscoGiz path,#abertura .pular{animation:none}#abertura .coracaoGiz,#abertura h1 .giz{opacity:1;transform:none;filter:none}#abertura .riscoGiz path{stroke-dashoffset:0}#abertura .pular{opacity:.88}}
 </style>
 </head>
 <body>
 <div id="abertura" role="button" aria-label="Smart Produções. Toque para pular a abertura">
-  <div class="letraS" aria-hidden="true">S</div>
-  <img src="icon-maquina.svg" alt="Máquina de costura colorida com tesoura">
-  <h1 aria-label="Smart Produções"><span class="giz amarelo" style="--d:0.85s;--r:-2deg">S</span><span class="giz" style="--d:0.94s;--r:1.5deg">m</span><span class="giz" style="--d:1.03s;--r:-1deg">a</span><span class="giz" style="--d:1.12s;--r:2deg">r</span><span class="giz" style="--d:1.21s;--r:-1.5deg">t</span><span class="giz espaco" style="--d:1.30s"> </span><span class="giz amarelo" style="--d:1.39s;--r:-2deg">P</span><span class="giz" style="--d:1.48s;--r:1.5deg">r</span><span class="giz" style="--d:1.57s;--r:-1deg">o</span><span class="giz" style="--d:1.66s;--r:2deg">d</span><span class="giz" style="--d:1.75s;--r:-1.5deg">u</span><span class="giz" style="--d:1.84s;--r:1deg">ç</span><span class="giz" style="--d:1.93s;--r:-2deg">õ</span><span class="giz" style="--d:2.02s;--r:1.5deg">e</span><span class="giz" style="--d:2.11s;--r:-1deg">s</span></h1>
-  <svg class="riscoGiz" viewBox="0 0 340 8" aria-hidden="true"><path d="M4 5 Q 90 2 170 5 T 336 4"/></svg>
-  <svg class="costura" viewBox="0 0 320 6" aria-hidden="true"><line x1="4" y1="3" x2="316" y2="3"/></svg>
-  <div class="pular">Toque para pular</div>
+  <div class="quadroAbertura">
+    <div class="coracaoGiz" aria-hidden="true">♥</div>
+    <h1 aria-label="Smart Produções"><span class="giz amarelo" style="--d:0.35s;--r:-2deg">S</span><span class="giz" style="--d:0.44s;--r:1.5deg">m</span><span class="giz" style="--d:0.53s;--r:-1deg">a</span><span class="giz" style="--d:0.62s;--r:2deg">r</span><span class="giz" style="--d:0.71s;--r:-1.5deg">t</span><span class="giz espaco" style="--d:0.80s;--r:0deg"> </span><span class="giz amarelo" style="--d:0.89s;--r:-2deg">P</span><span class="giz" style="--d:0.98s;--r:1.5deg">r</span><span class="giz" style="--d:1.07s;--r:-1deg">o</span><span class="giz" style="--d:1.16s;--r:2deg">d</span><span class="giz" style="--d:1.25s;--r:-1.5deg">u</span><span class="giz" style="--d:1.34s;--r:1deg">ç</span><span class="giz" style="--d:1.43s;--r:-2deg">õ</span><span class="giz" style="--d:1.52s;--r:1.5deg">e</span><span class="giz" style="--d:1.61s;--r:-1deg">s</span></h1>
+    <svg class="riscoGiz" viewBox="0 0 440 12" aria-hidden="true"><path d="M5 8 Q 115 2 220 7 T 435 5"/></svg>
+    <div class="pular">Toque para pular</div>
+  </div>
 </div>
 <script>
 (function(){
@@ -211,7 +213,7 @@ animation:aberturaCostura 1s .85s ease both}
     setTimeout(function(){abertura.remove();},500);
   }
   abertura.addEventListener('click',fechar);
-  setTimeout(fechar,2900);
+  setTimeout(fechar,2650);
   // Som de giz na lousa, gerado no código (sem arquivo externo).
   // Se o navegador bloquear som automático, a abertura segue sem som e sem travar.
   try{
@@ -221,13 +223,14 @@ animation:aberturaCostura 1s .85s ease both}
       var tocarGiz=function(){
         if(ctx.state!=='running')return;
         var agora=ctx.currentTime;
-        var dur=2.6,taxa=ctx.sampleRate;
+        var dur=2.45,taxa=ctx.sampleRate;
         var buffer=ctx.createBuffer(1,taxa*dur,taxa);
         var dados=buffer.getChannelData(0);
         for(var i=0;i<dados.length;i++)dados[i]=Math.random()*2-1;
-        // Rabisco do S e depois um rabisco curto por letra, sincronizado com a escrita de giz do nome.
-        var trechos=[[0.05,0.4,2600]];
-        for(var li=0;li<16;li++){if(li!==5)trechos.push([0.85+li*0.09,0.075,2100+((li*397)%1400)]);}
+        // Um rabisco curto por letra e o risco final, sincronizados com a escrita de giz no quadro.
+        var trechos=[];
+        for(var li=0;li<15;li++){if(li!==5)trechos.push([0.35+li*0.09,0.075,2100+((li*397)%1400)]);}
+        trechos.push([1.78,0.5,1750]);
         trechos.forEach(function(trecho){
           var fonte=ctx.createBufferSource();fonte.buffer=buffer;
           var filtro=ctx.createBiquadFilter();filtro.type='bandpass';filtro.Q.value=1.4;

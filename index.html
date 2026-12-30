@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-2">
+<meta name="app-version" content="2026-12-30-3">
 <title>Smart Produções</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
@@ -461,7 +461,7 @@ async function carregarTudo(silencioso){
       sb.from('packages').select('*').order('size'),
       sb.from('cuts').select('id,week_id'),
       ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('*'),
-      sb.from('messages').select('*').order('created_at',{ascending:false}).limit(5),
+      sb.from('messages').select('*').order('created_at',{ascending:false}).limit(20),
       sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
       sb.from('weeks').select('*').order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false})
     ]);
@@ -536,11 +536,34 @@ function desenharMeta(){
 }
 function desenharRecado(){
   const r=recados[0];
-  $('recadoTopo').innerHTML=r?`<div class="recado"><div class="autor">Recado da equipe · ${new Date(r.created_at).toLocaleString('pt-BR')}</div>
+  let html=r?`<div class="recado"><div class="autor">Recado da equipe · ${new Date(r.created_at).toLocaleString('pt-BR')}</div>
     <div style="font-size:16px;margin-top:4px">${esc(r.text)}</div>
-    ${ehGerente()?`<button class="btn pequeno sec" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`:'';
+    ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`:'';
+  // Gerente/dono veem os recados anteriores para apagar teste/erro de qualquer pessoa.
+  if(ehGerente()&&recados.length>1){
+    html+='<div class="card"><h2>Recados anteriores</h2>'+recados.slice(1).map(x=>
+      `<div class="linha"><span>${esc(x.text)}<br><span class="sub">${new Date(x.created_at).toLocaleString('pt-BR')}</span></span>
+       <button class="btn pequeno perigo" onclick="apagarRecado('${x.id}')">Apagar</button></div>`).join('')+'</div>';
+  }
+  $('recadoTopo').innerHTML=html;
 }
-window.apagarRecado=async id=>{await sb.from('messages').delete().eq('id',id);carregarTudo(true);};
+window.apagarRecado=async id=>{
+  if(!ehGerente())return toast('Só o dono e o gerente de produção apagam recado.');
+  const r=recados.find(x=>x.id===id);if(!r)return;
+  const meu=r.author_id===eu.id;
+  if(!await confirmar('Apagar recado',`Apagar o recado “${r.text}”? Some para todo mundo.${meu?'':' Recado de outra pessoa: não tem desfazer.'}`,'Apagar'))return;
+  const {data,error}=await sb.from('messages').delete().eq('id',id).select();
+  if(error)return toast(traduzErro(error.message));
+  if(!data||!data.length)return toast('Não apagou: falta liberar no banco o gerente apagar recado de outra pessoa. Avise o Arthur.');
+  if(meu){
+    modal(`<h2>Recado apagado</h2><div class="acoes"><button class="btn sec" id="mDesfazerRecado">Desfazer</button>
+      <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
+    $('mDesfazerRecado').onclick=async()=>{
+      await sb.from('messages').insert({author_id:eu.id,text:r.text});
+      fecharModal();carregarTudo(true);};
+  }else toast('Recado apagado para todo mundo.');
+  carregarTudo(true);
+};
 $('btnRecado').onclick=async()=>{
   const texto=$('recadoTexto').value.trim();if(texto.length<2)return toast('Escreva o recado.');
   const {error}=await sb.from('messages').insert({author_id:eu.id,text:texto});
@@ -606,7 +629,8 @@ function desenharCortes(){
       ${meta}
       ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
         onchange="alternarPacote('${p.id}',this.checked)">
-        <span class="tam">Tam. ${p.size}</span><span>${p.qty} peças</span></label>`).join('')}
+        <span class="tam">Tam. ${p.size}</span><span>${p.qty} peças</span>
+        ${ehGerente()?`<button type="button" class="btn pequeno perigo" onclick="event.preventDefault();apagarPacote('${p.id}')">Apagar pacote</button>`:''}</label>`).join('')}
       ${ehGerente()?`<button class="btn sec pequeno" onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
       <div class="linha"><span>Selecionado</span><b>${sel} peças</b></div>
       <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
@@ -712,21 +736,85 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
     toast(traduzErro(err.message||String(err)));carregarTudo(true);
   }
 }
-window.removerCorte=async id=>{
-  const c=cortes.find(x=>x.id===id);
-  if(!await confirmar('Remover corte',`Remover “${c.title}”? Use quando o corte voltou ou não vai ser feito.`,'Remover'))return;
-  ultimoExcluido={corte:c,pacotes:pacotesDoCorte(id),bonus:bonus[id]};
-  const {error}=await sb.from('cuts').delete().eq('id',id);
-  if(error)return toast(traduzErro(error.message));
-  modal(`<h2>Corte removido</h2><div class="acoes"><button class="btn sec" id="mDesfazerEx">Desfazer</button>
+async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
+  // Dono e gerente apagam corte de qualquer pessoa. Semana travada: só o dono
+  // (o banco também barra o gerente em semana travada).
+  if(!ehGerente()){toast('Só o dono e o gerente de produção apagam corte.');return false;}
+  if(semanaDoCorte&&semanaDoCorte.locked&&!ehDono()){
+    toast('Semana travada: só o João (dono) apaga corte nela, ou destrave a semana.');return false;}
+  const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
+  const tot=ps.reduce((a,p)=>a+p.qty,0);
+  const onde=semanaDoCorte?` da Semana ${semanaDoCorte.week_no} ${MESES[semanaDoCorte.month-1]} ${semanaDoCorte.year}${semanaDoCorte.locked?' (travada)':''}`:'';
+  if(!await confirmar('Apagar corte',
+    `Apagar “${c.title}”${onde}? São ${sel} peças selecionadas de ${tot} no total, em ${ps.length} pacote(s). Some para todo mundo e a meta e o quadro recalculam.`,'Apagar corte'))return false;
+  const {data,error}=await sb.from('cuts').delete().eq('id',c.id).select();
+  if(error){toast(traduzErro(error.message));return false;}
+  if(!data||!data.length){toast('Não apagou: sem permissão nesse corte/semana.');return false;}
+  modal(`<h2>Corte apagado</h2><p style="margin-top:8px">“${esc(c.title)}” sumiu para todo mundo.</p>
+    <div class="acoes"><button class="btn sec" id="mDesfazerEx">Desfazer</button>
     <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazerEx').onclick=async()=>{
-    const {data:novo}=await sb.from('cuts').insert({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
-      target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:eu.id}).select().single();
-    if(novo){await sb.from('packages').insert(ultimoExcluido.pacotes.map(p=>({cut_id:novo.id,size:p.size,qty:p.qty,selected:p.selected})));
-      if(ultimoExcluido.bonus)await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:ultimoExcluido.bonus.bonus_per_piece,people:ultimoExcluido.bonus.people});}
+    const {data:novo,error:e2}=await sb.from('cuts').insert({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
+      target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:c.created_by||eu.id}).select().single();
+    if(e2||!novo){toast('Não deu para desfazer agora.');return;}
+    if(ps.length)await sb.from('packages').insert(ps.map(p=>({cut_id:novo.id,size:p.size,qty:p.qty,selected:p.selected})));
+    if(b)await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:b.bonus_per_piece,people:b.people});
+    fecharModal();toast('Corte restaurado.');carregarTudo(true);};
+  carregarTudo(true);
+  return true;
+}
+window.removerCorte=async id=>{
+  const c=cortes.find(x=>x.id===id);if(!c)return;
+  await apagarCorteConfirmado(c,pacotesDoCorte(id),bonus[id],semana);
+};
+window.apagarPacote=async id=>{
+  if(!ehGerente())return toast('Só o dono e o gerente de produção apagam pacote.');
+  if(semana.locked&&!ehDono())return toast('Semana travada: só o João (dono) apaga nela, ou destrave a semana.');
+  const p=pacotes.find(x=>x.id===id);if(!p)return;
+  const c=cortes.find(x=>x.id===p.cut_id);
+  if(!await confirmar('Apagar pacote',
+    `Apagar o pacote tamanho ${p.size}, ${p.qty} peças${c?` do corte “${c.title}”`:''}? Some para todo mundo e a meta e o quadro recalculam.`,'Apagar pacote'))return;
+  const {data,error}=await sb.from('packages').delete().eq('id',id).select();
+  if(error)return toast(traduzErro(error.message));
+  if(!data||!data.length)return toast('Não apagou: sem permissão nesse pacote/semana.');
+  modal(`<h2>Pacote apagado</h2><div class="acoes"><button class="btn sec" id="mDesfazerPacote">Desfazer</button>
+    <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
+  $('mDesfazerPacote').onclick=async()=>{
+    await sb.from('packages').insert({cut_id:p.cut_id,size:p.size,qty:p.qty,selected:p.selected});
     fecharModal();carregarTudo(true);};
   carregarTudo(true);
+};
+// Cortes de qualquer semana (teste/erro antigo): gerente/dono abrem pelo histórico e apagam.
+window.verCortesSemana=async weekId=>{
+  if(!ehGerente())return toast('Só o dono e o gerente de produção veem isso.');
+  const w=semanasTodas.find(x=>x.id===weekId);if(!w)return;
+  modal('<h2>Carregando cortes…</h2>');
+  const {data:cs}=await sb.from('cuts').select('*').eq('week_id',weekId).order('created_at');
+  const lista=cs||[];
+  let ps=[],bs=[];
+  if(lista.length){
+    const ids=lista.map(c=>c.id);
+    const [rp,rb]=await Promise.all([
+      sb.from('packages').select('*').in('cut_id',ids),
+      sb.from('cut_bonus').select('*').in('cut_id',ids)]);
+    ps=rp.data||[];bs=rb.data||[];
+  }
+  window._cortesOutraSemana={w,cs:lista,ps,bs};
+  modal(`<h2>Cortes — Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}${w.locked?' (travada)':''}</h2>
+    ${lista.length?lista.map(c=>{
+      const meus=ps.filter(p=>p.cut_id===c.id);
+      const sel=meus.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
+      const tot=meus.reduce((a,p)=>a+p.qty,0);
+      return `<div class="linha"><span>${esc(c.title)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span></span>
+        <button class="btn pequeno perigo" onclick="apagarCorteOutraSemana('${c.id}')">Apagar</button></div>`;}).join('')
+      :'<p style="margin-top:8px">Nenhum corte nesta semana.</p>'}
+    <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
+};
+window.apagarCorteOutraSemana=async id=>{
+  const ctx=window._cortesOutraSemana;if(!ctx)return;
+  const c=ctx.cs.find(x=>x.id===id);if(!c)return;
+  const ok=await apagarCorteConfirmado(c,ctx.ps.filter(p=>p.cut_id===id),ctx.bs.find(b=>b.cut_id===id),ctx.w);
+  if(ok)carregarTudo(true);
 };
 
 // ---------- Quadro ----------
@@ -767,7 +855,8 @@ function desenharHistorico(){
     if(w.id===semana.id)direita='<b>'+direita+' (atual)</b>';
     else if(ehProxima&&tot>0)direita+=' já na meta'+(w.goal?' — faltam '+Math.max(0,w.goal-tot).toLocaleString('pt-BR')+' de '+w.goal.toLocaleString('pt-BR'):'');
     else if(w.closed)direita+=' · fechada';
-    return `<div class="linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span><span>${direita}</span></div>`;}).join('')
+    return `<div class="linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span><span>${direita}
+      ${ehGerente()?`<button class="btn pequeno sec" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}</span></div>`;}).join('')
     ||'Sem histórico ainda.';
 }
 
@@ -923,9 +1012,19 @@ function desenharSugestoes(){
   if(!ehDono())return;
   $('listaSugestoes').innerHTML=sugestoes.length?sugestoes.map(s=>
     `<div class="usuario"><div><div class="nome">${esc(s.name)}</div><div>${esc(s.text)}</div>
-     <div class="sub">${new Date(s.created_at).toLocaleString('pt-BR')}</div></div></div>`).join('')
+     <div class="sub">${new Date(s.created_at).toLocaleString('pt-BR')}</div>
+     <button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarSugestao('${s.id}')">Apagar sugestão</button></div></div>`).join('')
     :'Nenhuma sugestão ainda.';
 }
+window.apagarSugestao=async id=>{
+  if(!ehDono())return toast('Só o dono apaga sugestão.');
+  const sg=sugestoes.find(x=>x.id===id);if(!sg)return;
+  if(!await confirmar('Apagar sugestão',`Apagar a sugestão de ${sg.name}: “${sg.text}”? Não tem desfazer.`,'Apagar'))return;
+  const {data,error}=await sb.from('suggestions').delete().eq('id',id).select();
+  if(error)return toast(traduzErro(error.message));
+  if(!data||!data.length)return toast('Não apagou: sem permissão.');
+  toast('Sugestão apagada.');carregarTudo(true);
+};
 function desenharUsuarios(){
   if(!ehDono())return;
   const rotulo={pending:'aguardando aprovação',approved:'aprovado',blocked:'bloqueado',rejected:'recusado'};

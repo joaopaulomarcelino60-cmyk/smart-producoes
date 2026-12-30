@@ -18,7 +18,9 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.s
 // Chave publishable é pública (a mesma do index.html); pode ser trocada por env.
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_FeqRZrF_7q_SRETPsjuUSw_c_AeflrR';
 const OWNER_EMAIL = 'joaopaulomarcelino60@gmail.com';
-const MODELO = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+// Projeto novo do AI Studio não acessa mais o 2.5 Flash-Lite (só projetos antigos);
+// padrão atual gratuito é o 3.5 Flash-Lite, com reservas se o modelo sair do ar.
+const MODELOS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean))];
 
 const LIMITE_CORPO = 6_500_000;       // bytes do JSON recebido (até 6 fotos comprimidas)
 const LIMITE_IMAGEM_B64 = 1_400_000;  // ~1 MB por foto
@@ -91,9 +93,12 @@ async function usuarioAprovado(req) {
   if (!rPerfil.ok) return null;
   const perfis = await rPerfil.json();
   const perfil = Array.isArray(perfis) ? perfis[0] : null;
-  if (!perfil) return null;
-
-  const ehDono = String(perfil.email || user.email || '').toLowerCase() === OWNER_EMAIL;
+  const ehDono = String((perfil && perfil.email) || user.email || '').toLowerCase() === OWNER_EMAIL;
+  if (!perfil) {
+    // Dono logado sem linha de perfil ainda entra; os demais precisam do cadastro.
+    if (ehDono) return { user, perfil: { email: user.email, status: 'approved', category: 'gerente' }, ehDono };
+    return { semPerfil: true, user };
+  }
   if (!ehDono && perfil.status !== 'approved') return { bloqueado: true, user, perfil };
   return { user, perfil, ehDono };
 }
@@ -304,6 +309,25 @@ function sanearResultado(acao, dados) {
   return { resposta: String(dados.resposta || '').slice(0, 4000) };
 }
 
+function detalheGemini(status, texto) {
+  let msg = '';
+  try { msg = String((JSON.parse(texto).error || {}).message || ''); } catch (e) {}
+  if (!msg) msg = String(texto || '').slice(0, 300);
+  msg = msg.replace(/AIza[0-9A-Za-z_-]+/g, '[chave]').slice(0, 400);
+  const baixo = msg.toLowerCase();
+  if (status === 429 || /quota|rate limit|resource_exhausted/.test(baixo))
+    return { codigo: 'LIMITE_IA', mensagem: 'Cota gratuita da IA acabou ou limite por minuto atingido. Espere e tente de novo.', detalhe: msg };
+  if (/api key not valid|api_key_invalid|invalid api key/.test(baixo))
+    return { codigo: 'CHAVE_INVALIDA', mensagem: 'A chave colada na Vercel não foi aceita pelo Google. Confira se copiou a chave inteira do AI Studio, sem espaço, em GEMINI_API_KEY.', detalhe: msg };
+  if (status === 404 || /model.*(not found|not supported|no longer available)|not found for api version/.test(baixo))
+    return { codigo: 'MODELO_INDISPONIVEL', mensagem: 'O modelo de IA configurado não está disponível para esta chave/projeto.', detalhe: msg };
+  if (status === 403 || /permission|denied|billing|not enabled|location|region|country/.test(baixo))
+    return { codigo: 'IA_SEM_PERMISSAO', mensagem: 'O Google negou o uso da IA para esta chave/projeto (permissão, região ou projeto sem liberar o gratuito).', detalhe: msg };
+  if (status === 400)
+    return { codigo: 'PEDIDO_IA_INVALIDO', mensagem: 'O Google recusou o pedido enviado à IA.', detalhe: msg };
+  return { codigo: 'IA_FALHOU', mensagem: 'A IA não conseguiu responder agora.', detalhe: msg };
+}
+
 async function chamarGemini(chave, acao, corpo, perfil) {
   const { schema, prompt } = montarPedido(acao, corpo, perfil);
   const partes = [{ text: prompt }];
@@ -316,50 +340,45 @@ async function chamarGemini(chave, acao, corpo, perfil) {
       partes.push({ inline_data: { mime_type: imagem.mime, data: imagem.dados } });
     }
   }
-
-  const controlador = new AbortController();
-  const relogio = setTimeout(() => controlador.abort(), 45_000);
-  let resposta;
-  try {
-    resposta = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' +
-        encodeURIComponent(MODELO) + ':generateContent',
-      {
-        method: 'POST',
-        signal: controlador.signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: partes }],
-          generationConfig: {
-            temperature: 0.1,
-            responseMimeType: 'application/json',
-            responseJsonSchema: schema
-          }
-        })
-      }
-    );
-  } finally {
-    clearTimeout(relogio);
+  let ultimoErro = null;
+  for (const modelo of MODELOS) {
+    const controlador = new AbortController();
+    const relogio = setTimeout(() => controlador.abort(), 45_000);
+    let resposta;
+    try {
+      resposta = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(modelo) + ':generateContent',
+        { method: 'POST', signal: controlador.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: partes }],
+            generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseJsonSchema: schema } }) }
+      );
+    } finally { clearTimeout(relogio); }
+    if (!resposta.ok) {
+      const detalhe = await resposta.text().catch(() => '');
+      const info = detalheGemini(resposta.status, detalhe);
+      ultimoErro = Object.assign(new Error(info.mensagem), { ...info, status: resposta.status, modelo });
+      // Só troca de modelo se este não existe/não libera para o projeto.
+      if (info.codigo === 'MODELO_INDISPONIVEL' || info.codigo === 'IA_SEM_PERMISSAO') continue;
+      throw ultimoErro;
+    }
+    const json = await resposta.json();
+    const texto = (((json.candidates || [])[0] || {}).content || {}).parts
+      ?.map(p => p.text || '').join('').trim();
+    if (!texto) {
+      const motivo = json.promptFeedback && json.promptFeedback.blockReason;
+      throw Object.assign(new Error(motivo ? 'A IA bloqueou essa foto/pedido (' + motivo + ').' : 'A IA respondeu vazio.'),
+        { codigo: 'IA_VAZIA', detalhe: motivo || 'sem candidatos na resposta', modelo });
+    }
+    let dados;
+    try { dados = JSON.parse(texto); }
+    catch (e) { throw Object.assign(new Error('A IA respondeu fora do formato esperado.'), { codigo: 'IA_FORMATO', detalhe: texto.slice(0, 300), modelo }); }
+    const limpo = sanearResultado(acao, dados);
+    if (!limpo) throw Object.assign(new Error('A IA respondeu fora do formato esperado.'), { codigo: 'IA_FORMATO', modelo });
+    return limpo;
   }
-
-  if (!resposta.ok) {
-    const detalhe = await resposta.text().catch(() => '');
-    const limite = resposta.status === 429 || /quota|rate limit|resource_exhausted/i.test(detalhe);
-    throw Object.assign(new Error('gemini ' + resposta.status), {
-      codigo: limite ? 'LIMITE_IA' : 'IA_FALHOU',
-      status: resposta.status
-    });
-  }
-  const json = await resposta.json();
-  const texto = (((json.candidates || [])[0] || {}).content || {}).parts
-    ?.map(p => p.text || '').join('').trim();
-  if (!texto) throw Object.assign(new Error('vazio'), { codigo: 'IA_FALHOU' });
-  let dados;
-  try { dados = JSON.parse(texto); }
-  catch (e) { throw Object.assign(new Error('json'), { codigo: 'IA_FALHOU' }); }
-  const limpo = sanearResultado(acao, dados);
-  if (!limpo) throw Object.assign(new Error('formato'), { codigo: 'IA_FALHOU' });
-  return limpo;
+  throw ultimoErro || Object.assign(new Error('Nenhum modelo de IA disponível.'), { codigo: 'MODELO_INDISPONIVEL' });
 }
 
 const handler = async (req, res) => {
@@ -394,6 +413,7 @@ const handler = async (req, res) => {
   try { sessao = await usuarioAprovado(req); }
   catch (e) { sessao = null; }
   if (!sessao) return erro(res, 401, 'NAO_LOGADO', 'Entre na sua conta para usar a IA.');
+  if (sessao.semPerfil) return erro(res, 403, 'SEM_PERFIL', 'Sua conta entrou, mas falta terminar o cadastro com nome e foto para usar a IA.');
   if (sessao.bloqueado) {
     return erro(res, 403, 'NAO_APROVADO', 'Sua conta ainda não foi aprovada pelo João, então a IA não abre.');
   }
@@ -401,7 +421,7 @@ const handler = async (req, res) => {
     return erro(res, 429, 'MUITAS_CHAMADAS', 'Muitas chamadas seguidas para a IA. Espere um minuto e tente de novo.');
   }
 
-  const chave = process.env.GEMINI_API_KEY || '';
+  const chave = String(process.env.GEMINI_API_KEY || '').trim().replace(/^["']|["']$/g, '');
   if (!chave) {
     return erro(res, 503, 'SEM_CHAVE',
       'A IA ainda não foi ligada: falta colocar a chave gratuita do Gemini na Vercel (GEMINI_API_KEY). O leitor simples continua como reserva.');
@@ -414,8 +434,9 @@ const handler = async (req, res) => {
     if (e.codigo === 'IMAGEM_INVALIDA') {
       return erro(res, 400, 'IMAGEM_INVALIDA', 'Essa foto não abriu para a IA. Escolha outra foto da galeria ou complete na mão.');
     }
-    if (e.codigo === 'LIMITE_IA') {
-      return erro(res, 429, 'LIMITE_IA', 'A cota gratuita da IA acabou por agora. Espere um pouco; o leitor simples continua como reserva.');
+    if (e.codigo && e.mensagem) {
+      return responder(res, e.status && e.status >= 400 && e.status < 600 ? e.status : 502,
+        { ok: false, codigo: e.codigo, mensagem: e.mensagem, detalhe: e.detalhe || '', modelo: e.modelo || '' });
     }
     if (e.name === 'AbortError') {
       return erro(res, 504, 'IA_DEMOROU', 'A IA demorou demais para responder. Tente de novo ou complete na mão.');
@@ -424,5 +445,5 @@ const handler = async (req, res) => {
   }
 };
 
-handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, dentroDoLimite };
+handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, dentroDoLimite, detalheGemini, MODELOS };
 module.exports = handler;

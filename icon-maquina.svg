@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="denim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b5d94"/>
+      <stop offset=".55" stop-color="#1d4470"/>
+      <stop offset="1" stop-color="#122c4c"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5ff2d6"/>
+      <stop offset=".45" stop-color="#12b5a5"/>
+      <stop offset="1" stop-color="#087f8c"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7ac8"/>
+      <stop offset="1" stop-color="#e91e8c"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b388ff"/>
+      <stop offset="1" stop-color="#6a1fd0"/>
+    </linearGradient>
+    <linearGradient id="yellow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe95c"/>
+      <stop offset="1" stop-color="#ffb300"/>
+    </linearGradient>
+    <linearGradient id="bodySide" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".0"/>
+      <stop offset="1" stop-color="#5f7d9c" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".5" stop-color="#cfdce8"/>
+      <stop offset="1" stop-color="#7e97ad"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb03a"/>
+      <stop offset="1" stop-color="#e56a00"/>
+    </linearGradient>
+    <pattern id="weave" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="14" height="14" fill="none"/>
+      <rect width="7" height="14" fill="#ffffff" opacity=".05"/>
+    </pattern>
+  </defs>
+
+  <!-- Fundo jeans -->
+  <rect width="512" height="512" rx="96" fill="url(#denim)"/>
+  <rect width="512" height="512" rx="96" fill="url(#weave)"/>
+  <rect x="26" y="26" width="460" height="460" rx="76" fill="none" stroke="#f28c1e" stroke-width="9" stroke-dasharray="26 17" stroke-linecap="round"/>
+
+  <!-- Sombra -->
+  <ellipse cx="248" cy="428" rx="178" ry="27" fill="#04101f" opacity=".38"/>
+
+  <!-- Carretel de linha -->
+  <rect x="306" y="86" width="10" height="34" rx="5" fill="url(#steel)"/>
+  <rect x="284" y="104" width="54" height="52" rx="9" fill="url(#pink)"/>
+  <path d="M284 118h54M284 132h54M284 146h54" stroke="#a30f63" stroke-width="5"/>
+  <path d="M292 150 C240 196 196 214 168 286" fill="none" stroke="#ff5fb4" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Roda lateral -->
+  <circle cx="410" cy="196" r="40" fill="none" stroke="url(#steel)" stroke-width="17"/>
+  <circle cx="410" cy="196" r="11" fill="#ff2e9a"/>
+
+  <!-- Corpo da máquina -->
+  <g stroke="#33506e" stroke-width="7" stroke-linejoin="round">
+    <rect x="326" y="150" width="72" height="228" rx="28" fill="url(#body)"/>
+    <rect x="326" y="150" width="72" height="228" rx="28" fill="url(#bodySide)" stroke="none"/>
+    <rect x="104" y="146" width="292" height="76" rx="36" fill="url(#body)"/>
+    <rect x="104" y="146" width="292" height="76" rx="36" fill="url(#bodySide)" stroke="none"/>
+    <rect x="104" y="146" width="76" height="168" rx="30" fill="url(#body)"/>
+    <rect x="104" y="146" width="76" height="168" rx="30" fill="url(#bodySide)" stroke="none"/>
+    <rect x="82" y="368" width="338" height="46" rx="20" fill="url(#body)"/>
+    <rect x="82" y="368" width="338" height="46" rx="20" fill="url(#bodySide)" stroke="none"/>
+  </g>
+
+  <!-- Detalhes da máquina -->
+  <path d="M126 184h244" stroke="#ffe95c" stroke-width="8" stroke-dasharray="20 13" stroke-linecap="round"/>
+  <circle cx="362" cy="268" r="21" fill="url(#yellow)" stroke="#33506e" stroke-width="6"/>
+  <circle cx="362" cy="268" r="6" fill="#ffffff"/>
+  <rect x="126" y="238" width="32" height="46" rx="10" fill="#6a1fd0"/>
+
+  <!-- Tecido jeans sob a agulha -->
+  <path d="M118 368 L318 368 L292 336 L146 336 Z" fill="#2b5d94" stroke="#122c4c" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M150 354h132" stroke="#f28c1e" stroke-width="7" stroke-dasharray="18 12" stroke-linecap="round"/>
+
+  <!-- Agulha e calcador -->
+  <rect x="150" y="300" width="17" height="44" rx="7" fill="url(#steel)" stroke="#33506e" stroke-width="5"/>
+  <path d="M158 340v24" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M132 366h54" stroke="url(#steel)" stroke-width="13" stroke-linecap="round"/>
+
+  <!-- Tesoura na frente, ao lado -->
+  <g stroke-linejoin="round">
+    <path d="M398 356 L330 238 L366 228 L414 338 Z" fill="url(#yellow)" stroke="#33506e" stroke-width="6"/>
+    <path d="M402 356 L462 246 L430 230 L388 338 Z" fill="url(#steel)" stroke="#33506e" stroke-width="6"/>
+    <path d="M398 360 L356 404" stroke="#33506e" stroke-width="15" stroke-linecap="round"/>
+    <path d="M402 360 L438 402" stroke="#33506e" stroke-width="15" stroke-linecap="round"/>
+    <ellipse cx="338" cy="428" rx="34" ry="27" transform="rotate(-32 338 428)" fill="#122c4c" stroke="url(#pink)" stroke-width="17"/>
+    <ellipse cx="452" cy="426" rx="34" ry="27" transform="rotate(32 452 426)" fill="#122c4c" stroke="url(#purple)" stroke-width="17"/>
+    <circle cx="400" cy="354" r="14" fill="url(#orange)" stroke="#33506e" stroke-width="6"/>
+    <circle cx="400" cy="354" r="4.5" fill="#ffffff"/>
+  </g>
+</svg>

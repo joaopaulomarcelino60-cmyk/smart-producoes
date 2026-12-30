@@ -1,1 +1,1 @@
-{"background_color":"#1d3a5f","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"name":"Smart Produções","short_name":"Smart Produções","start_url":".","theme_color":"#1d3a5f"}
+{"background_color": "#1d3a5f", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icon-maquina.svg", "type": "image/svg+xml"}], "name": "Smart Produções", "short_name": "Smart Produções", "start_url": ".", "theme_color": "#1d3a5f"}

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-25">
+<meta name="app-version" content="2026-12-30-26">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -896,7 +896,7 @@ async function chamarIA(acao,extra){
     body:JSON.stringify({acao,...(extra||{})})});}
   catch(e){throw new Error('Sem conexão com o servidor da IA.');}
   let j=null;try{j=await r.json();}catch(e){}
-  if(!r.ok||!j||!j.ok)throw new Error((j&&j.mensagem)||'A IA não respondeu agora.');
+  if(!r.ok||!j||!j.ok){const msg=(j&&j.mensagem)||('Servidor da IA respondeu '+r.status+' sem explicação.');const det=j&&j.detalhe?' Motivo do Google: '+j.detalhe:'';const mod=j&&j.modelo?' Modelo: '+j.modelo+'.':'';throw new Error(msg+det+mod+' (código '+(j&&j.codigo||r.status)+')');}
   return j.resultado;
 }
 async function fotoParaIA(file){
@@ -1358,11 +1358,11 @@ async function lerNotinha(entrada){
   const arquivo=arquivos[0];
   const progresso=(txt,pct)=>leituraUI(
     `<div class="aviso">🧾 ${esc(txt)}</div><div class="barra" style="margin-top:8px"><i style="width:${Math.round(pct||0)}%"></i></div>`);
-  const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;
+  const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;let erroIA='';const avisoErroIA=()=>erroIA?`<div class="aviso"><b>IA não funcionou:</b> ${esc(erroIA)}</div>`:'';
   try{
     progresso('Preparando a leitura da notinha…',3);
     try{await lerNotinhaIA(arquivos,progresso);return;}
-    catch(eIA){progresso('IA indisponível ('+(eIA.message||'sem resposta')+'). Tentando o leitor do celular…',8);}
+    catch(eIA){erroIA=eIA.message||'sem resposta';progresso('IA não funcionou: '+erroIA+' Tentando o leitor do celular…',8);}
     // Primeiro a grade Platinum (tinta azul + células por posição).
     let grade=null;
     try{grade=await lerGradePlatinum(arquivo,progresso);}catch(e){grade=null;}
@@ -1379,7 +1379,7 @@ async function lerNotinha(entrada){
       const lidas=pacotes.filter(p=>p.qty).length;
       const sugestao=(grade.totalLido&&pacotes.length&&grade.totalLido%pacotes.length===0)?
         grade.totalLido/pacotes.length:null;
-      leituraUI(`<div class="ok">🧾 Achei a tabela da notinha: <b>${pacotes.length} pacote(s)</b> `+
+      leituraUI(avisoErroIA()+`<div class="ok">🧾 Achei a tabela da notinha: <b>${pacotes.length} pacote(s)</b> `+
         `(${pacotes.map(p=>'tam '+p.size+(p.qty?': '+p.qty:'')).join(' · ')}).`+
         (lidas?` Li a quantidade de ${lidas}.`:' A letra de mão das quantidades não fechou na leitura.')+
         ` Confira com o papel antes de lançar.</div>`+
@@ -1446,11 +1446,11 @@ async function lerNotinha(entrada){
       $('linhasPacotes').innerHTML='';
       lidos.forEach(p=>addLinhaPacote(p.size,p.qty));atualizarTotalLanc();
       const tot=lidos.reduce((s,p)=>s+p.qty,0);
-      leituraUI(`<div class="ok">✅ Li a notinha: <b>${lidos.length} pacote(s)</b>, <b>${tot} peças</b> no total `+
+      leituraUI(avisoErroIA()+`<div class="ok">✅ Li a notinha: <b>${lidos.length} pacote(s)</b>, <b>${tot} peças</b> no total `+
         `(${lidos.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo com o papel, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
         avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+botaoDeNovo);
     }else{
-      leituraUI(`<div class="aviso">Não consegui identificar os pacotes nessa foto, mesmo tentando de 3 jeitos. A foto continua guardada atrás do Ver foto. `+
+      leituraUI(avisoErroIA()+`<div class="aviso">Não consegui identificar os pacotes nessa foto, mesmo tentando de 3 jeitos. A foto continua guardada atrás do Ver foto. `+
         `Complete os pacotes na mão abaixo, sem travar, ou troque por uma foto mais perto, reta e com luz.</div>`+
         avisos.map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+botaoDeNovo);
     }

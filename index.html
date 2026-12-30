@@ -595,7 +595,7 @@ function desenharCortes(){
       ${ehGerente()?`<button class="btn sec pequeno" onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
       <div class="linha"><span>Selecionado</span><b>${sel} peças</b></div>
       <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
-      ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" onclick="passarResto('${c.id}')">Passar resto para a próxima semana</button>`:''}
+      ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" onclick="passarResto('${c.id}')">Passar resto</button>`:''}
       ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" onclick="removerCorte('${c.id}')">Remover corte</button>`
         :`<button class="btn sec pequeno" style="margin-top:10px" onclick="toast('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div>`;}).join('');
@@ -618,7 +618,7 @@ async function garantirSemanaInfo(info){
   return data;
 }
 function titulosParte(titulo){
-  const m=String(titulo).match(/^(.*?)\s*—\s*Parte\s+(\d+)\s+do corte$/i);
+  const m=String(titulo).match(/^(.*?)\s*—\s*Parte\s+(\d+)\s+do corte(?:\s*·\s*para\s+\d{2}\/\d{2})?$/i);
   const base=(m?m[1]:titulo).trim(),atual=m?+m[2]:1;
   const montar=n=>{const suf=` — Parte ${n} do corte`;
     return base.slice(0,120-suf.length).trim()+suf;};
@@ -631,17 +631,38 @@ window.passarResto=async id=>{
   const restoPecas=naoSel.reduce((s,p)=>s+p.qty,0),selPecas=pecasSelecionadas(id);
   if(!naoSel.length||!restoPecas)return toast('Não há resto: todos os pacotes já estão selecionados.');
   if(semana.locked&&!ehDono())return toast('Semana travada. Destrave a semana para passar o resto.');
-  const destino=infoProximaSemana(semana),tit=titulosParte(c.title);
-  const ok=await confirmar('Passar resto para a próxima semana',
-    `Vão ${naoSel.length} pacote(s), ${restoPecas} peças, para a Semana ${destino.week_no} ${MESES[destino.month-1]} como “${tit.novo}”, já selecionados lá. `+
-    `Aqui ficam ${selPecas} peças em “${tit.original}”. Nada é duplicado: ${selPecas} + ${restoPecas} = ${selPecas+restoPecas} peças.`,
-    'Passar resto');
-  if(!ok)return;
+  const tit=titulosParte(c.title);
+  const fmt=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+  const diaSemana=d=>d.toLocaleDateString('pt-BR',{weekday:'long'});
+  const mesmaSemana=info=>info.year===semana.year&&info.month===semana.month&&info.week_no===semana.week_no;
+  const opcoes=[1,2].map(dias=>{
+    const d=new Date();d.setDate(d.getDate()+dias);
+    const info=semanaAtual(d),naMesma=mesmaSemana(info);
+    return{dias,data:d,info,mesma:naMesma,
+      rotulo:(dias===1?'Próximo dia (amanhã)':'Daqui a 2 dias')+' — '+diaSemana(d)+', '+fmt(d),
+      detalhe:naMesma?'fica nesta semana, como corte separado marcado para '+fmt(d)
+        :'essa data já cai na Semana '+info.week_no+' '+MESES[info.month-1]+', então vai para a próxima semana'};
+  });
+  const prox=infoProximaSemana(semana);
+  const inicioProx=new Date(prox.year,prox.month-1,(prox.week_no-1)*7+1);
+  opcoes.push({dias:0,data:inicioProx,info:prox,mesma:false,
+    rotulo:'Próxima semana — Semana '+prox.week_no+' '+MESES[prox.month-1]+', a partir de '+fmt(inicioProx),
+    detalhe:'vai para a Semana '+prox.week_no+' '+MESES[prox.month-1]});
+  modal(`<h2>Passar resto</h2>
+    <p style="margin-top:8px">Vão ${naoSel.length} pacote(s), ${restoPecas} peças, como “${esc(tit.novo)}”, já selecionados. Aqui ficam ${selPecas} peças em “${esc(tit.original)}”. Nada é duplicado: ${selPecas} + ${restoPecas} = ${selPecas+restoPecas} peças.</p>
+    <p style="margin-top:8px"><b>Para quando?</b></p>
+    ${opcoes.map((o,i)=>`<button class="btn ${i===2?'sec':''} bloco" style="margin-top:8px;text-align:left" data-opcao="${i}">${esc(o.rotulo)}<br><span style="font-weight:normal">${esc(o.detalhe)}</span></button>`).join('')}
+    <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button></div>`);
+  document.querySelectorAll('[data-opcao]').forEach(b=>b.onclick=()=>executarPassarResto(c,tit,naoSel,restoPecas,opcoes[+b.dataset.opcao],fmt));
+};
+async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
+  const id=c.id;
+  const tituloNovo=opcao.mesma?tit.novo+' · para '+fmt(opcao.data):tit.novo;
   let novo=null;
   try{
-    const semanaDestino=await garantirSemanaInfo(destino);
-    if(semanaDestino.locked&&!ehDono())return toast('A próxima semana está travada. Destrave para receber o resto.');
-    const r=await sb.from('cuts').insert({week_id:semanaDestino.id,title:tit.novo,photo_data:c.photo_data,
+    const semanaDestino=opcao.mesma?semana:await garantirSemanaInfo(opcao.info);
+    if(semanaDestino.locked&&!ehDono())return toast('A semana de destino está travada. Destrave para receber o resto.');
+    const r=await sb.from('cuts').insert({week_id:semanaDestino.id,title:tituloNovo,photo_data:c.photo_data,
       target_qty:null,size_min:null,size_max:null,created_by:eu.id}).select().single();
     if(r.error)throw r.error;novo=r.data;
     const b=bonus[id]||{bonus_per_piece:0,people:6};
@@ -656,7 +677,9 @@ window.passarResto=async id=>{
         await sb.from('packages').update({cut_id:id,selected:false}).in('id',ids);
         await sb.from('cuts').delete().eq('id',novo.id);novo=null;throw rt.error;}
     }
-    modal(`<h2>Resto passado</h2><p style="margin-top:8px">“${esc(tit.novo)}” foi para a Semana ${destino.week_no} ${MESES[destino.month-1]} com ${restoPecas} peças já selecionadas. A equipe recebe o aviso de corte novo.</p>
+    const onde=opcao.mesma?'nesta semana, marcado para '+fmt(opcao.data)
+      :'para a Semana '+opcao.info.week_no+' '+MESES[opcao.info.month-1];
+    modal(`<h2>Resto passado</h2><p style="margin-top:8px">“${esc(tituloNovo)}” foi ${onde} com ${restoPecas} peças já selecionadas. A equipe recebe o aviso de corte novo.</p>
       <div class="acoes"><button class="btn sec" id="mDesfazerResto">Desfazer</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
     $('mDesfazerResto').onclick=async()=>{
       await sb.from('packages').update({cut_id:id,selected:false}).in('id',ids);
@@ -668,7 +691,7 @@ window.passarResto=async id=>{
     if(novo)await sb.from('cuts').delete().eq('id',novo.id);
     toast(traduzErro(err.message||String(err)));carregarTudo(true);
   }
-};
+}
 window.removerCorte=async id=>{
   const c=cortes.find(x=>x.id===id);
   if(!await confirmar('Remover corte',`Remover “${c.title}”? Use quando o corte voltou ou não vai ser feito.`,'Remover'))return;

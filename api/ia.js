@@ -18,10 +18,11 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.s
 // Chave publishable é pública (a mesma do index.html); pode ser trocada por env.
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_FeqRZrF_7q_SRETPsjuUSw_c_AeflrR';
 const OWNER_EMAIL = 'joaopaulomarcelino60@gmail.com';
-const MODELO = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const MODELO = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
 
-const LIMITE_CORPO = 3_500_000;       // bytes do JSON recebido
-const LIMITE_IMAGEM_B64 = 2_800_000;  // ~2,1 MB de imagem
+const LIMITE_CORPO = 6_500_000;       // bytes do JSON recebido (até 6 fotos comprimidas)
+const LIMITE_IMAGEM_B64 = 1_400_000;  // ~1 MB por foto
+const MAX_IMAGENS = 6;
 const LIMITE_TEXTO = 12_000;          // pergunta + contexto
 const JANELA_MS = 60_000;
 const MAX_POR_MINUTO = 12;
@@ -129,6 +130,7 @@ const SCHEMA_NOTINHA = {
   type: 'object',
   properties: {
     titulo_sugerido: { type: 'string' },
+    data: { type: ['string', 'null'] },
     pacotes: {
       type: 'array',
       items: {
@@ -175,6 +177,29 @@ const SCHEMA_AJUDA = {
   required: ['resposta']
 };
 
+const SCHEMA_ORGANIZACAO = {
+  type: 'object',
+  properties: {
+    resumo: { type: 'string' },
+    ordem_sugerida: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          titulo: { type: 'string' },
+          status_sugerido: { type: 'string', enum: ['andamento', 'proximo', 'finalizado'] },
+          motivo: { type: 'string' }
+        },
+        required: ['titulo', 'status_sugerido', 'motivo']
+      }
+    },
+    meta: { type: 'string' },
+    proximos_passos: { type: 'array', items: { type: 'string' } },
+    avisos: { type: 'array', items: { type: 'string' } }
+  },
+  required: ['resumo', 'ordem_sugerida', 'meta', 'proximos_passos', 'avisos']
+};
+
 function montarPedido(acao, corpo, perfil) {
   const contexto = limparContexto(corpo.contexto || {}, 0);
   const contextoTxt = JSON.stringify(contexto).slice(0, LIMITE_TEXTO);
@@ -184,14 +209,14 @@ function montarPedido(acao, corpo, perfil) {
     return {
       schema: SCHEMA_NOTINHA,
       prompt:
-        'Você lê foto de notinha de corte de confecção de jeans no Brasil. ' +
+        'Você lê de 1 a 6 fotos de notinha de corte de confecção de jeans no Brasil (podem ser ângulos da mesma notinha ou notinhas do mesmo corte; não duplique pacote repetido nas fotos). ' +
         'Identifique CADA PACOTE separadamente, com tamanho par entre 34 e 48 e quantidade de peças do pacote. ' +
         'Tabela de tamanhos com quantidades embaixo: cada quantidade é um pacote daquele tamanho; ' +
         'segunda linha de quantidades é outro pacote de cada tamanho. ' +
         '"2 pacotes de 60 tam 38" vira dois pacotes tamanho 38 com 60 peças. ' +
         'Não invente número que não esteja legível: se uma linha estiver ilegível ou ambígua, ' +
         'não chute; explique em avisos. Ignore total geral, telefone, data e código que não seja pacote. ' +
-        'titulo_sugerido: nome curto do corte se estiver escrito, senão vazio. ' +
+        'titulo_sugerido: nome curto do corte se estiver escrito, senão vazio. data: data da notinha em AAAA-MM-DD se legível, senão null. ' +
         'texto_lido: transcrição fiel do que conseguiu ler. Responda só no formato pedido.'
     };
   }
@@ -205,6 +230,19 @@ function montarPedido(acao, corpo, perfil) {
         'false se algo difere, null se não deu para conferir. diferenca = total lido no quadro menos total do aplicativo, ' +
         'ou null. resumo curto em português dizendo se bateu e o que conferir. ' +
         'Dados atuais do aplicativo (só desta pessoa/equipe, sem dado privado de outra pessoa): ' + contextoTxt
+    };
+  }
+  if (acao === 'organizacao') {
+    return {
+      schema: SCHEMA_ORGANIZACAO,
+      prompt:
+        'Você organiza a fila de produção de uma confecção de jeans. Com os cortes, status, peças selecionadas, ' +
+        'resto, meta semanal e total abaixo, sugira a ordem da fila (um Em andamento, os demais Próximo da fila, ' +
+        'Finalizado só quem já está finalizado ou sem resto), explique o motivo de cada posição em português simples, ' +
+        'diga quanto falta ou passou da meta e os próximos passos práticos (ex.: passar resto, selecionar pacotes). ' +
+        'É só sugestão para a pessoa conferir: não mande apagar nada, não invente corte nem número, ' +
+        'não use ganho/valor privado de ninguém. Categoria de quem pede: ' + categoria + '. ' +
+        'Dados atuais: ' + contextoTxt
     };
   }
   const pergunta = String(corpo.pergunta || '').trim().slice(0, 2000);
@@ -230,6 +268,7 @@ function sanearResultado(acao, dados) {
       .slice(0, 60);
     return {
       titulo_sugerido: String(dados.titulo_sugerido || '').slice(0, 120),
+      data: /^\d{4}-\d{2}-\d{2}$/.test(String(dados.data || '')) ? dados.data : null,
       pacotes,
       texto_lido: String(dados.texto_lido || '').slice(0, 6000),
       avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 12)
@@ -248,6 +287,20 @@ function sanearResultado(acao, dados) {
       avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 12)
     };
   }
+  if (acao === 'organizacao') {
+    return {
+      resumo: String(dados.resumo || '').slice(0, 1500),
+      ordem_sugerida: (Array.isArray(dados.ordem_sugerida) ? dados.ordem_sugerida : [])
+        .map(o => ({
+          titulo: String(o.titulo || '').slice(0, 120),
+          status_sugerido: ['andamento', 'proximo', 'finalizado'].includes(o.status_sugerido) ? o.status_sugerido : 'proximo',
+          motivo: String(o.motivo || '').slice(0, 400)
+        })).filter(o => o.titulo).slice(0, 40),
+      meta: String(dados.meta || '').slice(0, 800),
+      proximos_passos: (Array.isArray(dados.proximos_passos) ? dados.proximos_passos : []).map(a => String(a).slice(0, 400)).slice(0, 10),
+      avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 10)
+    };
+  }
   return { resposta: String(dados.resposta || '').slice(0, 4000) };
 }
 
@@ -255,9 +308,13 @@ async function chamarGemini(chave, acao, corpo, perfil) {
   const { schema, prompt } = montarPedido(acao, corpo, perfil);
   const partes = [{ text: prompt }];
   if (acao === 'notinha' || acao === 'quadro') {
-    const imagem = validarImagem(corpo.imagem);
-    if (!imagem) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
-    partes.push({ inline_data: { mime_type: imagem.mime, data: imagem.dados } });
+    const lista = Array.isArray(corpo.imagens) && corpo.imagens.length ? corpo.imagens : [corpo.imagem];
+    if (lista.length > MAX_IMAGENS) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
+    for (const item of lista) {
+      const imagem = validarImagem(item);
+      if (!imagem) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
+      partes.push({ inline_data: { mime_type: imagem.mime, data: imagem.dados } });
+    }
   }
 
   const controlador = new AbortController();
@@ -305,7 +362,7 @@ async function chamarGemini(chave, acao, corpo, perfil) {
   return limpo;
 }
 
-module.exports = async (req, res) => {
+const handler = async (req, res) => {
   if (req.method !== 'POST') return erro(res, 405, 'METODO', 'Use o botão do aplicativo para falar com a IA.');
 
   const tamanho = Number(req.headers['content-length'] || 0);
@@ -323,7 +380,7 @@ module.exports = async (req, res) => {
   }
 
   const acao = String(corpo.acao || '');
-  if (!['notinha', 'quadro', 'ajuda'].includes(acao)) {
+  if (!['notinha', 'quadro', 'ajuda', 'organizacao'].includes(acao)) {
     return erro(res, 400, 'ACAO_INVALIDA', 'Pedido de IA não reconhecido.');
   }
   if (acao === 'ajuda' && !String(corpo.pergunta || '').trim()) {
@@ -366,3 +423,6 @@ module.exports = async (req, res) => {
     return erro(res, 502, 'IA_FALHOU', 'A IA não conseguiu responder agora. Tente de novo; o leitor simples continua como reserva.');
   }
 };
+
+handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, dentroDoLimite };
+module.exports = handler;

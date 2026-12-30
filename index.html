@@ -102,8 +102,19 @@ filter:drop-shadow(0 10px 22px rgba(0,0,0,.55));
 animation:aberturaLetra 1.15s cubic-bezier(.16,1,.3,1) both}
 #abertura img{width:min(44vw,180px);height:auto;border-radius:24px;box-shadow:0 14px 34px rgba(0,0,0,.45);
 animation:aberturaEntra .8s .35s cubic-bezier(.2,1.4,.4,1) both}
-#abertura h1{font-size:clamp(34px,9vw,52px);line-height:1.05;letter-spacing:.4px;text-shadow:0 3px 10px rgba(0,0,0,.45);
-animation:aberturaSobe .7s .75s ease both}
+#abertura h1{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:clamp(34px,9.5vw,54px);line-height:1.15;letter-spacing:1px;color:#fdfdf8;
+text-shadow:0 0 1px rgba(255,255,255,.9),1px 1px 0 rgba(255,255,255,.35),-1px 0 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.45)}
+#abertura h1 .giz{display:inline-block;opacity:0;transform:translateY(6px) rotate(-4deg) scale(.7);filter:blur(2px);
+animation:gizEscreve .22s ease-out both;animation-delay:var(--d)}
+#abertura h1 .giz.espaco{width:.38em}
+#abertura h1 .giz.amarelo{color:#ffe98a}
+#abertura .riscoGiz{width:min(74vw,330px);height:8px;margin-top:-8px}
+#abertura .riscoGiz path{stroke:rgba(255,255,255,.85);stroke-width:3.5;fill:none;stroke-linecap:round;stroke-dasharray:340;stroke-dashoffset:340;
+animation:riscoGiz 1.5s .9s ease-out both}
+@keyframes gizEscreve{0%{opacity:0;transform:translateY(6px) rotate(-4deg) scale(.7);filter:blur(2px)}
+60%{opacity:1;filter:blur(0)}
+100%{opacity:1;transform:translateY(0) rotate(var(--r,0deg)) scale(1);filter:blur(0)}}
+@keyframes riscoGiz{to{stroke-dashoffset:0}}
 #abertura .costura{width:min(72vw,320px);height:6px}
 #abertura .costura line{stroke:var(--laranja);stroke-width:5;stroke-linecap:round;stroke-dasharray:14 11;
 animation:aberturaCostura 1s .85s ease both}
@@ -114,14 +125,15 @@ animation:aberturaCostura 1s .85s ease both}
 @keyframes aberturaEntra{from{opacity:0;transform:translateY(36px) scale(.82) rotate(-3deg)}to{opacity:1;transform:none}}
 @keyframes aberturaSobe{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes aberturaCostura{from{stroke-dashoffset:320}to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){#abertura .letraS,#abertura img,#abertura h1,#abertura .costura line,#abertura .pular{animation:none}}
+@media (prefers-reduced-motion:reduce){#abertura .letraS,#abertura img,#abertura h1 .giz,#abertura .riscoGiz path,#abertura .costura line,#abertura .pular{animation:none}#abertura h1 .giz{opacity:1;transform:none;filter:none}#abertura .riscoGiz path{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
 <div id="abertura" role="button" aria-label="Smart Produções. Toque para pular a abertura">
   <div class="letraS" aria-hidden="true">S</div>
   <img src="icon.svg" alt="Máquina de costura colorida com tesoura">
-  <h1>Smart Produções</h1>
+  <h1 aria-label="Smart Produções"><span class="giz amarelo" style="--d:0.85s;--r:-2deg">S</span><span class="giz" style="--d:0.94s;--r:1.5deg">m</span><span class="giz" style="--d:1.03s;--r:-1deg">a</span><span class="giz" style="--d:1.12s;--r:2deg">r</span><span class="giz" style="--d:1.21s;--r:-1.5deg">t</span><span class="giz espaco" style="--d:1.30s"> </span><span class="giz amarelo" style="--d:1.39s;--r:-2deg">P</span><span class="giz" style="--d:1.48s;--r:1.5deg">r</span><span class="giz" style="--d:1.57s;--r:-1deg">o</span><span class="giz" style="--d:1.66s;--r:2deg">d</span><span class="giz" style="--d:1.75s;--r:-1.5deg">u</span><span class="giz" style="--d:1.84s;--r:1deg">ç</span><span class="giz" style="--d:1.93s;--r:-2deg">õ</span><span class="giz" style="--d:2.02s;--r:1.5deg">e</span><span class="giz" style="--d:2.11s;--r:-1deg">s</span></h1>
+  <svg class="riscoGiz" viewBox="0 0 340 8" aria-hidden="true"><path d="M4 5 Q 90 2 170 5 T 336 4"/></svg>
   <svg class="costura" viewBox="0 0 320 6" aria-hidden="true"><line x1="4" y1="3" x2="316" y2="3"/></svg>
   <div class="pular">Toque para pular</div>
 </div>
@@ -136,7 +148,7 @@ animation:aberturaCostura 1s .85s ease both}
     setTimeout(function(){abertura.remove();},500);
   }
   abertura.addEventListener('click',fechar);
-  setTimeout(fechar,2000);
+  setTimeout(fechar,2900);
   // Som de giz na lousa, gerado no código (sem arquivo externo).
   // Se o navegador bloquear som automático, a abertura segue sem som e sem travar.
   try{
@@ -146,20 +158,23 @@ animation:aberturaCostura 1s .85s ease both}
       var tocarGiz=function(){
         if(ctx.state!=='running')return;
         var agora=ctx.currentTime;
-        var dur=1.5,taxa=ctx.sampleRate;
+        var dur=2.6,taxa=ctx.sampleRate;
         var buffer=ctx.createBuffer(1,taxa*dur,taxa);
         var dados=buffer.getChannelData(0);
         for(var i=0;i<dados.length;i++)dados[i]=Math.random()*2-1;
-        // Três rabiscos de giz acompanhando S, máquina e nome.
-        [[0.05,0.45,2600],[0.62,0.35,3200],[1.02,0.42,2200]].forEach(function(trecho){
+        // Rabisco do S e depois um rabisco curto por letra, sincronizado com a escrita de giz do nome.
+        var trechos=[[0.05,0.4,2600]];
+        for(var li=0;li<16;li++){if(li!==5)trechos.push([0.85+li*0.09,0.075,2100+((li*397)%1400)]);}
+        trechos.forEach(function(trecho){
           var fonte=ctx.createBufferSource();fonte.buffer=buffer;
           var filtro=ctx.createBiquadFilter();filtro.type='bandpass';filtro.Q.value=1.4;
           filtro.frequency.setValueAtTime(trecho[2],agora+trecho[0]);
           filtro.frequency.exponentialRampToValueAtTime(trecho[2]*0.62,agora+trecho[0]+trecho[1]);
           var ganho=ctx.createGain();
           ganho.gain.setValueAtTime(0,agora+trecho[0]);
-          ganho.gain.linearRampToValueAtTime(0.055,agora+trecho[0]+0.05);
-          ganho.gain.setValueAtTime(0.055,agora+trecho[0]+trecho[1]-0.07);
+          var vol=trecho[1]<0.2?0.04:0.055;
+          ganho.gain.linearRampToValueAtTime(vol,agora+trecho[0]+Math.min(0.05,trecho[1]/3));
+          ganho.gain.setValueAtTime(vol,agora+trecho[0]+Math.max(trecho[1]-0.07,trecho[1]/2));
           ganho.gain.linearRampToValueAtTime(0,agora+trecho[0]+trecho[1]);
           fonte.connect(filtro);filtro.connect(ganho);ganho.connect(ctx.destination);
           fonte.start(agora+trecho[0],Math.random()*0.4,trecho[1]+0.05);

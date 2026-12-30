@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-17">
+<meta name="app-version" content="2026-12-30-18">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -470,8 +470,9 @@ input[type=file]{display:none!important}
         <button class="btn bloco verde" id="btnZap">Compartilhar no WhatsApp</button>
       </div>
       <div class="card oculto" id="cardSemana">
-        <h2>Semana</h2>
-        <label>Meta semanal de peças</label><input type="number" id="metaSemanaInput" min="1" placeholder="Ex.: 2000">
+        <h2>Meta e semana</h2>
+        <p class="pequeno-txt">Dono e gerente de produção ajustam a meta aqui. Todo mundo vê quanto falta ou quanto passou, no topo do aplicativo.</p>
+        <label>Meta semanal de peças (quantidade)</label><input type="number" id="metaSemanaInput" min="1" placeholder="Ex.: 2000">
         <button class="btn bloco" id="btnMetaSemana">Salvar meta</button>
         <div class="escolha" style="margin-top:12px">
           <button id="btnTravar"></button><button id="btnFecharSemana"></button>
@@ -1059,7 +1060,17 @@ function meuGanhoSemana(){
   if(ajustes.pay_type==='semana')return Number(ajustes.weekly_value||0);
   return cortes.reduce((s,c)=>s+ganhoDoCorte(c).preTotal,0);
 }
-function desenharTudo(){desenharMeta();desenharRecado();desenharCortes();desenharQuadro();desenharCostureiro();desenharUsuarios();desenharSugestoes();desenharHistorico();}
+function desenharTudo(){
+  // Não apagar o que a pessoa está digitando (meta, bônus, valor por peça)
+  // quando chega atualização de outro aparelho ou o polling de 20s.
+  const guardados={};
+  document.querySelectorAll('#costureiroArea input[id],#metaSemanaInput,#metaTopoInput').forEach(el=>{
+    if(el.dataset.editando==='1')guardados[el.id]=el.value;});
+  const foco=document.activeElement&&document.activeElement.id;
+  desenharMeta();desenharRecado();desenharCortes();desenharQuadro();desenharCostureiro();desenharUsuarios();desenharSugestoes();desenharHistorico();
+  Object.entries(guardados).forEach(([id,v])=>{const el=$(id);if(el){el.value=v;el.dataset.editando='1';}});
+  if(foco&&guardados[foco]!==undefined){const el=$(foco);if(el&&document.activeElement!==el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n);}catch(e){}}}
+}
 function desenharMeta(){
   const el=$('metaTopo');const total=totalSemana();
   if(semana.goal&&total>=semana.goal&&!metaBatidaAvisada){metaBatidaAvisada=true;toast('🎉 Bateu a meta da semana!');}
@@ -1079,7 +1090,13 @@ function desenharMeta(){
   }
   if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:6px">Semana fechada</div>';
   if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:6px">Semana travada</div>';
+  if(ehGerente())txt+=`<div style="margin-top:12px;text-align:left">
+    <label for="metaTopoInput">Ajustar meta da semana (peças)</label>
+    <div style="display:flex;gap:8px"><input type="number" id="metaTopoInput" min="1" placeholder="Ex.: 2000" value="${semana.goal||''}" style="flex:1">
+    <button class="btn" id="btnMetaTopo" type="button">Salvar meta</button></div>
+    <p class="pequeno-txt">Só dono e gerente de produção mudam. Todo mundo vê faltam/passou aqui no topo.</p></div>`;
   el.innerHTML=txt;
+  const bm=$('btnMetaTopo');if(bm)bm.onclick=()=>salvarMeta($('metaTopoInput').value);
 }
 function desenharRecado(){
   const r=recados[0];
@@ -1464,10 +1481,44 @@ $('btnZap').onclick=()=>{
   if($('zapComGanho').checked&&!ehAuxiliar())txt+=`\nVou receber: ${dinheiro(meuGanhoSemana())}`;
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 };
-$('btnMetaSemana').onclick=async()=>{const g=+$('metaSemanaInput').value||null;
-  await sb.from('weeks').update({goal:g}).eq('id',semana.id);toast('Meta salva.');carregarTudo(true);};
-$('btnTravar').onclick=async()=>{await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id);carregarTudo(true);};
-$('btnFecharSemana').onclick=async()=>{await sb.from('weeks').update({closed:!semana.closed}).eq('id',semana.id);carregarTudo(true);};
+async function salvarMeta(bruto){
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const g=parseInt(bruto,10);
+  if(!(g>0))return toast('Escreva a quantidade da meta. Ex.: 2000');
+  const {data,error}=await sb.from('weeks').update({goal:g}).eq('id',semana.id).select();
+  if(error)return toast(traduzErro(error.message));
+  if(!data||!data.length)return bloqueioPop('Não salvou a meta: sem permissão no banco. Avise o Arthur. Obrigado.');
+  ['metaTopoInput','metaSemanaInput'].forEach(id=>{const el=$(id);if(el)delete el.dataset.editando;});
+  semana.goal=g;toast('Meta salva: '+g.toLocaleString('pt-BR')+' peças.');carregarTudo(true);
+}
+$('btnMetaSemana').onclick=()=>salvarMeta($('metaSemanaInput').value);
+$('btnTravar').onclick=async()=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const {error}=await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id);
+  if(error)return toast(traduzErro(error.message));
+  toast(semana.locked?'Semana destravada.':'Semana travada.');carregarTudo(true);};
+$('btnFecharSemana').onclick=async()=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(semana.closed){
+    if(!await confirmar('Reabrir semana','Reabrir esta semana?','Reabrir'))return;
+    const {error}=await sb.from('weeks').update({closed:false}).eq('id',semana.id);
+    if(error)return toast(traduzErro(error.message));
+    toast('Semana reaberta.');carregarTudo(true);return;
+  }
+  modal(`<h2>Fechar a semana</h2>
+    <p style="margin-top:8px">Total: <b>${totalSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''}.</p>
+    ${ehAuxiliar()?'':`<p style="margin-top:6px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>`}
+    <p style="margin-top:6px">A semana fecha sexta ou sábado?</p>
+    <div class="acoes"><button class="btn sec" id="mFechaSexta">Fecha sexta</button><button class="btn" id="mFechaSabado">Fecha sábado</button></div>
+    <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button></div>`);
+  const fechar=async escolha=>{
+    await sb.from('user_week_state').upsert({user_id:eu.id,week_id:semana.id,close_choice:escolha});
+    const {error}=await sb.from('weeks').update({closed:true}).eq('id',semana.id);
+    fecharModal();
+    if(error)return toast(traduzErro(error.message));
+    toast('Semana fechada ('+escolha+').');carregarTudo(true);};
+  $('mFechaSexta').onclick=()=>fechar('sexta');$('mFechaSabado').onclick=()=>fechar('sabado');
+};
 function desenharHistorico(){
   $('historicoSemanas').innerHTML=semanasTodas.map(w=>{
     const tot=w.id===semana.id?totalSemana():(totaisSemanas[w.id]||0);
@@ -1517,7 +1568,8 @@ function desenharCostureiro(){
       <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(meuGanhoSemana())}</span></div>`;
   }
   html+='</div>';
-  if(porPeca){
+  if(porPeca||ehGerente()){
+    if(ehGerente())html+='<div class="card"><h2>Bônus dos cortes</h2><p class="pequeno-txt">Gerente de produção e dono colocam o valor do bônus de cada corte aqui, na aba Costureiro. Costureiro vê o bônus, mas não muda.</p>'+(cortes.length?'':'<p>Sem cortes lançados ainda. Lance um corte na aba Notinha para colocar o bônus dele.</p>')+'</div>';
     html+=cortes.map(c=>{const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
       return `<div class="card"><h2>${esc(c.title)}</h2>
       <div class="linha"><span>Peças selecionadas</span><b>${g.pecas}</b></div>
@@ -1529,19 +1581,18 @@ function desenharCostureiro(){
         `<button data-n="${n}" class="${b.people===n?'sel':''}" ${ehGerente()?'':'disabled'}>${n}</button>`).join('')}</div>
       ${ehGerente()?`<button class="btn bloco" onclick="salvarBonus('${c.id}')">Salvar bônus</button>`:''}
       <div class="linha"><span>Meu bônus dividido</span><b>${dinheiro(g.bonusDividido)}</b></div>
-      <div class="linha total"><span>Pré-total deste corte</span><span>${dinheiro(g.preTotal)}</span></div></div>`;}).join('');
-    html+=`<div class="card"><div class="linha total" style="border:none;margin:0">
+      ${porPeca?`<div class="linha total"><span>Pré-total deste corte</span><span>${dinheiro(g.preTotal)}</span></div>`:''}</div>`;}).join('');
+    if(porPeca)html+=`<div class="card"><div class="linha total" style="border:none;margin:0">
       <span>Total final da semana</span><span>${dinheiro(meuGanhoSemana())}</span></div></div>`;
   }
   html+=`<div class="card"><h2>Histórico do mês</h2><div id="histMes">Carregando…</div>
     <p class="pequeno-txt">Peças e ganho do mês, só para você.</p></div>`;
   el.innerHTML=html;
   ligarTipoPagamento('tipoPag');
-  if(porPeca){
-    $('btnValorPeca').onclick=mudarValorPeca;
-    el.querySelectorAll('.pessoas button').forEach(b=>b.onclick=()=>{
-      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));});
-  }else $('btnAuxSalvar').onclick=salvarDiario;
+  if(porPeca)$('btnValorPeca').onclick=mudarValorPeca;
+  else $('btnAuxSalvar').onclick=salvarDiario;
+  el.querySelectorAll('.pessoas button').forEach(b=>b.onclick=()=>{
+    b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));});
   desenharHistoricoMes();
 }
 function ligarTipoPagamento(id){
@@ -1578,7 +1629,8 @@ window.salvarBonus=async id=>{
   const pessoas=sel?+sel.dataset.n:6;
   const {error}=await sb.from('cut_bonus').upsert({cut_id:id,bonus_per_piece:valor,people:pessoas,updated_at:new Date().toISOString()});
   if(error)return toast(traduzErro(error.message));
-  toast('Bônus salvo.');carregarTudo(true);
+  const campo=$('bonus-'+id);if(campo)delete campo.dataset.editando;
+  toast('Bônus salvo: '+dinheiro(valor)+' por peça, dividido por '+pessoas+'.');carregarTudo(true);
 };
 async function desenharHistoricoMes(){
   const el=$('histMes');if(!el)return;

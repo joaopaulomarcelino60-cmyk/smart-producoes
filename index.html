@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-12">
+<meta name="app-version" content="2026-12-30-13">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -100,6 +100,10 @@ nav#abas button.sel{color:#ffb25e}
 .etiqueta.finalizado{background:#e8eef5;color:#4c6072}
 .quadro .q-status{display:block;font-size:12px;opacity:.85}
 .escolha.status-corte button{padding:10px 6px;font-size:14px}
+.ordem-corte{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ordem-corte .pos{font-weight:800;color:var(--azul)}
+.ordem-corte .btn{flex:1}
+.ordem-corte .btn:disabled{opacity:.35}
 #toast{position:fixed;left:12px;right:12px;bottom:104px;z-index:60;background:#12263f;color:#fff;border:2px dashed var(--laranja);
  border-radius:14px;padding:15px;font-size:16px;font-weight:700;text-align:center;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .modal-fundo{position:fixed;inset:0;background:rgba(8,18,30,.55);backdrop-filter:blur(16px) brightness(.55);-webkit-backdrop-filter:blur(16px) brightness(.55);z-index:95;display:none;align-items:center;justify-content:center;padding:16px}
@@ -611,7 +615,7 @@ async function carregarTudo(silencioso){
       sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
       sb.from('weeks').select('*').order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false})
     ]);
-    cortes=c.data||[];const ids=new Set(cortes.map(x=>x.id));
+    cortes=ordenarCortes(c.data||[]);const ids=new Set(cortes.map(x=>x.id));
     pacotes=(p.data||[]).filter(x=>ids.has(x.cut_id));
     // Peças selecionadas por semana (todas): a Parte 2 passada para a próxima
     // semana já conta na meta daquela semana, sem entrar na meta da atual.
@@ -647,13 +651,34 @@ function ligarRealtime(){
 const ROTULO_STATUS={andamento:'Em andamento',proximo:'Próximo da fila',finalizado:'Finalizado'};
 const statusDoCorte=c=>ROTULO_STATUS[c&&c.status]?c.status:'andamento';
 const seloStatus=c=>`<span class="etiqueta ${statusDoCorte(c)}">${ROTULO_STATUS[statusDoCorte(c)]}</span>`;
-// Antes de o Arthur rodar o SQL da coluna status, o insert com status falha;
-// nesse caso repete sem a coluna para o lançamento não travar.
+// Ordem da fila: coluna ordem no banco, igual para todos. Corte sem ordem
+// (banco ainda sem o SQL) cai para o fim, pela data de lançamento.
+const ordemDoCorte=c=>Number.isFinite(Number(c&&c.ordem))&&c.ordem!==null&&c.ordem!==undefined?Number(c.ordem):Infinity;
+const ordenarCortes=lista=>[...lista].sort((a,b)=>ordemDoCorte(a)-ordemDoCorte(b)
+  ||String(a.created_at||'').localeCompare(String(b.created_at||''))
+  ||String(a.id).localeCompare(String(b.id)));
+async function proximaOrdem(weekId){
+  if(weekId===semana.id&&cortes.length)
+    return Math.max(...cortes.map(c=>Number.isFinite(ordemDoCorte(c))?ordemDoCorte(c):0))+1000;
+  const {data,error}=await sb.from('cuts').select('ordem').eq('week_id',weekId)
+    .order('ordem',{ascending:false}).limit(1);
+  if(error||!data||!data.length||!Number.isFinite(Number(data[0].ordem)))return Date.now();
+  return Number(data[0].ordem)+1000;
+}
+// Antes de o Arthur rodar o SQL das colunas status/ordem, o insert com elas
+// falha; nesse caso repete sem a coluna que falta, para não travar.
 async function inserirCorte(dados){
   let r=await sb.from('cuts').insert(dados).select().single();
-  if(r.error&&'status' in dados&&/status|column|schema cache/i.test(r.error.message||'')){
-    const semStatus={...dados};delete semStatus.status;
-    r=await sb.from('cuts').insert(semStatus).select().single();
+  if(r.error&&/status|ordem|column|schema cache/i.test(r.error.message||'')){
+    const msg=r.error.message||'',sem={...dados};
+    if(/ordem/i.test(msg))delete sem.ordem;
+    if(/status/i.test(msg))delete sem.status;
+    if(!/ordem|status/i.test(msg)){delete sem.ordem;delete sem.status;}
+    r=await sb.from('cuts').insert(sem).select().single();
+    if(r.error&&('ordem' in sem||'status' in sem)&&/column|schema cache/i.test(r.error.message||'')){
+      delete sem.ordem;delete sem.status;
+      r=await sb.from('cuts').insert(sem).select().single();
+    }
   }
   return r;
 }
@@ -768,7 +793,7 @@ $('btnLancar').onclick=async()=>{
   $('btnLancar').disabled=true;$('lancarMsg').innerHTML='<div class="aviso">Lançando…</div>';
   const {data:corte,error}=await inserirCorte({week_id:semana.id,title:titulo,photo_data:foto,
     target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
-    status:statusLancamento});
+    status:statusLancamento,ordem:await proximaOrdem(semana.id)});
   if(error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;}
   await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l,selected:true})));
   await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:0,people:6});
@@ -782,7 +807,7 @@ $('btnLancar').onclick=async()=>{
 function desenharCortes(){
   const el=$('listaCortes');
   if(!cortes.length){el.innerHTML='<div class="card">Nenhum corte lançado nesta semana ainda.</div>';return;}
-  el.innerHTML=cortes.map(c=>{
+  el.innerHTML=cortes.map((c,i)=>{
     const ps=pacotesDoCorte(c.id),sel=pecasSelecionadas(c.id),tot=pecasTotais(c.id);
     let meta='';
     if(c.target_qty){
@@ -792,7 +817,10 @@ function desenharCortes(){
       const dividido=ps.some(p=>p.selected&&(!c.size_min||p.size===c.size_min))&&naFaixa!==c.target_qty&&naFaixa>0;
       if(dividido)meta+='<div class="aviso">⚠ Atenção: pacote dividido para fechar a meta. Confira as peças separadas.</div>';
     }
-    return `<div class="card"><h2>${esc(c.title)} ${seloStatus(c)}</h2>
+    return `<div class="card"><h2>${i+1}º · ${esc(c.title)} ${seloStatus(c)}</h2>
+      ${ehGerente()?`<div class="ordem-corte"><span class="pos">${i+1}º na fila</span>
+        <button type="button" class="btn sec pequeno" ${i===0?'disabled':''} onclick="moverCorte('${c.id}',-1)">↑ Subir</button>
+        <button type="button" class="btn sec pequeno" ${i===cortes.length-1?'disabled':''} onclick="moverCorte('${c.id}',1)">↓ Descer</button></div>`:''}
       ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
         `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
       ${c.photo_data?`<button class="btn sec pequeno" style="margin-top:8px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
@@ -832,6 +860,35 @@ window.mudarStatusCorte=async(id,novo)=>{
     const bp=$('mPromoverProximo');
     if(bp)bp.onclick=()=>{fecharModal();mudarStatusCorte(prox.id,'andamento');};
   }
+  carregarTudo(true);
+};
+window.moverCorte=async(id,direcao)=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (dono) muda a ordem nela, ou destrave a semana. Obrigado.');
+  const i=cortes.findIndex(x=>x.id===id),j=i+direcao;
+  if(i<0||j<0||j>=cortes.length)return;
+  // Normaliza ordens antigas/iguais para a troca ser exata e salva no banco.
+  const novas=cortes.map((c,k)=>({c,ordem:Number.isFinite(ordemDoCorte(c))?ordemDoCorte(c):(k+1)*1000}));
+  if(new Set(novas.map(x=>x.ordem)).size!==novas.length)
+    novas.forEach((x,k)=>x.ordem=(k+1)*1000);
+  [novas[i].ordem,novas[j].ordem]=[novas[j].ordem,novas[i].ordem];
+  const mudados=novas.filter(x=>x.ordem!==x.c.ordem);
+  const anteriores=mudados.map(x=>({id:x.c.id,ordem:x.c.ordem}));
+  mudados.forEach(x=>x.c.ordem=x.ordem);
+  cortes=ordenarCortes(cortes);desenharCortes();desenharQuadro();
+  for(const x of mudados){
+    const {data,error}=await sb.from('cuts').update({ordem:x.ordem}).eq('id',x.c.id).select();
+    if(error||!data||!data.length){
+      // Volta a ordem anterior no banco e na tela: nada fica trocado pela metade.
+      for(const a of anteriores)await sb.from('cuts').update({ordem:a.ordem}).eq('id',a.id);
+      if(error&&/ordem|column|schema cache/i.test(error.message||''))
+        toast('Ordem ainda não liberada no banco. Avise o Arthur para rodar o SQL da ordem.');
+      else if(error)toast(traduzErro(error.message));
+      else bloqueioPop('Não mudou a ordem: sem permissão nesse corte/semana. Obrigado.');
+      carregarTudo(true);return;
+    }
+  }
+  toast(`“${cortes[j].title}” agora é o ${j+1}º da fila.`);
   carregarTudo(true);
 };
 window.verFoto=id=>{const c=cortes.find(x=>x.id===id);
@@ -897,7 +954,8 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
     const semanaDestino=opcao.mesma?semana:await garantirSemanaInfo(opcao.info);
     if(semanaDestino.locked&&!ehDono())return bloqueioPop('A semana de destino está travada. Destrave para receber o resto. Obrigado.');
     const r=await inserirCorte({week_id:semanaDestino.id,title:tituloNovo,photo_data:c.photo_data,
-      target_qty:null,size_min:null,size_max:null,created_by:eu.id,status:'proximo'});
+      target_qty:null,size_min:null,size_max:null,created_by:eu.id,status:'proximo',
+      ordem:await proximaOrdem(semanaDestino.id)});
     if(r.error)throw r.error;novo=r.data;
     const b=bonus[id]||{bonus_per_piece:0,people:6};
     const rb=await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:b.bonus_per_piece,people:b.people});
@@ -951,7 +1009,7 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
   $('mDesfazerEx').onclick=async()=>{
     const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
       target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:c.created_by||eu.id,
-      status:statusDoCorte(c)});
+      status:statusDoCorte(c),...(Number.isFinite(ordemDoCorte(c))?{ordem:c.ordem}:{})});
     if(e2||!novo){toast('Não deu para desfazer agora.');return;}
     if(ps.length)await sb.from('packages').insert(ps.map(p=>({cut_id:novo.id,size:p.size,qty:p.qty,selected:p.selected})));
     if(b)await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:b.bonus_per_piece,people:b.people});
@@ -986,7 +1044,7 @@ window.verCortesSemana=async weekId=>{
   const w=semanasTodas.find(x=>x.id===weekId);if(!w)return;
   modal('<h2>Carregando cortes…</h2>');
   const {data:cs}=await sb.from('cuts').select('*').eq('week_id',weekId).order('created_at');
-  const lista=cs||[];
+  const lista=ordenarCortes(cs||[]);
   let ps=[],bs=[];
   if(lista.length){
     const ids=lista.map(c=>c.id);
@@ -1017,14 +1075,14 @@ window.apagarCorteOutraSemana=async id=>{
 function desenharQuadro(){
   const total=totalSemana();
   const linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
-    <span>${esc(c.title)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}</span></span><b>${pecasSelecionadas(c.id)}</b></div>`).join('')||'<div class="q-linha">Sem cortes ainda</div>';
+    <span>${i+1}º · ${esc(c.title)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}</span></span><b>${pecasSelecionadas(c.id)}</b></div>`).join('')||'<div class="q-linha">Sem cortes ainda</div>';
   const pt=ehAuxiliar()?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
     <span><span class="t-verde">T</span> <span class="t-verde">${total}</span></span></div>`;
   $('quadroArea').innerHTML=`<div class="quadro"><h2>Semana ${semana.week_no} ${MESES[semana.month-1]} ♥</h2>
     <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>${linhas}
     <div class="q-linha" style="border-top:2px dashed rgba(255,255,255,.5);margin-top:8px;padding-top:10px">
     <span>Total de peças</span><b>${total}</b></div>${pt}</div>`;
-  $('resumoSemana').innerHTML=cortes.map(c=>`<div class="linha"><span>${esc(c.title)} ${seloStatus(c)}</span><b>${pecasSelecionadas(c.id)} peças</b></div>`).join('')
+  $('resumoSemana').innerHTML=cortes.map((c,i)=>`<div class="linha"><span>${i+1}º · ${esc(c.title)} ${seloStatus(c)}</span><b>${pecasSelecionadas(c.id)} peças</b></div>`).join('')
     +`<div class="linha total"><span>Total</span><span>${total} peças</span></div>`;
   if(ehGerente()){
     $('metaSemanaInput').value=semana.goal||'';

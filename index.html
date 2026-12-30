@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-20">
+<meta name="app-version" content="2026-12-30-21">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -433,17 +433,22 @@ input[type=file]{display:none!important}
       <div class="card oculto" id="cardLancar">
         <h2>Lançar corte</h2>
         <label>Nome do corte</label><input type="text" id="corteTitulo" placeholder="Ex.: Calça skinny azul">
+        <label>Data da notinha</label><input type="date" id="corteData">
         <label>Foto da notinha (fica guardada atrás do botão Ver foto)</label>
         <div class="foto-tema">
           <div class="foto-vazia" id="corteFotoVazia" aria-hidden="true">🧾</div>
           <img id="corteFotoPrev" class="previa oculto" alt="Foto da notinha escolhida">
-          <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha</button>
-          <input type="file" id="corteFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto da notinha">
+          <div id="corteFotosPrev" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+          <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha (1 a 6 de uma vez)</button>
+          <input type="file" id="corteFoto" multiple accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher fotos da notinha">
           <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.</p>
           <div class="leitura oculto" id="leituraNotinha"></div>
         </div>
         <h3>Pacotes</h3>
+        <div class="escolha"><button type="button" id="btnSelTodosLanc">Selecionar todos</button>
+        <button type="button" id="btnSelNenhumLanc">Desmarcar todos</button></div>
         <div id="linhasPacotes"></div>
+        <div class="linha total"><span>Total selecionado para fazer</span><span id="totalSelLanc">0 peças</span></div>
         <button class="btn sec pequeno" id="btnAddPacote" type="button">+ Pacote</button>
         <label>Meta de quantidade (opcional)</label><input type="number" id="corteMeta" min="1" placeholder="Ex.: 400">
         <label>Faixa de tamanho da meta (opcional)</label>
@@ -478,6 +483,11 @@ input[type=file]{display:none!important}
           <button id="btnTravar"></button><button id="btnFecharSemana"></button>
         </div>
       </div>
+      <div class="card"><h2>Conferir foto do quadro</h2>
+        <p class="pequeno-txt">Escolha a foto do quadro físico: o leitor do celular lê os números e compara com o total do aplicativo.</p>
+        <button class="btn-foto" id="btnQuadroFoto" type="button">Escolher foto do quadro</button>
+        <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto" aria-label="Escolher foto do quadro">
+        <div class="leitura oculto" id="leituraQuadro"></div></div>
       <div class="card"><h2>Histórico de semanas</h2><div id="historicoSemanas"></div></div>
     </section>
 
@@ -495,7 +505,9 @@ input[type=file]{display:none!important}
       </div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
       <div class="card"><h2>Colocar na tela do celular</h2>
-        <p>Se abriu pelo Messenger, abra este link no navegador do celular. Depois, no menu do navegador, toque em “Adicionar à tela inicial”. Fica como aplicativo, sem precisar atualizar.</p></div>
+        <p>Toque no botão para instalar na tela inicial. Fica como aplicativo, sem precisar atualizar.</p>
+        <button class="btn bloco verde" id="btnInstalar" type="button">Instalar na tela inicial</button>
+        <p class="pequeno-txt" id="instalarAjuda">Se abriu pelo Messenger, abra este link no navegador do celular. Se o botão não instalar, use o menu do navegador: “Adicionar à tela inicial”.</p></div>
     </section>
 
     <!-- USUÁRIOS (só dono) -->
@@ -548,6 +560,7 @@ const $=id=>document.getElementById(id);
 const TAMANHOS=[34,36,38,40,42,44,46,48];
 const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
 const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d3a6ff'];
+let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
 let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
 
@@ -568,6 +581,11 @@ async function sairDaConta(){
   location.reload();
 }
 $('btnSairEspera').onclick=sairDaConta;
+function popAviso(titulo,texto){
+  if(estaEditando()||$('modalFundo').style.display==='flex')return toast(titulo+': '+texto);
+  modal(`<h2>${esc(titulo)}</h2><p style="margin-top:8px;font-size:17px">${esc(texto)}</p>
+    <div class="acoes"><button class="btn" onclick="fecharModal()">Entendi</button></div>`);
+}
 function toast(txt){const t=$('toast');t.textContent=txt;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000);}
 function modal(html){$('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';}
 function fecharModal(){$('modalFundo').style.display='none';}
@@ -669,6 +687,15 @@ function corrigirNumerosOCR(texto){
 function parseNotinha(texto){
   const TAM=[34,36,38,40,42,44,46,48];
   const pacotes=[],avisos=[];
+  let titulo=null,data=null;
+  for(const bruta of String(texto||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean)){
+    const md=bruta.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/);
+    if(md&&!data){const d=+md[1],m=+md[2];let a=md[3]?+md[3]:new Date().getFullYear();if(a<100)a+=2000;
+      if(d>=1&&d<=31&&m>=1&&m<=12)data=a+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+    if(!titulo&&/[A-Za-zÀ-ÿ]{3,}/.test(bruta)&&!/tam|pacote|pe[cç]a|total|data|telefone|corte\s*[:#]/i.test(bruta)
+       &&(bruta.match(/\d/g)||[]).length<=4)titulo=bruta.replace(/\s+/g,' ').slice(0,80);
+    if(titulo&&data)break;
+  }
   const linhas=corrigirNumerosOCR(texto).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   const nums=l=>(l.match(/\d+/g)||[]).map(Number);
   const tamanhoExplicito=l=>{const m=l.match(/(?:tam(?:anho)?|n[ºo])\s*[:.\-]?\s*(34|36|38|40|42|44|46|48)\b/);return m?+m[1]:null;};
@@ -735,10 +762,13 @@ function parseNotinha(texto){
     }
     if(/tam|pacotes|pecas/.test(l))avisos.push('Não entendi a linha: “'+bruta+'”. Confira e complete na mão se precisar.');
   }
-  return{pacotes:pacotes.slice(0,60),avisos};
+  // Peças por pacote são pares: quantidade ímpar lida é ajustada para o par
+  // seguinte e avisada como duvidosa, para conferir com o papel.
+  pacotes.forEach(p=>{if(p.qty%2===1){avisos.push('Tam '+p.size+': li '+p.qty+' peças (ímpar), ajustei para '+(p.qty+1)+'. Confira com o papel, pode ser leitura duvidosa.');p.qty+=1;p.ajustado=true;}});
+  return{pacotes:pacotes.slice(0,60),avisos,titulo,data};
 }
 // PARSER_NOTINHA_FIM
-let tesseractPromise=null,arquivoNotinhaAtual=null,lendoNotinha=false;
+let tesseractPromise=null,arquivoNotinhaAtual=null,lendoNotinha=false,fotosCorte=[];
 function carregarTesseract(){
   if(window.Tesseract)return Promise.resolve(window.Tesseract);
   if(!tesseractPromise)tesseractPromise=new Promise((res,rej)=>{
@@ -795,8 +825,10 @@ function leituraUI(html){const el=$('leituraNotinha');el.classList.remove('ocult
 function notaLeitura(r,confianca){
   return r.pacotes.length*10+(confianca||0)/5-r.avisos.length*4;
 }
-async function lerNotinha(arquivo){
-  if(!arquivo||lendoNotinha)return;lendoNotinha=true;
+async function lerNotinha(entrada){
+  const arquivos=Array.isArray(entrada)?entrada:[entrada];
+  if(!arquivos.length||!arquivos[0]||lendoNotinha)return;lendoNotinha=true;
+  const arquivo=arquivos[0];
   const progresso=(txt,pct)=>leituraUI(
     `<div class="aviso">🧾 ${esc(txt)}</div><div class="barra" style="margin-top:8px"><i style="width:${Math.round(pct||0)}%"></i></div>`);
   const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;
@@ -830,11 +862,24 @@ async function lerNotinha(arquivo){
       }catch(e){/* tenta o próximo jeito de preparar a foto */}
     }
     if(!melhor)throw new Error('leitor não respondeu');
+    // Várias fotos de uma vez: lê as outras e junta pacotes/título/data.
+    for(let f=1;f<arquivos.length;f++){
+      progresso('Lendo foto '+(f+1)+' de '+arquivos.length+'…',95);
+      try{const canvas=await prepararImagemOCR(arquivos[f],1);
+        const {data}=await Tesseract.recognize(canvas,'por',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+        const r=parseNotinha((data&&data.text||'').trim());
+        melhor.pacotes.push(...r.pacotes);melhor.avisos.push(...r.avisos);
+        if(!melhor.titulo)melhor.titulo=r.titulo;if(!melhor.data)melhor.data=r.data;
+        melhor.texto+='\n--- foto '+(f+1)+' ---\n'+(data&&data.text||'');
+      }catch(e){melhor.avisos.push('Foto '+(f+1)+' não deu para ler; complete na mão se faltar pacote.');}
+    }
+    if(melhor.titulo&&!$('corteTitulo').value.trim())$('corteTitulo').value=melhor.titulo;
+    if(melhor.data&&!$('corteData').value)$('corteData').value=melhor.data;
     const lidos=melhor.pacotes,avisos=melhor.avisos;
     const detalhe=melhor.texto?`<details><summary>Ver o que o aplicativo leu</summary><pre>${esc(melhor.texto)}</pre></details>`:'';
     if(lidos.length){
       $('linhasPacotes').innerHTML='';
-      lidos.forEach(p=>addLinhaPacote(p.size,p.qty));
+      lidos.forEach(p=>addLinhaPacote(p.size,p.qty));atualizarTotalLanc();
       const tot=lidos.reduce((s,p)=>s+p.qty,0);
       leituraUI(`<div class="ok">✅ Li a notinha: <b>${lidos.length} pacote(s)</b>, <b>${tot} peças</b> no total `+
         `(${lidos.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo com o papel, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
@@ -854,27 +899,32 @@ async function lerNotinha(arquivo){
 
 // Foto da notinha: botão grande do tema com prévia, sem seletor de arquivo cru.
 function limparFotoCorte(){
-  arquivoNotinhaAtual=null;
+  arquivoNotinhaAtual=null;fotosCorte=[];
+  const fp=$('corteFotosPrev');if(fp)fp.innerHTML='';
   $('leituraNotinha').classList.add('oculto');$('leituraNotinha').innerHTML='';
   $('corteFoto').value='';
   $('corteFotoPrev').removeAttribute('src');$('corteFotoPrev').classList.add('oculto');
   $('corteFotoVazia').classList.remove('oculto');
-  $('btnCorteFoto').textContent='Escolher foto da notinha';
+  $('btnCorteFoto').textContent='Escolher foto da notinha (1 a 6 de uma vez)';
   $('corteFotoAjuda').textContent='Escolha a foto da notinha: o aplicativo lê os pacotes e as peças e preenche abaixo para você conferir. A foto fica guardada atrás do botão Ver foto.';
 }
 $('btnCorteFoto').onclick=()=>$('corteFoto').click();
 $('corteFoto').addEventListener('change',async e=>{
-  const arquivo=e.target.files[0];
-  if(!arquivo){limparFotoCorte();return;}
+  const arquivos=[...e.target.files].slice(0,6);
+  if(!arquivos.length){limparFotoCorte();return;}
+  if(e.target.files.length>6)toast('Máximo 6 fotos de uma vez. Peguei as 6 primeiras.');
   try{
-    $('corteFotoPrev').src=await comprimirFoto(arquivo,1200,850000);
+    fotosCorte=[];
+    for(const a of arquivos)fotosCorte.push(await comprimirFoto(a,1200,arquivos.length>1?220000:850000));
+    $('corteFotoPrev').src=fotosCorte[0];
     $('corteFotoPrev').classList.remove('oculto');
+    $('corteFotosPrev').innerHTML=fotosCorte.map((f,i)=>`<img src="${f}" alt="Foto ${i+1} da notinha" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px dashed #e8821e">`).join('');
     $('corteFotoVazia').classList.add('oculto');
-    $('btnCorteFoto').textContent='Trocar foto da notinha';
-    $('corteFotoAjuda').textContent='Foto escolhida e guardada atrás do Ver foto. Lendo os pacotes e as peças…';
+    $('btnCorteFoto').textContent='Trocar fotos da notinha ('+arquivos.length+')';
+    $('corteFotoAjuda').textContent=arquivos.length+' foto(s) guardada(s) atrás do Ver foto. Lendo os pacotes e as peças…';
     $('lancarMsg').innerHTML='';
-    arquivoNotinhaAtual=arquivo;
-    lerNotinha(arquivo);
+    arquivoNotinhaAtual=arquivos;
+    lerNotinha(arquivos);
   }catch(err){
     $('lancarMsg').innerHTML=`<div class="erro">${esc(err.message)}</div>`;
     limparFotoCorte();
@@ -1056,6 +1106,8 @@ async function carregarTudo(silencioso){
     totaisSemanas={};(p.data||[]).forEach(x=>{if(x.selected&&semanaDoCorte[x.cut_id])
       totaisSemanas[semanaDoCorte[x.cut_id]]=(totaisSemanas[semanaDoCorte[x.cut_id]]||0)+x.qty;});
     bonus={};(b.data||[]).forEach(x=>bonus[x.cut_id]=x);
+    if(!ehAuxiliar()){try{const bp=await sb.from('app_settings').select('*').eq('id',1).maybeSingle();
+      if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};}catch(e){}}
     recados=r.data||[];semanasTodas=sw.data||[];
     ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
     if(ehDono()){
@@ -1071,13 +1123,13 @@ function ligarRealtime(){
   if(canal)return;
   canal=sb.channel('smart-producoes')
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'cuts'},payload=>{
-      if(payload.new.created_by!==eu.id)toast('🧾 Chegou corte novo: '+payload.new.title);
+      if(payload.new.created_by!==eu.id)popAviso('🧾 Corte novo','Chegou corte novo: '+payload.new.title);
       carregarTudo(true);})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'cuts'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
-      if(payload.new.author_id!==eu.id)toast('📣 Recado novo da equipe');carregarTudo(true);})
+      if(payload.new.author_id!==eu.id)popAviso('📣 Recado da equipe',payload.new.text);carregarTudo(true);})
     .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>carregarTudo(true))
     .subscribe();
 }
@@ -1102,14 +1154,16 @@ async function proximaOrdem(weekId){
 // falha; nesse caso repete sem a coluna que falta, para não travar.
 async function inserirCorte(dados){
   let r=await sb.from('cuts').insert(dados).select().single();
-  if(r.error&&/status|ordem|column|schema cache/i.test(r.error.message||'')){
+  if(r.error&&/status|ordem|photos_data|cut_date|column|schema cache/i.test(r.error.message||'')){
     const msg=r.error.message||'',sem={...dados};
     if(/ordem/i.test(msg))delete sem.ordem;
     if(/status/i.test(msg))delete sem.status;
-    if(!/ordem|status/i.test(msg)){delete sem.ordem;delete sem.status;}
+    if(/photos_data/i.test(msg))delete sem.photos_data;
+    if(/cut_date/i.test(msg))delete sem.cut_date;
+    if(!/ordem|status|photos_data|cut_date/i.test(msg)){delete sem.ordem;delete sem.status;delete sem.photos_data;delete sem.cut_date;}
     r=await sb.from('cuts').insert(sem).select().single();
     if(r.error&&('ordem' in sem||'status' in sem)&&/column|schema cache/i.test(r.error.message||'')){
-      delete sem.ordem;delete sem.status;
+      delete sem.ordem;delete sem.status;delete sem.photos_data;delete sem.cut_date;
       r=await sb.from('cuts').insert(sem).select().single();
     }
   }
@@ -1119,9 +1173,13 @@ const pacotesDoCorte=id=>pacotes.filter(p=>p.cut_id===id);
 const pecasSelecionadas=id=>pacotesDoCorte(id).filter(p=>p.selected).reduce((s,p)=>s+p.qty,0);
 const pecasTotais=id=>pacotesDoCorte(id).reduce((s,p)=>s+p.qty,0);
 const totalSemana=()=>cortes.reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+function valorPecaDoCorte(c){
+  const mapa=(ajustes&&ajustes.piece_values)||{};
+  return mapa[c.id]!==undefined?Number(mapa[c.id]):Number(ajustes.piece_value||0);
+}
 function ganhoDoCorte(c){
   const pecas=pecasSelecionadas(c.id),b=bonus[c.id]||{bonus_per_piece:0,people:6};
-  const base=pecas*Number(ajustes.piece_value||0);
+  const base=pecas*valorPecaDoCorte(c);
   const bonusDividido=pecas*Number(b.bonus_per_piece||0)/Math.max(1,b.people||6);
   return{pecas,base,bonusDividido,preTotal:base+bonusDividido};
 }
@@ -1143,7 +1201,7 @@ function desenharTudo(){
 }
 function desenharMeta(){
   const el=$('metaTopo');const total=totalSemana();
-  if(semana.goal&&total>=semana.goal&&!metaBatidaAvisada){metaBatidaAvisada=true;toast('🎉 Bateu a meta da semana!');}
+  if(semana.goal&&total>=semana.goal&&!metaBatidaAvisada){metaBatidaAvisada=true;popAviso('🎉 Meta batida','Bateu a meta da semana: '+total.toLocaleString('pt-BR')+' peças!');}
   if(semana.goal&&total<semana.goal)metaBatidaAvisada=false;
   el.classList.remove('oculto');
   let txt=`<div class="grande">${total.toLocaleString('pt-BR')} peças</div>`;
@@ -1230,10 +1288,20 @@ function addLinhaPacote(tamanho,qtd){
     <button type="button" class="btn pequeno perigo remover-pacote">Remover</button></div>`;
   div.querySelectorAll('.tamanhos button').forEach(b=>b.onclick=()=>{
     div.querySelectorAll('.tamanhos button').forEach(x=>x.classList.toggle('sel',x===b));div.dataset.tamanho=b.dataset.t;});
-  div.querySelector('.remover-pacote').onclick=()=>div.remove();
-  $('linhasPacotes').appendChild(div);
+  div.querySelector('.remover-pacote').onclick=()=>{div.remove();atualizarTotalLanc();};
+  div.querySelector('.qtd').addEventListener('input',atualizarTotalLanc);
+  div.querySelector('.vai-fazer').addEventListener('change',atualizarTotalLanc);
+  $('linhasPacotes').appendChild(div);atualizarTotalLanc();
 }
-$('btnAddPacote').onclick=addLinhaPacote;
+$('btnAddPacote').onclick=()=>addLinhaPacote();
+function atualizarTotalLanc(){
+  const el=$('totalSelLanc');if(!el)return;
+  let tot=0;[...$('linhasPacotes').children].forEach(d=>{
+    if(d.querySelector('.vai-fazer')&&d.querySelector('.vai-fazer').checked)tot+=+d.querySelector('.qtd').value||0;});
+  el.textContent=tot.toLocaleString('pt-BR')+' peças';
+}
+$('btnSelTodosLanc').onclick=()=>{[...$('linhasPacotes').children].forEach(d=>d.querySelector('.vai-fazer').checked=true);atualizarTotalLanc();};
+$('btnSelNenhumLanc').onclick=()=>{[...$('linhasPacotes').children].forEach(d=>d.querySelector('.vai-fazer').checked=false);atualizarTotalLanc();};
 $('btnLancar').onclick=async()=>{
   const titulo=$('corteTitulo').value.trim();
   const linhas=[...$('linhasPacotes').children].map(d=>({size:+d.dataset.tamanho,qty:+d.querySelector('.qtd').value,
@@ -1241,18 +1309,17 @@ $('btnLancar').onclick=async()=>{
     .filter(l=>l.size&&l.qty>0);
   if(!titulo)return $('lancarMsg').innerHTML='<div class="erro">Escreva o nome do corte.</div>';
   if(!linhas.length)return $('lancarMsg').innerHTML='<div class="erro">Escolha o tamanho e a quantidade de pelo menos um pacote.</div>';
-  let foto=null;
-  if($('corteFoto').files[0]){try{foto=await comprimirFoto($('corteFoto').files[0],1200,850000);}
-    catch(e){return $('lancarMsg').innerHTML=`<div class="erro">${esc(e.message)}</div>`;}}
+  const foto=fotosCorte[0]||null;
   $('btnLancar').disabled=true;$('lancarMsg').innerHTML='<div class="aviso">Lançando…</div>';
   const {data:corte,error}=await inserirCorte({week_id:semana.id,title:titulo,photo_data:foto,
+    photos_data:fotosCorte.length?JSON.stringify(fotosCorte):null,cut_date:$('corteData').value||null,
     target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
     status:statusLancamento,ordem:await proximaOrdem(semana.id)});
   if(error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;}
   await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l})));
-  await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:0,people:6});
+  await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:bonusPadrao.valor||0,people:bonusPadrao.pessoas||6});
   $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
-  $('corteTitulo').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
+  $('corteTitulo').value='';$('corteData').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
   modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” já aparece para toda a equipe.</p>
     <div class="acoes"><button class="btn sec" id="mDesfazer">Desfazer lançamento</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazer').onclick=async()=>{await sb.from('cuts').delete().eq('id',corte.id);fecharModal();carregarTudo(true);};
@@ -1277,6 +1344,7 @@ function desenharCortes(){
         <button type="button" class="btn sec pequeno" ${i===cortes.length-1?'disabled':''} onclick="moverCorte('${c.id}',1)">↓ Descer</button></div>`:''}
       ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
         `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
+      ${c.cut_date?`<div class="sub">Data da notinha: ${c.cut_date.split('-').reverse().join('/')}</div>`:''}
       ${c.photo_data?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
       ${meta}
       ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
@@ -1346,8 +1414,10 @@ window.moverCorte=async(id,direcao)=>{
   carregarTudo(true);
 };
 window.verFoto=id=>{const c=cortes.find(x=>x.id===id);
-  modal(`<h2>${esc(c.title)}</h2><img class="grande" src="${c.photo_data}" alt="Foto da notinha">
-   <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);};
+  let fotos=[];try{fotos=JSON.parse(c.photos_data||'[]');}catch(e){}
+  if(!Array.isArray(fotos)||!fotos.length)fotos=c.photo_data?[c.photo_data]:[];
+  modal(`<h2>${esc(c.title)}</h2>`+fotos.map((f,i)=>`<img class="grande" src="${f}" alt="Foto ${i+1} da notinha" style="margin-top:8px">`).join('')+
+   `<div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);};
 window.alternarPacote=async(id,sel)=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
   if(error)toast(traduzErro(error.message));carregarTudo(true);};
 window.selecionarTodos=async id=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
@@ -1639,11 +1709,22 @@ function desenharCostureiro(){
   }
   html+='</div>';
   if(porPeca||ehGerente()){
-    if(ehGerente())html+='<div class="card"><h2>Bônus dos cortes</h2><p class="pequeno-txt">Gerente de produção e dono colocam o valor do bônus de cada corte aqui, na aba Costureiro. Costureiro vê o bônus, mas não muda.</p>'+(cortes.length?'':'<p>Sem cortes lançados ainda. Lance um corte na aba Notinha para colocar o bônus dele.</p>')+'</div>';
+    if(ehGerente())html+=`<div class="card"><h2>Bônus padrão</h2>
+      <p class="pequeno-txt">Valor que todo corte novo já recebe. Gerente de produção e dono mudam aqui, na aba Costureiro.</p>
+      <label>Bônus padrão por peça</label>
+      <input type="number" step="0.01" min="0" id="bonusPadraoValor" value="${Number(bonusPadrao.valor).toFixed(2)}">
+      <label>Dividir o bônus padrão por quantas pessoas?</label>
+      <div class="escolha pessoas-padrao">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" class="${bonusPadrao.pessoas===n?'sel':''}">${n}</button>`).join('')}</div>
+      <button class="btn bloco" onclick="salvarBonusPadrao(false)">Salvar bônus padrão</button>
+      <button class="btn bloco sec" onclick="salvarBonusPadrao(true)">Salvar e aplicar a todos os cortes da semana</button></div>
+      <div class="card"><h2>Bônus dos cortes</h2><p class="pequeno-txt">Gerente de produção e dono colocam o valor do bônus de cada corte aqui. Costureiro vê o bônus, mas não muda.</p>${cortes.length?'':'<p>Sem cortes lançados ainda. Lance um corte na aba Notinha para colocar o bônus dele.</p>'}</div>`;
     html+=cortes.map(c=>{const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
       return `<div class="card"><h2>${esc(c.title)}</h2>
       <div class="linha"><span>Peças selecionadas</span><b>${g.pecas}</b></div>
       <div class="linha"><span>Peças × meu valor</span><b>${dinheiro(g.base)}</b></div>
+      ${porPeca?`<label>Meu valor por peça neste corte (só você vê)</label>
+      <input type="number" step="0.01" min="0" id="valorPeca-${c.id}" value="${valorPecaDoCorte(c).toFixed(2)}">
+      <button class="btn bloco sec" onclick="mudarValorPecaCorte('${c.id}')">Usar este valor neste corte</button>`:''}
       <label>Bônus por peça deste corte ${ehGerente()?'':'(só gerente muda)'}</label>
       <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()?'':'disabled'}>
       <label>Dividir o bônus por quantas pessoas?</label>
@@ -1661,6 +1742,8 @@ function desenharCostureiro(){
   ligarTipoPagamento('tipoPag');
   if(porPeca)$('btnValorPeca').onclick=mudarValorPeca;
   else $('btnAuxSalvar').onclick=salvarDiario;
+  el.querySelectorAll('.pessoas-padrao button').forEach(b=>b.onclick=()=>{
+    b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));});
   el.querySelectorAll('.pessoas button').forEach(b=>b.onclick=()=>{
     b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));});
   desenharHistoricoMes();
@@ -1671,11 +1754,48 @@ function ligarTipoPagamento(id){
     ajustes.pay_type=b.dataset.t;await salvarAjustes();desenharCostureiro();desenharQuadro();});
 }
 async function salvarAjustes(){
-  const {error}=await sb.from('private_settings').upsert({user_id:eu.id,piece_value:ajustes.piece_value,
+  const dados={user_id:eu.id,piece_value:ajustes.piece_value,
     pay_type:ajustes.pay_type,daily_value:ajustes.daily_value||0,weekly_value:ajustes.weekly_value||0,
-    updated_at:new Date().toISOString()});
+    piece_values:ajustes.piece_values||{},updated_at:new Date().toISOString()};
+  let {error}=await sb.from('private_settings').upsert(dados);
+  if(error&&/piece_values|column|schema cache/i.test(error.message||'')){
+    delete dados.piece_values;
+    ({error}=await sb.from('private_settings').upsert(dados));
+    if(!error)toast('Salvo. Valor por corte fica neste aparelho até rodar o SQL novo.');
+  }
   if(error)toast(traduzErro(error.message));
 }
+window.mudarValorPecaCorte=async id=>{
+  const novo=+$('valorPeca-'+id).value;
+  if(!(novo>=0))return toast('Escreva o valor por peça deste corte.');
+  const c=cortes.find(x=>x.id===id);
+  modal(`<h2>Novo padrão?</h2><p style="margin-top:8px">Você quer que esse seja o novo padrão?</p>
+    <p class="pequeno-txt">${dinheiro(novo)} por peça. Sim = vale para todos os cortes. Não = só neste corte${c?' ('+esc(c.title)+')':''}.</p>
+    <div class="acoes"><button class="btn sec" id="mPadCorteNao">Não, só este corte</button><button class="btn" id="mPadCorteSim">Sim, novo padrão</button></div>`);
+  $('mPadCorteSim').onclick=async()=>{ajustes.piece_value=novo;
+    if(ajustes.piece_values)delete ajustes.piece_values[id];
+    await salvarAjustes();fecharModal();toast('Novo padrão salvo.');desenharCostureiro();desenharQuadro();};
+  $('mPadCorteNao').onclick=async()=>{ajustes.piece_values=ajustes.piece_values||{};
+    ajustes.piece_values[id]=novo;await salvarAjustes();fecharModal();
+    toast('Valor salvo só para este corte.');desenharCostureiro();desenharQuadro();};
+};
+window.salvarBonusPadrao=async aplicarTodos=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const valor=+$('bonusPadraoValor').value||0;
+  const sel=document.querySelector('.pessoas-padrao button.sel');
+  const pessoas=sel?+sel.dataset.n:6;
+  const {error}=await sb.from('app_settings').upsert({id:1,bonus_per_piece:valor,people:pessoas,updated_at:new Date().toISOString()});
+  if(error)return toast(/app_settings|relation|schema cache/i.test(error.message||'')
+    ?'Bônus padrão ainda não liberado no banco. Avise o Arthur para rodar o SQL novo.':traduzErro(error.message));
+  bonusPadrao={valor,pessoas};
+  const campo=$('bonusPadraoValor');if(campo)delete campo.dataset.editando;
+  if(aplicarTodos&&cortes.length){
+    const {error:e2}=await sb.from('cut_bonus').upsert(cortes.map(c=>({cut_id:c.id,bonus_per_piece:valor,people:pessoas,updated_at:new Date().toISOString()})));
+    if(e2)return toast(traduzErro(e2.message));
+    toast('Bônus padrão aplicado a todos os cortes: '+dinheiro(valor)+' ÷ '+pessoas+'.');
+  }else toast('Bônus padrão salvo: '+dinheiro(valor)+' por peça, dividido por '+pessoas+'. Corte novo já entra com ele.');
+  carregarTudo(true);
+};
 async function salvarDiario(){
   ajustes.daily_value=+$('auxDiaria').value||0;ajustes.weekly_value=+$('auxSemana').value||0;
   await salvarAjustes();toast('Salvo. Só você vê.');desenharCostureiro();desenharQuadro();
@@ -1868,6 +1988,57 @@ setInterval(verificarVersao,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarVersao();});
 window.addEventListener('focus',verificarVersao);
 setTimeout(verificarVersao,15000);
+
+// ---------- Conferir foto do quadro (leitor do celular, sem IA externa) ----------
+$('btnQuadroFoto').onclick=()=>$('quadroFoto').click();
+$('quadroFoto').addEventListener('change',async e=>{
+  const arquivo=e.target.files[0];if(!arquivo)return;
+  const ui=html=>{const el=$('leituraQuadro');el.classList.remove('oculto');el.innerHTML=html;};
+  ui('<div class="aviso">🖍 Lendo a foto do quadro…</div>');
+  try{
+    const Tesseract=await carregarTesseract();
+    let melhor=null;
+    for(const variante of [1,2]){
+      try{const canvas=await prepararImagemOCR(arquivo,variante);
+        const {data}=await Tesseract.recognize(canvas,'por',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+        const texto=(data&&data.text||'').trim();
+        const linhas=texto.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)
+          .map(l=>({linha:l,nums:(corrigirNumerosOCR(l).match(/\d+/g)||[]).map(Number).filter(n=>n>0&&n<=20000)}))
+          .filter(x=>x.nums.length);
+        if(!melhor||linhas.length>melhor.linhas.length)melhor={texto,linhas};
+        if(melhor.linhas.length>=2)break;
+      }catch(err){}
+    }
+    if(!melhor||!melhor.linhas.length)throw new Error('não identifiquei números');
+    const valores=melhor.linhas.map(x=>x.nums[x.nums.length-1]);
+    const totalApp=totalSemana();
+    const achouTotal=valores.includes(totalApp);
+    const somaLinhas=valores.filter(v=>v!==totalApp).reduce((a,b)=>a+b,0);
+    ui(`<div class="${achouTotal||somaLinhas===totalApp?'ok':'aviso'}">`+
+      `Li do quadro: ${melhor.linhas.map(x=>esc(x.linha)).join(' · ')}<br>`+
+      `Total no aplicativo: <b>${totalApp.toLocaleString('pt-BR')} peças</b>. `+
+      (achouTotal?'✅ O total do quadro bate com o aplicativo.'
+        :somaLinhas===totalApp?'✅ Somando as linhas do quadro, bate com o aplicativo.'
+        :'⚠ Não bateu: confira o quadro com os cortes da semana. Leitura de giz pode errar número, confira com os olhos.')+
+      `</div><details><summary>Ver o que o aplicativo leu</summary><pre>${esc(melhor.texto)}</pre></details>`);
+  }catch(err){
+    ui('<div class="aviso">Não consegui ler os números do quadro nessa foto. Tente foto mais perto, reta e sem reflexo, ou confira na mão com o total do aplicativo: <b>'+totalSemana().toLocaleString('pt-BR')+' peças</b>.</div>');
+  }
+  e.target.value='';
+});
+
+// ---------- Instalar na tela inicial (só pela Sugestão, sem pop-up) ----------
+let promptInstalar=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;});
+window.addEventListener('appinstalled',()=>{promptInstalar=null;
+  const a=$('instalarAjuda');if(a)a.textContent='✅ Instalado na tela inicial.';});
+$('btnInstalar').onclick=async()=>{
+  if(promptInstalar){promptInstalar.prompt();
+    const r=await promptInstalar.userChoice.catch(()=>null);
+    if(r&&r.outcome==='accepted')promptInstalar=null;
+    return;}
+  $('instalarAjuda').textContent='Neste navegador, use o menu (⋮ ou compartilhar) e toque em “Adicionar à tela inicial”. Se abriu pelo Messenger, abra o link no navegador do celular primeiro.';
+};
 
 iniciar();
 </script>

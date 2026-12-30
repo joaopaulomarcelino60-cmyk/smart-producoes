@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-22">
+<meta name="app-version" content="2026-12-30-23">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -294,6 +294,187 @@ input[type=file]{display:none!important}
  border:2px dashed rgba(255,255,255,.65);border-radius:14px;padding:16px 14px;font-size:17px;font-weight:800;
  cursor:pointer;min-height:58px;box-shadow:0 8px 20px rgba(232,130,30,.4)}
 .btn-foto:active{transform:scale(.98)}
+
+/* ===== Acabamento visual final (referência combinada) =====
+   Jeans de verdade (sarja diagonal + trama + desbotado), quadro verde de
+   giz com moldura de madeira com veio e bandeja de giz, costura laranja
+   tracejada por dentro dos cartões e botões, cartões brancos legíveis.
+   Só desenho: nenhuma função, conta, banco ou regra muda aqui. */
+body{font-size:16px;line-height:1.45;padding-bottom:116px;background:
+ radial-gradient(ellipse 62% 34% at 22% 12%,rgba(190,215,245,.20),transparent 62%),
+ radial-gradient(ellipse 55% 30% at 84% 68%,rgba(170,205,240,.14),transparent 60%),
+ radial-gradient(ellipse 90% 55% at 50% 112%,rgba(0,0,0,.38),transparent 65%),
+ repeating-linear-gradient(45deg,rgba(255,255,255,.075) 0 1px,rgba(0,0,0,.13) 1px 2px,transparent 2px 4px),
+ repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px),
+ repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px),
+ linear-gradient(158deg,#315d8c 0%,#234a75 34%,#1d3a5f 58%,#13283f 100%);
+ background-attachment:fixed}
+/* Costura dupla laranja descendo pelas bordas da coluna, como a lateral da calça */
+body::before{content:"";position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
+ width:min(672px,calc(100% - 10px));pointer-events:none;z-index:2;
+ border-left:3px dashed rgba(255,150,50,.60);border-right:3px dashed rgba(255,150,50,.60);
+ background:
+  linear-gradient(90deg,transparent 6px,rgba(255,150,50,.38) 6px 8px,transparent 8px),
+  linear-gradient(270deg,transparent 6px,rgba(255,150,50,.38) 6px 8px,transparent 8px);
+ background-repeat:no-repeat}
+main{position:relative;z-index:1;padding:16px 14px 20px}
+p{line-height:1.5}
+.pequeno-txt{font-size:14px;line-height:1.45;color:#43586c}
+button{-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffb35c;outline-offset:2px}
+
+/* Topo: quadro de giz com moldura de madeira embaixo */
+header{padding:13px 16px 15px;border-bottom:10px solid transparent;
+ background:
+  radial-gradient(ellipse at 16% 0%,rgba(255,255,255,.13),transparent 46%),
+  radial-gradient(ellipse at 88% 30%,rgba(255,255,255,.07),transparent 42%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 2px,transparent 2px 5px),
+  linear-gradient(165deg,#2a5340,#183b2e 58%,#0f2b21);
+ box-shadow:0 3px 0 #8a5a2b,0 6px 0 #6e441e,0 14px 26px rgba(0,0,0,.42)}
+header h1{font-size:25px;line-height:1.2}
+header .data{font-size:14px;margin-top:3px}
+header .quem{gap:11px;margin-top:10px}
+header .quem img{width:46px;height:46px;border:3px solid var(--laranja);box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+header .quem .nome{font-size:17px}
+header .quem .cat{font-size:13px;font-weight:700}
+
+/* Cartões brancos com costura laranja por dentro da borda */
+.card,.meta-topo,.recado{position:relative;border:1px solid #e8d9c4;border-radius:20px;
+ padding:19px 17px;margin-bottom:16px;
+ box-shadow:0 14px 30px rgba(4,16,30,.42),0 3px 8px rgba(4,16,30,.30),inset 0 1px 0 #fff}
+.card::after,.meta-topo::after,.recado::after{content:"";position:absolute;inset:6px;border:2px dashed rgba(232,130,30,.55);
+ border-radius:15px;pointer-events:none}
+.card h2,.modal h2{font-size:20px;line-height:1.25;padding-bottom:10px}
+.card h3{font-size:16px}
+.meta-topo .grande{font-size:27px;line-height:1.2}
+.recado .autor{font-size:13px}
+
+/* Botões grandes com costura por dentro */
+.btn{min-height:57px;padding:15px 19px;font-size:17px;border-radius:16px;border:none;
+ outline:2px dashed rgba(255,255,255,.60);outline-offset:-7px;transition:transform .08s ease,box-shadow .15s ease}
+.btn.sec{outline-color:rgba(29,58,95,.45)}
+.btn.pequeno{min-height:49px;padding:11px 15px;font-size:15px;border-radius:13px;outline-offset:-6px}
+.btn:active,.btn-foto:active,.btn-galeria:active{transform:translateY(1px) scale(.985)}
+
+/* Campos: nenhum campo cru, inclusive a data */
+label{font-size:15px;margin:15px 0 6px}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],textarea{
+ padding:16px 15px;border:2px solid #aec3d8;border-radius:16px;font-size:17px;min-height:59px;
+ background:linear-gradient(180deg,#fff,#f4f9fd);box-shadow:inset 0 2px 5px rgba(29,58,95,.08);color:#16222e}
+textarea{min-height:96px;line-height:1.5}
+input::placeholder,textarea::placeholder{color:#7d93a9}
+input[type=date]{color-scheme:light;font-weight:700;color:var(--azul)}
+input[type=date]::-webkit-calendar-picker-indicator{background:#ffe3c2;border:2px dashed var(--laranja);
+ border-radius:10px;padding:7px;cursor:pointer}
+input[type=checkbox]{width:30px;height:30px;accent-color:var(--laranja);flex:none;cursor:pointer}
+label.pacote{cursor:pointer;font-size:16px;color:#16222e}
+
+/* Seleções: sempre botões do tema, nunca lista nativa */
+.escolha{gap:9px}
+.escolha button{min-height:57px;padding:13px 10px;font-size:16px;border-radius:15px;
+ outline:2px dashed rgba(29,58,95,.30);outline-offset:-6px}
+.escolha button.sel{outline-color:rgba(255,255,255,.65)}
+.escolha.tamanhos{display:grid;grid-template-columns:repeat(4,1fr)}
+.escolha.pessoas,.escolha.pessoas-padrao{display:grid;grid-template-columns:repeat(5,1fr)}
+.escolha.status-corte button{flex:1 1 30%;font-size:15px;padding:12px 6px}
+
+/* Quadro verde de giz: madeira com veio, poeira de giz e bandeja com giz */
+.quadro{position:relative;border:14px solid transparent;border-image:none;border-radius:14px;
+ padding:20px 18px 38px;margin-bottom:16px;
+ background:
+  radial-gradient(ellipse at 18% 12%,rgba(255,255,255,.13),transparent 44%),
+  radial-gradient(ellipse at 82% 78%,rgba(255,255,255,.09),transparent 42%),
+  radial-gradient(ellipse at 55% 42%,rgba(255,255,255,.05),transparent 55%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 2px,transparent 2px 5px),
+  linear-gradient(165deg,#2a5340,#183b2e 55%,#0f2b21) padding-box,
+  repeating-linear-gradient(93deg,rgba(255,235,200,.20) 0 2px,transparent 2px 10px) border-box,
+  repeating-linear-gradient(0deg,rgba(59,32,10,.28) 0 3px,transparent 3px 13px) border-box,
+  linear-gradient(145deg,#d29a55,#8a5a2b 40%,#65401c 70%,#b57f40) border-box;
+ box-shadow:inset 0 0 0 3px rgba(0,0,0,.35),inset 0 0 56px rgba(0,0,0,.50),0 16px 34px rgba(4,16,30,.48)}
+.quadro::after{content:"";position:absolute;left:16px;right:16px;bottom:10px;height:9px;border-radius:99px;
+ background:
+  linear-gradient(90deg,transparent 0 58%,#fff 58% 74%,transparent 74% 78%,#ffd95e 78% 90%,transparent 90%),
+  linear-gradient(180deg,rgba(0,0,0,.28),rgba(255,255,255,.16));
+ box-shadow:0 2px 5px rgba(0,0,0,.45)}
+.quadro h2{font-size:22px;text-shadow:0 0 1px rgba(255,255,255,.85),1px 1px 0 rgba(255,255,255,.30)}
+.quadro .onda{color:#ffb35c;font-weight:800}
+.quadro .q-linha{font-size:18px;line-height:1.35;padding:8px 2px;border-bottom:2px dashed rgba(255,255,255,.22);
+ text-shadow:0 0 1px rgba(255,255,255,.55)}
+.quadro .q-linha b{font-variant-numeric:tabular-nums;font-size:20px}
+.quadro .q-status{font-size:13px}
+.quadro .pt{font-size:23px;border-top:3px dashed rgba(255,179,92,.75)}
+
+/* Linhas, pacotes e pessoas legíveis no celular */
+.pacote{font-size:17px;padding:14px;border-radius:16px;margin:9px 0}
+.pacote .tam{font-size:18px}
+.linha{font-size:16px;padding:9px 2px;line-height:1.4}
+.linha.total{font-size:19px}
+.usuario{padding:15px;border-radius:18px;margin:11px 0}
+.usuario img{width:58px;height:58px;border-width:3px}
+.usuario .nome{font-size:17px}
+.usuario .sub{font-size:14px;line-height:1.4}
+.etiqueta{font-size:12px;padding:4px 11px}
+.linha-pacote{border-radius:17px;padding:13px;background:#fffdf8}
+
+/* Escolher foto: botão grande laranja e prévia com costura */
+.foto-tema,.auth-foto{position:relative;border:2px dashed rgba(232,130,30,.75);border-radius:19px;padding:18px 14px 16px;
+ background:linear-gradient(175deg,#fffaf2,#ffefd8);box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px rgba(232,130,30,.30)}
+.btn-foto,.btn-galeria{min-height:61px;padding:17px 15px;font-size:18px;border-radius:16px;border:none;
+ background:linear-gradient(180deg,#ffb35c,var(--laranja) 58%,#cf6d0d);color:#fff;
+ outline:2px dashed rgba(255,255,255,.65);outline-offset:-7px;box-shadow:0 9px 22px rgba(232,130,30,.42)}
+.foto-tema img.previa{max-height:260px;border:2px solid #fff;outline:3px dashed var(--laranja);outline-offset:-8px;border-radius:16px}
+#corteFotosPrev{margin:4px 0 12px;justify-content:center}
+#corteFotosPrev img{width:88px!important;height:88px!important;border-radius:15px!important;
+ border:2px solid #fff!important;outline:3px dashed var(--laranja);outline-offset:-7px;box-shadow:0 7px 16px rgba(0,0,0,.25)}
+.foto-prev{outline:3px dashed rgba(255,255,255,.8);outline-offset:-9px}
+
+/* Abas inferiores grandes, jeans escuro e costura laranja */
+nav#abas{background:
+ repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 1px,rgba(0,0,0,.14) 1px 2px,transparent 2px 4px),
+ linear-gradient(180deg,#2b537d,#12263f 72%);
+ border-top:3px dashed var(--laranja);box-shadow:0 -12px 28px rgba(4,16,30,.48);padding:5px 5px calc(5px + env(safe-area-inset-bottom))}
+nav#abas button{min-height:66px;margin:2px;border-radius:16px;padding:8px 2px 7px;font-size:13px;line-height:1.2}
+nav#abas button .ic{font-size:25px;line-height:1.2;margin-bottom:2px}
+nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px}
+
+/* Abertura e login/cadastro no mesmo quadro */
+.auth-quadro{border:13px solid transparent;border-image:none;border-radius:16px;
+ background:
+  radial-gradient(ellipse at 20% 14%,rgba(255,255,255,.13),transparent 44%),
+  radial-gradient(ellipse at 84% 84%,rgba(255,255,255,.08),transparent 42%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 2px,transparent 2px 5px),
+  linear-gradient(165deg,#2a5340,#183b2e 55%,#0f2b21) padding-box,
+  repeating-linear-gradient(93deg,rgba(255,235,200,.20) 0 2px,transparent 2px 10px) border-box,
+  linear-gradient(145deg,#d29a55,#8a5a2b 42%,#65401c 70%,#b57f40) border-box}
+.auth-cartao{border:1px solid #e8d9c4;border-radius:24px;padding:20px 17px 21px}
+.auth-cartao:before{inset:6px;border-radius:19px}
+.auth-sub{font-size:16px}
+#authEscolha button{min-height:58px;font-size:18px}
+.auth-cartao .btn.bloco{min-height:62px;font-size:19px}
+.auth-rodape{font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+
+/* Bloqueios e pop-ups: fundo borrado de verdade, caixa branca com costura */
+#bloqueioFundo,#telaEspera,.modal-fundo{background:rgba(6,14,24,.48);
+ backdrop-filter:blur(26px) brightness(.38) saturate(.65);
+ -webkit-backdrop-filter:blur(26px) brightness(.38) saturate(.65)}
+#bloqueioFundo .bloqueio-caixa,.borrado-msg{position:relative;background:linear-gradient(175deg,#fff,#fff4e0);
+ border:1px solid #e8d9c4;border-radius:20px;padding:24px 20px;
+ box-shadow:0 18px 42px rgba(0,0,0,.55),inset 0 0 0 6px #fff,inset 0 0 0 8px rgba(232,130,30,.45)}
+.borrado-fundo{filter:blur(30px) brightness(.38) saturate(.65)}
+.modal{position:relative;border:1px solid #e8d9c4;border-radius:22px;padding:22px 19px}
+#toast{bottom:118px;font-size:17px;padding:17px 16px}
+
+@media (max-width:380px){
+ header{padding:12px 13px 14px}header h1{font-size:22px}
+ main{padding:13px 11px 18px}.card,.meta-topo,.recado{padding:17px 14px}
+ .quadro{border-width:10px;padding:17px 13px 36px}
+ .quadro .q-linha{font-size:17px}
+ nav#abas button{font-size:12px;min-height:63px}
+ nav#abas button .ic{font-size:23px}
+ .escolha.status-corte button{font-size:14px}
+ header .sair{padding:10px 11px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){.btn,.btn-foto,.btn-galeria{transition:none}}
 </style>
 </head>
 <body>
@@ -485,8 +666,13 @@ input[type=file]{display:none!important}
       </div>
       <div class="card"><h2>Conferir foto do quadro</h2>
         <p class="pequeno-txt">Escolha a foto do quadro físico: o leitor do celular lê os números e compara com o total do aplicativo.</p>
-        <button class="btn-foto" id="btnQuadroFoto" type="button">Escolher foto do quadro</button>
-        <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto" aria-label="Escolher foto do quadro">
+        <div class="foto-tema">
+          <div class="foto-vazia" id="quadroFotoVazia" aria-hidden="true">🖍</div>
+          <img id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida">
+          <button class="btn-foto" id="btnQuadroFoto" type="button">Escolher foto do quadro</button>
+          <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto" aria-label="Escolher foto do quadro">
+          <p class="pequeno-txt">Toque no botão grande, escolha a foto e confira a prévia aqui antes da leitura.</p>
+        </div>
         <div class="leitura oculto" id="leituraQuadro"></div></div>
       <div class="card"><h2>Histórico de semanas</h2><div id="historicoSemanas"></div></div>
     </section>
@@ -2280,6 +2466,27 @@ $('btnInstalar').onclick=async()=>{
 };
 
 iniciar();
+</script>
+
+<script>
+// Prévia visual da foto do quadro (só desenho; a leitura continua no código principal).
+(function(){
+  var campo=document.getElementById('quadroFoto');
+  var previa=document.getElementById('quadroFotoPrev');
+  var vazia=document.getElementById('quadroFotoVazia');
+  if(!campo||!previa)return;
+  var endereco=null;
+  campo.addEventListener('change',function(){
+    var arquivo=campo.files&&campo.files[0];
+    if(endereco)URL.revokeObjectURL(endereco);
+    endereco=null;
+    if(!arquivo){previa.classList.add('oculto');if(vazia)vazia.classList.remove('oculto');return;}
+    endereco=URL.createObjectURL(arquivo);
+    previa.onload=function(){previa.classList.remove('oculto');if(vazia)vazia.classList.add('oculto');};
+    previa.onerror=function(){previa.classList.add('oculto');if(vazia)vazia.classList.remove('oculto');};
+    previa.src=endereco;
+  });
+})();
 </script>
 </body>
 </html>

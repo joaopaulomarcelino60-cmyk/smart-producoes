@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-42">
+<meta name="app-version" content="2026-12-30-43">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -929,6 +929,49 @@ body.chat-ia-aberto{overflow:hidden}
  .chat-ia-avatar{width:44px;height:44px;font-size:24px}
  .chat-ia-titulo b{font-size:20px}
  .bolha-ia{max-width:88%}
+}
+
+/* ===== Reel Dfal33nCpt0, 2ª animação: glass menu dark neon lens ===== */
+/* Menu inferior vira vidro escuro flutuante (azul jeans do app), com lente
+   neon laranja deslizando para a aba escolhida. Só visual: a pílula que
+   desliza (#pilulaAbas) e a troca de abas continuam as mesmas. */
+body{padding-bottom:128px}
+nav#abas{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+ max-width:620px;margin:0 auto;padding:7px 6px;border-radius:26px;
+ background:linear-gradient(160deg,rgba(39,75,115,.72),rgba(13,28,48,.82) 58%,rgba(9,20,36,.88));
+ backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);
+ border:1px solid rgba(255,178,94,.42);border-top:1px solid rgba(255,205,150,.55);
+ box-shadow:0 18px 42px rgba(8,20,38,.48),0 0 22px rgba(232,130,30,.16),
+  inset 0 1px 0 rgba(255,255,255,.28),inset 0 -12px 24px rgba(0,0,0,.28)}
+/* A lente neon: vidro laranja aceso que desliza atrás da aba escolhida */
+#pilulaAbas{top:7px;bottom:7px;border-radius:20px;
+ background:linear-gradient(160deg,rgba(255,196,110,.95),rgba(255,140,32,.88) 52%,rgba(207,109,13,.92));
+ border:1px solid rgba(255,226,180,.95);
+ box-shadow:0 0 18px rgba(255,150,40,.75),0 0 38px rgba(255,130,20,.38),
+  inset 0 1px 0 rgba(255,255,255,.85),inset 0 -10px 18px rgba(150,60,0,.35);
+ transition:left .38s cubic-bezier(.3,1.35,.45,1),width .38s cubic-bezier(.3,1.35,.45,1)}
+#pilulaAbas::before{content:"";position:absolute;left:8%;right:8%;top:3px;height:42%;
+ border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));
+ pointer-events:none}
+nav#abas button{background:none;color:#c9d9ec;margin:0;border-radius:20px;min-height:58px;
+ font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.55);
+ transition:color .25s ease,text-shadow .25s ease}
+nav#abas button .ic{filter:none;opacity:.88;transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .25s ease,filter .25s ease}
+nav#abas button.sel{background:none;color:#fff;font-weight:900;outline:none;box-shadow:none;
+ text-shadow:0 1px 8px rgba(120,45,0,.75),0 0 14px rgba(255,190,90,.65)}
+nav#abas button.sel .ic{opacity:1;transform:scale(1.14) translateY(-1px);
+ filter:drop-shadow(0 2px 7px rgba(120,45,0,.8)) drop-shadow(0 0 9px rgba(255,210,130,.8))}
+nav#abas button.sel::after{display:none}
+@media(hover:hover) and (pointer:fine){
+ nav#abas button:hover{color:#ffe1bd;transform:none}
+ nav#abas button.sel:hover{color:#fff}
+}
+nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-offset:-3px}
+#btnIAFlutuante{bottom:calc(104px + env(safe-area-inset-bottom))}
+@media (max-width:380px){
+ nav#abas{left:6px;right:6px;padding:6px 4px;border-radius:23px}
+ #pilulaAbas{top:6px;bottom:6px;border-radius:18px}
+ nav#abas button{min-height:56px;border-radius:18px}
 }
 </style>
 </head>

@@ -547,3 +547,17 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
    conta sem aceite negar→bloqueado; João ativa servidor+aparelho+
    teste; outra conta recado com app fechado; contador no ícone;
    barra da meta laranja/azul com legenda.
+
+## Versão 80 — aba Funções do patrão só do João (local)
+
+- Menu ganha **👑 Funções do patrão** visível somente na conta do João
+  Administrador (não gerente/costureiro/auxiliar nem Patrões). Página
+  própria centraliza pagamento/conferência, salários explicados, edição
+  de valores/bônus com aviso, Pix copiar pessoa/total, prioridade,
+  sugestões de pacotes, sugestões recebidas e corte a caminho.
+- Na conta do João, essas funções saem das outras abas (Costureiro,
+  Quadro, Recado, Sugestão) e ficam só atalhos para a aba nova.
+  Patrões reais continuam nos locais atuais; permissões do servidor
+  inalteradas; gerente sem salário/total/conferência.
+- Sem SQL novo e sem novo aceite de termos. Publicar só `index.html`
+  (+ README/testes fora do site). Versão de tela 2026-12-30-80.

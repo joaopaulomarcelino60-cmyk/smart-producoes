@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-79">
+<meta name="app-version" content="2026-12-30-80">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-79">
+<link rel="manifest" href="manifest.json?v=2026-12-30-80">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1565,6 +1565,13 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
  #btnMenuPopup,#btnMenuPopup span,body.painel-ativo #menuLateral{transition:none}
 }
 
+/* v80: aba Funções do patrão só na conta do João Administrador. */
+#abaPatrao .ic{background:linear-gradient(135deg,#ffd95e,#d9a514);border:2px solid #8a6508;border-radius:12px}
+.patrao-atalho{border:2px solid #d9a514;background:linear-gradient(165deg,#fffdf4,#ffedb8)}
+.patrao-resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.patrao-resumo div{background:#fff;border:2px solid #ecd8bd;border-radius:16px;padding:11px;text-align:center}
+.patrao-resumo b{display:block;font-size:24px;color:#7a3d05}
+@media(max-width:520px){.patrao-resumo{grid-template-columns:1fr}}
 /* v72: pagamento por corte, salários dos Patrões/administrador e aviso de valor. */
 .etiqueta.pago{background:#e7f5ec;color:#14532d;border-color:#7be495}
 .etiqueta.a-receber{background:#fff0d6;color:#8a5a00;border-color:#e8c9a8}
@@ -1969,7 +1976,6 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
         <label>Sua pergunta</label><textarea id="iaPergunta" placeholder="Ex.: quanto falta para a meta? Qual corte faço primeiro?"></textarea>
         <button class="btn bloco" id="btnIAAjuda" type="button">Perguntar para a Smart Jeans</button>
         <div class="leitura oculto" id="iaResposta"></div></div>
-      <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
       <div class="card"><h2>Colocar na tela do celular</h2>
         <p>Toque no botão para instalar na tela inicial. Fica como aplicativo, sem precisar atualizar.</p>
         <button class="btn bloco verde" id="btnInstalar" type="button">Instalar na tela inicial</button>
@@ -2033,6 +2039,13 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
         <div id="privacidadeMsg"></div></div>
     </section>
 
+    <!-- FUNÇÕES DO PATRÃO (só João Administrador) -->
+    <section class="pagina" id="pag-patrao">
+      <div id="patraoArea"></div>
+      <div id="sugestoesPacotesPatrao"></div>
+      <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
+    </section>
+
     <!-- USUÁRIOS (só administrador) -->
     <section class="pagina" id="pag-usuarios"><div class="card"><h2>Usuários</h2><div id="listaUsuarios"></div></div></section>
   </div>
@@ -2053,6 +2066,7 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
   <button data-pag="costureiro" aria-label="Costureiro" title="Costureiro"><span class="ic">✂</span><span class="rotulo-aba">Costureiro</span></button>
   <button data-pag="sugestao" aria-label="Sugestão" title="Sugestão"><span class="ic">💡</span><span class="rotulo-aba">Sugestão</span></button>
   <button data-pag="conta" aria-label="Conta" title="Conta"><img class="foto-aba-conta" id="fotoAbaConta" alt=""><span class="rotulo-aba">Conta</span></button>
+  <button data-pag="patrao" id="abaPatrao" class="oculto" aria-label="Funções do patrão" title="Funções do patrão"><span class="ic">👑</span><span class="rotulo-aba">Funções do patrão</span></button>
   <button data-pag="usuarios" id="abaUsuarios" class="oculto" aria-label="Usuários" title="Usuários"><span class="ic">👤👤</span><span class="rotulo-aba">Usuários</span></button>
 </nav>
 </aside>
@@ -4048,11 +4062,12 @@ async function iniciar(){
   }
   document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuPopup').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();marcarEntradaPronta();
   try{const abaUrl=new URLSearchParams(location.search).get('aba');
-    if(abaUrl&&['quadro','grafico','notinha','recado','costureiro','sugestao','conta'].includes(abaUrl))
+    if(abaUrl&&['quadro','grafico','notinha','recado','costureiro','sugestao','conta','patrao'].includes(abaUrl))
       setTimeout(()=>irParaAba(abaUrl),350);}catch(e){}
   $('abaUsuarios').classList.remove('oculto');
+  $('abaPatrao').classList.toggle('oculto',!ehDono());
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
-  $('btnCorteCaminho').classList.toggle('oculto',!podePatroes());
+  $('btnCorteCaminho').classList.toggle('oculto',!ehPatroes()); // João usa na aba Funções do patrão
   $('cardLancar').classList.toggle('oculto',!ehGerente());
   $('cardSemana').classList.toggle('oculto',!ehGerente());
   $('cardSugestoes').classList.toggle('oculto',!ehDono());
@@ -4154,7 +4169,7 @@ async function garantirDadosAba(nome){
         if(faltando.length)await carregarAutoresRecado();
       }
     }
-    if((nome==='usuarios'||nome==='sugestao')&&_dadosDonoSujos&&
+    if((nome==='usuarios'||nome==='sugestao'||nome==='patrao')&&_dadosDonoSujos&&
        (!usuarios.length||Date.now()-_dadosDonoEm>60000))await carregarDadosDono();
   }catch(e){}
 }
@@ -4688,6 +4703,7 @@ function desenharAba(nome){
   else if(nome==='recado'){desenharRecado();}
   else if(nome==='costureiro'){desenharCostureiro();}
   else if(nome==='sugestao'){desenharSugestoes();}
+  else if(nome==='patrao'){desenharPatrao();}
   else if(nome==='usuarios'){desenharUsuarios();}
   else if(nome==='conta'){atualizarConta();atualizarCheckTermos();}
   _abasDesenhadas.add(nome);
@@ -4854,7 +4870,12 @@ function textoItemSugestao(item){
   return `Tam. ${item.size}: ${Number(item.suggested_qty||0).toLocaleString('pt-BR')} de ${Number(item.original_qty||0).toLocaleString('pt-BR')} peças (${modo})${resto?' · resto '+resto.toLocaleString('pt-BR'):''}`;
 }
 function desenharSugestoesPacotes(){
-  const area=$('sugestoesPacotesArea');if(!area)return;
+  // v80: na conta do João, sugestão/decisão de pacotes dos Patrões fica
+  // só na aba Funções do patrão; Patrões reais e gerente seguem no Recado.
+  const area=ehDono()?$('sugestoesPacotesPatrao'):$('sugestoesPacotesArea');
+  const outra=ehDono()?$('sugestoesPacotesArea'):$('sugestoesPacotesPatrao');
+  if(outra)outra.innerHTML='';
+  if(!area)return;
   if(podePatroes()){
     const lista=cortes.filter(c=>statusDoCorte(c)==='andamento'||statusDoCorte(c)==='proximo');
     const minhas=sugestoesPacotes.slice(0,10);
@@ -5073,17 +5094,18 @@ $('btnRecado').onclick=async()=>{
   toast('Recado enviado '+destino+'.');carregarTudo(true);
 };
 
-$('btnCorteCaminho').onclick=async()=>{
+async function enviarCorteCaminho(btn){
   if(!podePatroes())return bloqueioPop('Esse botão rápido é dos Patrões e do administrador. Obrigado.');
-  const btn=$('btnCorteCaminho');btn.disabled=true;
+  if(btn)btn.disabled=true;
   const {error}=await sb.from('messages').insert({
     author_id:eu.id,text:'O corte já está a caminho',kind:'corte_caminho',recipient_ids:null});
-  btn.disabled=false;
+  if(btn)btn.disabled=false;
   if(error)return toast(/kind|column|schema cache/i.test(error.message||'')
     ?'Não enviou o alerta: falta rodar o SQL novo dos Patrões no banco.'
     :traduzErro(error.message));
   toast('Aviso enviado para a equipe ✓');carregarTudo(true);
-};
+}
+$('btnCorteCaminho').onclick=()=>enviarCorteCaminho($('btnCorteCaminho'));
 
 // ---------- Notinha / cortes ----------
 let statusLancamento='andamento';
@@ -5783,7 +5805,8 @@ function desenharQuadro(){
     +`<div class="linha total"><span>Total</span><span>${total.toLocaleString('pt-BR')} peças</span></div>`
     +(resumoPag.porCorte?`<div class="linha"><span>Meu recebido dos cortes</span><b>${dinheiro(resumoPag.recebido)}</b></div>
       <div class="linha"><span>Meu falta receber dos cortes</span><b>${dinheiro(resumoPag.falta)}</b></div>`:'')
-    +(podePatroes()?`<div class="linha"><span>Total da equipe nos cortes</span><b>${dinheiro(totalEquipeSemana)}</b></div>
+    +(ehDono()?`<div class="linha"><span>Pagamento e salários da equipe</span><button class="btn pequeno sec" type="button" onclick="irParaAba('patrao')">Funções do patrão</button></div>`:'')
+    +(ehPatroes()?`<div class="linha"><span>Total da equipe nos cortes</span><b>${dinheiro(totalEquipeSemana)}</b></div>
       <div class="linha"><span>Equipe já paga</span><b>${dinheiro(pagoEquipeSemana)}</b></div>
       <div class="linha"><span>Falta pagar à equipe</span><b>${dinheiro(Math.max(0,totalEquipeSemana-pagoEquipeSemana))}</b></div>`:'');
   const zr=$('zapRotulo');if(zr)zr.textContent=ehPatroes()
@@ -6272,6 +6295,42 @@ function htmlBonusPatroes(){
   </div>`;
 }
 
+// ---------- Funções do patrão (v80, só João Administrador) ----------
+function desenharPatrao(){
+  const el=$('patraoArea');if(!el)return;
+  if(!ehDono()){
+    el.innerHTML=`<h2 class="titulo-pagina">Funções do patrão</h2>
+      <div class="card"><div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div>
+      <div class="borrado-msg">Essa aba é só da conta do administrador. Muito obrigado.</div></div></div>`;
+    const sp=$('sugestoesPacotesPatrao');if(sp)sp.innerHTML='';
+    return;
+  }
+  const pendPacotes=sugestoesPacotes.filter(x=>x.status==='pending').length;
+  const recadosPrioridade=recados.filter(r=>recadoPrioridadePatroes(r)).length;
+  const sugPrioridade=sugestoes.filter(sg=>{const u=usuarios.find(x=>x.id===sg.user_id);
+    return u&&u.category==='patroes';}).length;
+  el.innerHTML=`<h2 class="titulo-pagina">👑 Funções do patrão</h2>
+    <p class="sub-pagina">Tudo dos Patrões reunido só aqui, na sua conta: pagamento, conferência, salários, bônus, Pix e prioridade. Nas outras abas não fica duplicado.</p>
+    <div class="card prioridade-patroes"><h2>⭐ Prioridade dos Patrões</h2>
+      <div class="patrao-resumo">
+        <div><b>${pendPacotes}</b>sugestões de pacotes aguardando</div>
+        <div><b>${recadosPrioridade}</b>recados com prioridade</div>
+        <div><b>${sugPrioridade}</b>sugestões dos Patrões</div>
+      </div>
+      <button class="btn bloco verde" id="btnCorteCaminhoPatrao" type="button">🚚 O corte já está a caminho</button>
+      <button class="btn bloco sec" type="button" style="margin-top:10px" onclick="irParaAba('recado')">Ver recados com prioridade</button>
+      <p class="pequeno-txt">Sugestões de pacotes e sugestões recebidas ficam logo abaixo nesta aba. Recado continua na aba Recado para conversar com a equipe.</p>
+    </div>
+    ${htmlPagamentoCortes()}
+    ${htmlSalariosPatroes()}
+    ${htmlBonusPatroes()}`;
+  const bc=$('btnCorteCaminhoPatrao');if(bc)bc.onclick=()=>enviarCorteCaminho(bc);
+  el.querySelectorAll('.pessoas-padrao button,.pessoas button').forEach(b=>b.onclick=()=>{
+    b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));});
+  desenharSugestoesPacotes();
+  desenharSugestoes();
+}
+
 // ---------- Costureiro (tesoura) ----------
 function desenharCostureiro(){
   const el=$('costureiroArea');
@@ -6323,8 +6382,10 @@ function desenharCostureiro(){
   const porPeca=ajustes.pay_type==='peca';
   let html=`<h2 class="titulo-pagina">Quanto vou receber</h2>
     ${avisoValorEditadoHTML()}
-    ${htmlPagamentoCortes()}
-    ${ehDono()?htmlSalariosPatroes():''}
+    ${ehDono()?`<div class="card patrao-atalho"><h2>👑 Pagamento e salários</h2>
+      <p class="pequeno-txt">Pagamento dos cortes, conferência, salários da equipe, bônus dos Patrões e Pix ficam reunidos na aba Funções do patrão, só na sua conta.</p>
+      <button class="btn bloco" type="button" onclick="irParaAba('patrao')">Abrir Funções do patrão</button></div>`
+      :htmlPagamentoCortes()}
     <div class="card"><h2>Você é costureiro por peça ou por diária?</h2>
     <div class="escolha" id="tipoPag">
       <button data-t="peca" class="${porPeca?'sel':''}">Por peça</button>
@@ -6345,7 +6406,7 @@ function desenharCostureiro(){
   }
   html+='</div>';
   if(porPeca||ehGerente()){
-    const cardBonusPadrao=ehGerente()?`<div class="card"><h2>Bônus padrão</h2>
+    const cardBonusPadrao=(ehGerente()&&!ehDono())?`<div class="card"><h2>Bônus padrão</h2>
       <p class="pequeno-txt">Valor que todo corte novo já recebe. Gerente de produção e administrador mudam aqui, na aba Costureiro.</p>
       <label>Bônus padrão por peça</label>
       <input type="number" step="0.01" min="0" id="bonusPadraoValor" value="${Number(bonusPadrao.valor).toFixed(2)}">
@@ -6364,15 +6425,17 @@ function desenharCostureiro(){
       </div>${porPeca?`<div class="dir"><div class="rot">Pré-total deste corte</div><div class="val">${dinheiro(g.preTotal)}</div></div>`:''}</div>
       ${porPeca?`<div class="formula">${g.euFaltei?'Você não participou deste corte: R$ 0,00':`${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)} + bônus dividido ${dinheiro(g.bonusDividido)}${g.extraFalta>0?' + extra de quem faltou '+dinheiro(g.extraFalta):''}`}</div>`:''}
       <div class="bonus-caixa"><h3>✂ Valor do bônus por peça</h3>
-      <label>Bônus por peça — ${esc(c.title)} ${ehGerente()?'':'(só gerente, Patrões ou administrador mudam)'}</label>
+      ${ehDono()?`<p class="pequeno-txt">Bônus deste corte: <b>${dinheiro(b.bonus_per_piece)}</b> por peça, dividido por ${b.people} pessoas. Para editar bônus, use a aba <b>Funções do patrão</b>.</p>
+      <button class="btn bloco sec" type="button" onclick="irParaAba('patrao')">Editar bônus em Funções do patrão</button>`
+      :`<label>Bônus por peça — ${esc(c.title)} ${ehGerente()?'':'(só gerente, Patrões ou administrador mudam)'}</label>
       <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
       <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()?'':'disabled'} style="flex:1"></div>
       <p class="pequeno-txt">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças · ex.: 1,40. Deixe R$ 0,00 se este corte não tiver bônus.</p>
-      ${porPeca?`<div class="pre-total">Pré-total deste corte: ${dinheiro(g.preTotal)}</div>`:''}
       <label>Total da equipe neste corte (antes de tirar quem faltou)</label>
       <div class="escolha pessoas" data-corte="${c.id}">${[1,2,3,4,5,6,7,8,9,10].map(n=>
         `<button data-n="${n}" class="${b.people===n?'sel':''}" ${ehGerente()?'':'disabled'}>${n}</button>`).join('')}</div>
-      ${ehGerente()?`<button class="btn bloco" onclick="salvarBonus('${c.id}')">Salvar bônus</button>`:''}
+      ${ehGerente()?`<button class="btn bloco" onclick="salvarBonus('${c.id}')">Salvar bônus</button>`:''}`}
+      ${porPeca?`<div class="pre-total">Pré-total deste corte: ${dinheiro(g.preTotal)}</div>`:''}
       <div class="formula" style="background:#f7e8d5;border-radius:14px;padding:12px;margin-top:14px">Bônus: ${g.pecas.toLocaleString('pt-BR')} peças × ${dinheiro(b.bonus_per_piece)} = <b>${dinheiro(g.pecas*Number(b.bonus_per_piece||0))}</b>, dividido por ${g.participantes} participantes = <b>${dinheiro(g.bonusDividido)} para você</b>${g.extraFalta>0?`<br>Extra de quem faltou: ${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(g.valorFaltaTotal)} ÷ ${g.participantes} = <b>${dinheiro(g.extraFalta)}</b>`:''}</div>
       </div>
       ${htmlFaltouCostureiro(c,'costureiro')}

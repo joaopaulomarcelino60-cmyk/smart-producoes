@@ -1392,7 +1392,7 @@ declare
   v_size int; v_qty int; v_selected boolean; v_ids uuid[] := '{}';
 begin
   if not public.is_manager() then
-    raise exception 'só o dono e o gerente de produção editam corte';
+    raise exception 'só o administrador e o gerente de produção editam corte';
   end if;
   if p_title is null or char_length(trim(p_title)) not between 1 and 120 then
     raise exception 'nome do corte inválido';
@@ -1407,7 +1407,7 @@ begin
    for update of c;
   if v_week is null then raise exception 'corte não encontrado'; end if;
   if v_locked and not public.is_owner() then
-    raise exception 'semana travada: só o João (dono) edita corte nela';
+    raise exception 'semana travada: só o João (administrador) edita corte nela';
   end if;
   for item in select * from jsonb_array_elements(p_packages) loop
     v_size := (item->>'size')::int;
@@ -1590,7 +1590,7 @@ declare
   v_suggested int;
 begin
   if not public.is_manager() then
-    raise exception 'só o dono e o gerente de produção decidem sugestão de pacotes';
+    raise exception 'só o administrador e o gerente de produção decidem sugestão de pacotes';
   end if;
   select * into sug from public.package_suggestions
    where id = p_suggestion_id for update;
@@ -1602,7 +1602,7 @@ begin
     from public.cuts c join public.weeks w on w.id = c.week_id
    where c.id = sug.cut_id;
   if v_locked and not public.is_owner() then
-    raise exception 'semana travada: só o João (dono) decide nela';
+    raise exception 'semana travada: só o João (administrador) decide nela';
   end if;
   if p_accept then
     for item in select * from jsonb_array_elements(sug.items) loop
@@ -2917,7 +2917,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare v_entries jsonb; v_people jsonb;
 begin
   if not public.is_owner() then
-    raise exception 'só o dono vê o histórico de alterações';
+    raise exception 'só o administrador vê o histórico de alterações';
   end if;
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc), '[]'::jsonb)
     into v_entries
@@ -3114,7 +3114,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare v_cuts jsonb; v_people jsonb; v_diaria numeric;
 begin
   if not public.is_patroes() then
-    raise exception 'só Patrões e o dono veem salários e total da equipe';
+    raise exception 'só Patrões e o administrador veem salários e total da equipe';
   end if;
   with pessoas as (
     select p.id, p.full_name, p.category, p.status,
@@ -3322,7 +3322,7 @@ declare
   v_ids uuid[]; v_cut record; v_changed int := 0;
 begin
   if v_actor is null or not (public.is_patroes() or public.is_manager()) then
-    raise exception 'só Patrões, dono ou gerente de produção mexem no pagamento dos cortes';
+    raise exception 'só Patrões, administrador ou gerente de produção mexem no pagamento dos cortes';
   end if;
   if p_cut_ids is null or cardinality(p_cut_ids) not between 1 and 100 then
     raise exception 'selecione pelo menos um corte';
@@ -3336,7 +3336,7 @@ begin
     select 1 from public.cuts c
     join public.weeks w on w.id = c.week_id
     where c.id = any(v_ids) and w.locked) then
-    raise exception 'semana travada: só Patrões ou o dono corrigem o pagamento nela';
+    raise exception 'semana travada: só Patrões ou o administrador corrigem o pagamento nela';
   end if;
   select full_name into v_actor_name from public.profiles where id = v_actor;
   for v_cut in
@@ -3413,7 +3413,7 @@ declare
   v_before record; v_notice uuid; v_detalhes text := '';
 begin
   if v_actor is null or not public.is_patroes() then
-    raise exception 'só Patrões e o dono editam valores da equipe';
+    raise exception 'só Patrões e o administrador editam valores da equipe';
   end if;
   if p_piece_value is null or p_piece_value < 0 or p_piece_value > 100
      or p_daily_value is null or p_daily_value < 0 or p_daily_value > 100000
@@ -3497,7 +3497,7 @@ begin
     'costureiro',v_notice,'valor-editado:'||v_notice::text);
   perform public.audit_event(v_actor,p_user_id,'salario_editado_patroes',
     'salario',p_user_id::text,
-    'Editou valores de '||v_target.full_name||' (Patrões/dono)',
+    'Editou valores de '||v_target.full_name||' (Patrões/administrador)',
     jsonb_build_object('pessoa',v_target.full_name,
       'tipo_pagamento',v_before.pay_type,
       'valor_por_peca',v_before.piece_value,
@@ -3529,7 +3529,7 @@ declare
 begin
   if v_actor is null
      or not (public.is_manager() or public.is_patroes()) then
-    raise exception 'só gerente, Patrões ou dono editam o bônus';
+    raise exception 'só gerente, Patrões ou administrador editam o bônus';
   end if;
   if p_bonus is null or p_bonus < 0 or p_bonus > 100
      or p_people is null or p_people not between 1 and 10 then
@@ -3540,7 +3540,7 @@ begin
   where c.id = p_cut_id;
   if v_cut.id is null then raise exception 'corte não encontrado'; end if;
   if v_cut.locked and not public.is_patroes() then
-    raise exception 'semana travada: só Patrões ou o dono editam o bônus nela';
+    raise exception 'semana travada: só Patrões ou o administrador editam o bônus nela';
   end if;
   select coalesce(b.bonus_per_piece,0) as bonus_per_piece,
          coalesce(b.people,6) as people into v_before
@@ -3606,7 +3606,7 @@ declare
 begin
   if v_actor is null
      or not (public.is_manager() or public.is_patroes()) then
-    raise exception 'só gerente, Patrões ou dono editam o bônus padrão';
+    raise exception 'só gerente, Patrões ou administrador editam o bônus padrão';
   end if;
   if p_bonus is null or p_bonus < 0 or p_bonus > 100
      or p_people is null or p_people not between 1 and 10 then
@@ -3766,7 +3766,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare v_cuts jsonb; v_people jsonb; v_diaria numeric;
 begin
   if not public.is_patroes() then
-    raise exception 'só Patrões e o dono veem salários e total da equipe';
+    raise exception 'só Patrões e o administrador veem salários e total da equipe';
   end if;
   with pessoas as (
     select p.id, p.full_name, p.category, p.status,
@@ -4105,7 +4105,7 @@ language sql stable security definer set search_path = public as $$
   where p.id = auth.uid()
 $$;
 revoke all on function public.my_consent_status() from public, anon;
-grant execute on function.my_consent_status() to authenticated;
+grant execute on function public.my_consent_status() to authenticated;
 drop function if exists public.owner_profiles();
 create function public.owner_profiles()
 returns table (id uuid, email text, full_name text, photo_data text,
@@ -4130,7 +4130,7 @@ begin
       '{}'::jsonb,
       jsonb_build_object('nome',new.full_name,'status',new.status,
         'categoria',public.audit_category_label(new.category),
-        'termos_aceitos',new.consent_version='2026-12-30'));
+        'termos_aceitos',new.consent_version='2026-12-31-v74'));
     return new;
   end if;
   if old.full_name is not distinct from new.full_name
@@ -4142,7 +4142,7 @@ begin
   end if;
   v_summary := case
     when old.consent_version is distinct from new.consent_version
-         and new.consent_version='2026-12-30'
+         and new.consent_version='2026-12-31-v74'
       then 'Aceitou privacidade e regras de uso: '||new.full_name
     when old.status is distinct from new.status and new.status='approved'
       then 'Aprovou/desbloqueou: '||new.full_name
@@ -4160,10 +4160,10 @@ begin
     new.id::text,v_summary,
     jsonb_build_object('nome',old.full_name,'status',old.status,
       'categoria',public.audit_category_label(old.category),
-      'termos_aceitos',old.consent_version='2026-12-30'),
+      'termos_aceitos',old.consent_version='2026-12-31-v74'),
     jsonb_build_object('nome',new.full_name,'status',new.status,
       'categoria',public.audit_category_label(new.category),
-      'termos_aceitos',new.consent_version='2026-12-30'));
+      'termos_aceitos',new.consent_version='2026-12-31-v74'));
   return new;
 end $$;
 drop trigger if exists audit_profiles_trg on public.profiles;
@@ -4179,7 +4179,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare v_cuts jsonb; v_people jsonb; v_diaria numeric;
 begin
   if not public.is_patroes() then
-    raise exception 'só Patrões e o dono veem salários e total da equipe';
+    raise exception 'só Patrões e o administrador veem salários e total da equipe';
   end if;
   with pessoas as (
     select p.id, p.full_name, p.category, p.status,
@@ -4378,3 +4378,14 @@ end $$;
 revoke all on function public.patroes_payroll(uuid) from public, anon;
 grant execute on function public.patroes_payroll(uuid) to authenticated;
 -- Fim da seção da versão 74.
+
+
+-- ---------- Versão 77: cargo visível Administrador (2026-12-31) ----------
+-- Só o rótulo: permissões, email master e categorias gravadas não mudam.
+-- Marcador público para a equipe ver o selo Administrador sem ler o email
+-- de outra pessoa. Idempotente, não apaga dados.
+alter table public.profiles
+  add column if not exists administrador boolean
+  generated always as (lower(email) = 'joaopaulomarcelino60@gmail.com') stored;
+grant select (administrador) on public.profiles to authenticated;
+-- Fim da seção da versão 77.

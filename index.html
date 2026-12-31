@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-48">
+<meta name="app-version" content="2026-12-30-49">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -555,6 +555,21 @@ nav#abas button.sel::after{content:"";position:absolute;left:22%;right:22%;botto
 .recado-autor .nome{color:#2c3542;font-size:19px;font-weight:800;line-height:1.2;overflow-wrap:break-word}
 .recado-autor .detalhe{color:#5a6a7a;font-size:15px;font-weight:600;line-height:1.35}
 .recado-para{color:#a64b00;font-weight:700;font-size:15px;margin-top:6px}
+.recado-resposta-rapida{margin-top:14px;background:#fdf6ec;border:2px dashed #e8c9a8;border-radius:18px;padding:13px}
+.recado-resposta-rapida .titulo{color:#a64b00;font-weight:800;margin-bottom:9px}
+.recado-resposta-botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.recado-resposta-botoes .btn{min-height:50px;padding:10px 8px}
+.recado-resposta-botoes .btn.sel{background:#274d3d;border-color:#274d3d;color:#fff}
+.recado-respostas{margin-top:14px;background:#f7fbf8;border:2px solid #b9d8c5;border-radius:18px;padding:13px}
+.recado-respostas .titulo{color:#274d3d;font-weight:800;margin-bottom:8px}
+.recado-resposta-linha{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed #cfe3d7;color:#3d4756}
+.recado-resposta-linha:first-of-type{border-top:none}
+.recado-resposta-linha b{color:#2c3542;overflow-wrap:anywhere}
+.recado-resposta-linha span{text-align:right;flex:none}
+#confetesMeta{position:fixed;inset:0;z-index:96;overflow:hidden;pointer-events:none}
+#confetesMeta i{position:absolute;top:-24px;width:10px;height:16px;border-radius:3px;opacity:0;animation:confeteMetaCai var(--duracao) ease-in var(--atraso) both;transform:rotate(var(--giro))}
+@keyframes confeteMetaCai{0%{opacity:0;transform:translate3d(0,-24px,0) rotate(0)}8%{opacity:1}100%{opacity:0;transform:translate3d(var(--desvio),105vh,0) rotate(calc(var(--giro) + 720deg))}}
+@media (prefers-reduced-motion:reduce){#confetesMeta{display:none}}
 .recado-destinatarios{margin:14px 0}
 .recado-destinatarios .acoes-dest{display:flex;gap:10px;margin:10px 0}
 .recado-destinatarios .acoes-dest .btn{flex:1}
@@ -1003,6 +1018,21 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
  #pilulaAbas{top:6px;bottom:6px;border-radius:18px}
  nav#abas button{min-height:56px;border-radius:18px}
 }
+
+/* Fundo foto/textura jeans leve: tile SVG pequeno embutido (sem baixar
+   imagem), sarja diagonal + trama + costura laranja discreta. Cartões
+   continuam brancos e opacos para leitura, como nos prints. */
+html{background:#6486ab}
+body{background-color:#6486ab;background-image:
+ linear-gradient(180deg,rgba(210,230,250,.20),rgba(30,55,85,.16)),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%236486ab'/%3E%3Cg stroke='%23ffffff' stroke-opacity='.13' stroke-width='2'%3E%3Cpath d='M-30 30 L30 -30 M-30 66 L66 -30 M-30 102 L102 -30 M-30 138 L138 -30 M-30 174 L174 -30 M6 210 L210 6 M42 210 L210 42 M78 210 L210 78 M114 210 L210 114 M150 210 L210 150'/%3E%3C/g%3E%3Cg stroke='%2313283f' stroke-opacity='.16' stroke-width='2'%3E%3Cpath d='M-30 48 L48 -30 M-30 84 L84 -30 M-30 120 L120 -30 M-30 156 L156 -30 M-30 192 L192 -30 M24 210 L210 24 M60 210 L210 60 M96 210 L210 96 M132 210 L210 132 M168 210 L210 168'/%3E%3C/g%3E%3Cg stroke='%23ffffff' stroke-opacity='.05'%3E%3Cpath d='M0 12H180M0 36H180M0 60H180M0 84H180M0 108H180M0 132H180M0 156H180'/%3E%3C/g%3E%3Cpath d='M10 0V180M20 0V180' stroke='%23e8821e' stroke-opacity='.34' stroke-width='2' stroke-dasharray='7 6'/%3E%3C/svg%3E"),
+ linear-gradient(160deg,#7d9cbd 0%,#6486ab 45%,#52749c 100%);
+ background-size:auto,180px 180px,auto;background-attachment:scroll}
+.card,.meta-topo,.recado,header{background-color:#fff}
+#avisoLento{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));
+ z-index:94;background:rgba(18,40,63,.92);color:#fff;border:1px solid rgba(255,178,94,.65);
+ border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 8px 22px rgba(8,20,38,.35);
+ pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1324,6 +1354,8 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
     <button id="btnEnviarChatIA" type="button" aria-label="Enviar pergunta">➤</button>
   </div>
 </div>
+<div id="confetesMeta" aria-hidden="true"></div>
+<div id="avisoLento" class="oculto" role="status" aria-live="polite"></div>
 <div id="toast"></div>
 <div id="avisoRecado" class="oculto" role="alert" style="position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#b91c1c;color:#fff;border:3px dashed #ffd93d;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:17px">
   <b>📣 Recado novo do gerente</b>
@@ -1379,11 +1411,12 @@ const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','
 const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d3a6ff'];
 let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
-let equipeRecado=[], autoresRecado={}, recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
+let equipeRecado=[], autoresRecado={}, respostasRecado=[], recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
 let filtroQuadro='semana';
 let cortesTodas=[],pacotesTodas=[],historicoModo='semanas',historicoSelecionado='';
 let valorPecaSalvo=false;
-let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
+let metaTamanhoSel=null, ultimoExcluido=null, canal=null;
+let totaisMetaSemanas={};
 
 const ehDono=()=>perfil && String(perfil.email||(eu&&eu.email)||'').toLowerCase()===OWNER_EMAIL;
 const ehGerente=()=>ehDono()||(perfil&&perfil.category==='gerente');
@@ -1511,7 +1544,7 @@ async function buscarDadosCorteNovo(id){
   }
   let semanaCorte=semanasTodas.find(w=>w.id===rc.data.week_id)||null;
   if(!semanaCorte){
-    const rw=await sb.from('weeks').select('*').eq('id',rc.data.week_id).maybeSingle();
+    const rw=await sb.from('weeks').select(CAMPOS_SEMANA).eq('id',rc.data.week_id).maybeSingle();
     if(!rw.error)semanaCorte=rw.data||null;
   }
   return{corte:rc.data,pacotes:pacotesCorte,semanaCorte};
@@ -1686,11 +1719,14 @@ async function fotoParaIA(file){
   return{mimeType:m[1],data:m[2]};
 }
 function contextoIA(){
-  const total=totalSemana(),meta=semana?(semana.goal||null):null;
+  const total=totalSemana(),totalMeta=totalMetaSemana(),meta=semana?(semana.goal||null):null;
   const ctx={semana:semana?('Semana '+semana.week_no+' '+MESES[semana.month-1]+' '+semana.year):'',
-    total_pecas_selecionadas:total,meta_semanal:meta,
-    falta_para_meta:meta?Math.max(0,meta-total):null,
-    passou_da_meta:meta?Math.max(0,total-meta):null,
+    total_pecas_selecionadas:total,total_pecas_contando_meta:totalMeta,
+    pecas_proximo_fila_nao_contam_meta:total-totalMeta,
+    regra_meta:'Só corte em andamento ou finalizado conta para a meta. Corte próximo da fila, só lançado, não conta.',
+    meta_semanal:meta,
+    falta_para_meta:meta?Math.max(0,meta-totalMeta):null,
+    passou_da_meta:meta?Math.max(0,totalMeta-meta):null,
     categoria:ehDono()?'dono':(perfil?perfil.category:''),
     cortes:cortes.map((c,i)=>({posicao:i+1,titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
       pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
@@ -2467,102 +2503,219 @@ async function iniciar(){
   montarLancar();
   await carregarTudo();
   ligarRealtime();
-  if(!intervaloPolling)intervaloPolling=setInterval(()=>{if(!document.hidden)carregarTudo(true);},20000);
+  if(!intervaloPolling)intervaloPolling=setInterval(()=>{if(!document.hidden)carregarTudo(true);},60000);
   perguntaSexta();
 }
 
 // ---------- Dados ----------
+// Desempenho: foto da notinha (photo_data/photos_data, até ~2,4 MB por corte)
+// NÃO vem na lista. Só vem quando toca Ver foto, passa resto ou apaga com
+// desfazer. Perfil: nome/categoria sempre; foto só quando falta no cache.
+// Usuários/sugestões do dono e lista de destinatários só carregam ao abrir
+// a aba. Renderização: só a aba ativa; as outras marcam suja e desenham ao abrir.
+const CAMPOS_SEMANA='id,year,month,week_no,goal,closed,locked,close_choice,close_decided_by,close_decided_at,closed_at,created_at';
+const CAMPOS_CORTE='id,week_id,title,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date';
+let perfisCache={},_dadosDonoSujos=true,_equipeRecadoSuja=true,_autoresRecadoSujos=true;
+let _dadosDonoEm=0,_equipeRecadoEm=0,_autoresRecadoEm=0;
+function paginaAtivaNome(){
+  const b=document.querySelector('nav#abas button.sel');
+  return b?b.dataset.pag:'quadro';
+}
+function chaveCacheSemana(s){return 'smart-producoes:semana:'+s.year+'-'+s.month+'-'+s.week_no;}
 async function garantirSemana(){
   const s=semanaAtual();
-  let {data}=await sb.from('weeks').select('*').match(s).maybeSingle();
-  if(!data){const r=await sb.from('weeks').insert({...s,goal:2000}).select().single();data=r.data;}
+  let {data,error}=await sb.from('weeks').select(CAMPOS_SEMANA).match(s).maybeSingle();
+  if(error){const r=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at').match(s).maybeSingle();data=r.data;}
+  if(!data){const r=await sb.from('weeks').insert({...s,goal:2000}).select(CAMPOS_SEMANA).single();data=r.data;}
+  if(data){try{localStorage.setItem(chaveCacheSemana(s),data.id);}catch(e){}}
   return data;
 }
-let _cargaEmAndamento=null,_ultimaCarga=0,_ultimoAvisoLento=0;
+async function buscarPerfis(ids){
+  const unicos=[...new Set((ids||[]).filter(Boolean))];
+  if(!unicos.length)return {};
+  try{
+    const {data}=await sb.from('profiles').select('id,full_name,category,status').in('id',unicos);
+    (data||[]).forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x};});
+    const semFoto=unicos.filter(id=>!perfisCache[id]||!perfisCache[id].photo_data);
+    if(semFoto.length){
+      const rf=await sb.from('profiles').select('id,photo_data').in('id',semFoto);
+      (rf.data||[]).forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x};});
+    }
+  }catch(e){}
+  const saida={};unicos.forEach(id=>{if(perfisCache[id])saida[id]=perfisCache[id];});
+  return saida;
+}
+async function carregarAutoresRecado(){
+  const ids=[...recados.map(x=>x.author_id),...respostasRecado.map(x=>x.user_id)];
+  autoresRecado=await buscarPerfis(ids);
+  _autoresRecadoSujos=false;_autoresRecadoEm=Date.now();
+}
+async function carregarEquipeRecado(){
+  if(!ehGerente()){equipeRecado=[];_equipeRecadoSuja=false;return;}
+  const {data}=await sb.from('profiles').select('id,full_name,category,status')
+    .eq('status','approved').in('category',['gerente','costureiro','auxiliar']).order('full_name');
+  const lista=(data||[]).filter(x=>x.id!==eu.id);
+  const fotos=await buscarPerfis(lista.map(x=>x.id));
+  equipeRecado=lista.map(x=>({...x,...(fotos[x.id]||{})}));
+  const validos=new Set(equipeRecado.map(x=>x.id));
+  recadoSelecionados=new Set([...recadoSelecionados].filter(id=>validos.has(id)));
+  _equipeRecadoSuja=false;_equipeRecadoEm=Date.now();
+}
+async function carregarDadosDono(){
+  if(!ehDono()){_dadosDonoSujos=false;return;}
+  const [u,sg]=await Promise.all([
+    sb.rpc('owner_profiles'),
+    sb.from('suggestions').select('id,user_id,name,text,created_at').order('created_at',{ascending:false})]);
+  if(u.error){
+    const antiga=await sb.from('profiles')
+      .select('id,email,full_name,photo_data,status,category,created_at').order('created_at');
+    usuarios=antiga.data||[];
+  }else usuarios=u.data||[];
+  usuarios.forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x};});
+  sugestoes=sg.data||[];
+  _dadosDonoSujos=false;_dadosDonoEm=Date.now();
+}
+async function garantirDadosAba(nome){
+  try{
+    if(nome==='recado'){
+      const tarefas=[],agora=Date.now();
+      if(_equipeRecadoSuja&&(!equipeRecado.length||agora-_equipeRecadoEm>60000))tarefas.push(carregarEquipeRecado());
+      if(_autoresRecadoSujos&&agora-_autoresRecadoEm>60000)tarefas.push(carregarAutoresRecado());
+      if(tarefas.length)await Promise.all(tarefas);
+      else{
+        // Nome/foto de quem acabou de responder pode ainda não estar no cache.
+        const faltando=[...recados.map(x=>x.author_id),...respostasRecado.map(x=>x.user_id)]
+          .filter(id=>id&&!autoresRecado[id]);
+        if(faltando.length)await carregarAutoresRecado();
+      }
+    }
+    if((nome==='usuarios'||nome==='sugestao')&&_dadosDonoSujos&&
+       (!usuarios.length||Date.now()-_dadosDonoEm>60000))await carregarDadosDono();
+  }catch(e){}
+}
+function mostrarAvisoLento(ms){
+  const el=$('avisoLento');if(!el)return;
+  el.textContent='⏱ Demorou '+(ms/1000).toFixed(1).replace('.',',')+'s para atualizar';
+  el.classList.remove('oculto');
+  clearTimeout(el._h);el._h=setTimeout(()=>el.classList.add('oculto'),4000);
+}
+let _cargaEmAndamento=null,_ultimaCarga=0,_ultimoAvisoLento=0,_cargaPendente=false;
 async function carregarTudo(silencioso){
-  // Cache de pedidos iguais: realtime + polling chamando junto viram uma
-  // consulta só; repetição em menos de 5s reaproveita o que já está na tela.
-  if(_cargaEmAndamento)return _cargaEmAndamento;
+  if(_cargaEmAndamento){_cargaPendente=true;return _cargaEmAndamento;}
   if(silencioso&&Date.now()-_ultimaCarga<5000)return;
   _cargaEmAndamento=(async()=>{
-  const _inicio=performance.now();
+  const _inicio=performance.now();let _tConsultas=0,_tComplementos=0,_tRender=0;
   try{
-    semana=await garantirSemana();
-    const [c,p,ct,b,r,aj,sw]=await Promise.all([
-      sb.from('cuts').select('*').eq('week_id',semana.id).order('created_at'),
-      sb.from('packages').select('*').order('size'),
-      sb.from('cuts').select('id,week_id,title,status,created_at,cut_date,created_by'),
-      ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('*'),
-      sb.from('messages').select('*').order('created_at',{ascending:false}).limit(20),
-      sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
-      sb.from('weeks').select('*').order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false})
-    ]);
-    cortes=ordenarCortes(c.data||[]);cortesTodas=ct.data||[];pacotesTodas=p.data||[];const ids=new Set(cortes.map(x=>x.id));
+    const sAtual=semanaAtual();
+    let semanaCacheId=null;
+    try{semanaCacheId=localStorage.getItem(chaveCacheSemana(sAtual));}catch(e){}
+    if(semana&&semana.year===sAtual.year&&semana.month===sAtual.month&&semana.week_no===sAtual.week_no){
+      // Já temos a semana em memória: não consulta de novo a cada polling.
+    }else if(semanaCacheId){
+      semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
+    }else semana=await garantirSemana();
+    const consultar=async()=>{
+      let [c,cf,p,ct,b,r,aj,sw,bp]=await Promise.all([
+        sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
+        sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
+        sb.from('packages').select('id,cut_id,size,qty,selected').order('size'),
+        sb.from('cuts').select('id,week_id,title,status,created_at,cut_date,created_by'),
+        ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at'),
+        sb.from('messages').select('id,author_id,text,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
+        sb.from('private_settings').select('user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,updated_at').eq('user_id',eu.id).maybeSingle(),
+        sb.from('weeks').select(CAMPOS_SEMANA).order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}),
+        ehAuxiliar()?Promise.resolve({data:null}):sb.from('app_settings').select('id,bonus_per_piece,people,updated_at').eq('id',1).maybeSingle()
+      ]);
+      if(c.error){ // banco antigo sem status/ordem/cut_date: lista básica continua abrindo
+        c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,created_by,created_at')
+          .eq('week_id',semana.id).order('created_at');
+      }
+      if(sw.error){
+        sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
+          .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false});
+      }
+      return[c,cf,p,ct,b,r,aj,sw,bp];
+    };
+    let [c,cf,p,ct,b,r,aj,sw,bp]=await consultar();
+    _tConsultas=performance.now()-_inicio;
+    semanasTodas=sw.data||[];
+    const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
+    if(semanaReal&&semanaReal.id!==semana.id){
+      // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
+      semana=semanaReal;
+      try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
+      [c,cf,p,ct,b,r,aj,sw,bp]=await consultar();
+      semanasTodas=sw.data||[];
+    }else if(semanaReal)semana=semanaReal;
+    else if(!semana.goal)semana=await garantirSemana();
+    const comFoto=new Set((cf.data||[]).map(x=>x.id));
+    cortes=ordenarCortes(c.data||[]).map(x=>({...x,tem_foto:comFoto.has(x.id)}));
+    cortesTodas=ct.data||[];pacotesTodas=p.data||[];
+    const ids=new Set(cortes.map(x=>x.id));
     pacotes=pacotesTodas.filter(x=>ids.has(x.cut_id));
-    // Peças selecionadas por semana (todas): a Parte 2 passada para a próxima
-    // semana já conta na meta daquela semana, sem entrar na meta da atual.
-    const semanaDoCorte={};(ct.data||[]).forEach(x=>semanaDoCorte[x.id]=x.week_id);
-    totaisSemanas={};(p.data||[]).forEach(x=>{if(x.selected&&semanaDoCorte[x.cut_id])
-      totaisSemanas[semanaDoCorte[x.cut_id]]=(totaisSemanas[semanaDoCorte[x.cut_id]]||0)+x.qty;});
+    const semanaDoCorte={},statusCorte={};
+    cortesTodas.forEach(x=>{semanaDoCorte[x.id]=x.week_id;statusCorte[x.id]=x.status;});
+    totaisSemanas={};totaisMetaSemanas={};
+    pacotesTodas.forEach(x=>{if(x.selected&&semanaDoCorte[x.cut_id]){
+      totaisSemanas[semanaDoCorte[x.cut_id]]=(totaisSemanas[semanaDoCorte[x.cut_id]]||0)+x.qty;
+      if(statusCorte[x.cut_id]==='andamento'||statusCorte[x.cut_id]==='finalizado')
+        totaisMetaSemanas[semanaDoCorte[x.cut_id]]=(totaisMetaSemanas[semanaDoCorte[x.cut_id]]||0)+x.qty;
+    }});
     bonus={};(b.data||[]).forEach(x=>bonus[x.cut_id]=x);
-    if(!ehAuxiliar()){try{const bp=await sb.from('app_settings').select('*').eq('id',1).maybeSingle();
-      if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};}catch(e){}}
-    recados=(r.data||[]).filter(recadoEhParaMim);semanasTodas=sw.data||[];
-    // Quem mandou cada recado visível: foto, nome e categoria do autor,
-    // sem email. Vale para destinatário e para quem enviou.
-    autoresRecado={};
-    const idsAutores=[...new Set(recados.map(x=>x.author_id).filter(Boolean))];
-    if(idsAutores.length){
-      try{
-        const au=await sb.from('profiles').select('id,full_name,photo_data,category').in('id',idsAutores);
-        (au.data||[]).forEach(x=>autoresRecado[x.id]=x);
-      }catch(e){}
-    }
+    if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};
+    recados=(r.data||[]).filter(recadoEhParaMim);
     ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
     valorPecaSalvo=!!(aj.data&&Number(aj.data.piece_value)>0);
-    if(ehGerente()){
-      // Só para escolher destinatário do recado: nome, foto e categoria de
-      // todos os aprovados (outros gerentes, costureiros e auxiliares),
-      // menos quem está enviando. Gerente não ganha gestão de usuários nem
-      // sugestões (isso continua só do dono, abaixo).
-      const eq=await sb.from('profiles').select('id,full_name,photo_data,category')
-        .eq('status','approved').in('category',['gerente','costureiro','auxiliar']).order('full_name');
-      equipeRecado=(eq.data||[]).filter(x=>x.id!==eu.id);
-      const validos=new Set(equipeRecado.map(x=>x.id));
-      recadoSelecionados=new Set([...recadoSelecionados].filter(id=>validos.has(id)));
-    }else equipeRecado=[];
-    if(ehDono()){
-      const [u,sg]=await Promise.all([
-        sb.rpc('owner_profiles'),
-        sb.from('suggestions').select('*').order('created_at',{ascending:false})]);
-      if(u.error){ // antes do SQL de privacidade: lista antiga continua abrindo
-        const antiga=await sb.from('profiles').select('*').order('created_at');
-        usuarios=antiga.data||[];
-      }else usuarios=u.data||[];
-      sugestoes=sg.data||[];
+    const _inicioComplementos=performance.now();
+    respostasRecado=[];
+    if(recados.length){
+      try{
+        const rr=await sb.from('message_replies').select('message_id,user_id,response,created_at,updated_at')
+          .in('message_id',recados.map(x=>x.id)).order('updated_at');
+        if(!rr.error)respostasRecado=rr.data||[];
+      }catch(e){}
     }
-    desenharTudo();detectarCortesNovos();_ultimaCarga=Date.now();
+    _autoresRecadoSujos=true;_equipeRecadoSuja=true;_dadosDonoSujos=true;
+    // Só busca complemento da aba que está aberta. As outras buscam ao abrir.
+    await garantirDadosAba(paginaAtivaNome());
+    _tComplementos=performance.now()-_inicioComplementos;
+    const _inicioRender=performance.now();
+    desenharTudo();detectarCortesNovos();
+    _tRender=performance.now()-_inicioRender;
+    _ultimaCarga=Date.now();
     const _ms=performance.now()-_inicio;
-    if(_ms>1000&&Date.now()-_ultimoAvisoLento>60000){_ultimoAvisoLento=Date.now();
-      console.warn('[Smart Produções] resposta lenta:',Math.round(_ms)+'ms');
-      if(!silencioso)toast('Resposta demorou '+(_ms/1000).toFixed(1).replace('.',',')+'s. Se repetir, avisa o João.');}
+    window.__spUltimaCarga={ms:Math.round(_ms),consultas:Math.round(_tConsultas),
+      complementos:Math.round(_tComplementos),render:Math.round(_tRender)};
+    if(_ms>1000){
+      console.warn('[Smart Produções] resposta lenta:',window.__spUltimaCarga);
+      if(Date.now()-_ultimoAvisoLento>60000){_ultimoAvisoLento=Date.now();mostrarAvisoLento(_ms);}
+    }
   }catch(err){if(!silencioso)toast('Sem conexão agora. Tentando de novo…');}
-  finally{_cargaEmAndamento=null;}
+  finally{
+    _cargaEmAndamento=null;
+    if(_cargaPendente){_cargaPendente=false;setTimeout(()=>carregarTudo(true),350);}
+  }
   })();
   return _cargaEmAndamento;
+}
+let _timerRealtime=null;
+function agendarCarregarRealtime(){
+  clearTimeout(_timerRealtime);
+  _timerRealtime=setTimeout(()=>carregarTudo(true),350);
 }
 function ligarRealtime(){
   if(canal)return;
   canal=sb.channel('smart-producoes')
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'cuts'},payload=>{
       if(payload.new.created_by!==eu.id)considerarCorteNovo(payload.new);
-      carregarTudo(true);})
-    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'cuts'},()=>carregarTudo(true))
-    .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>carregarTudo(true))
-    .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>carregarTudo(true))
+      agendarCarregarRealtime();})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'cuts'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
-      if(payload.new.author_id!==eu.id&&recadoEhParaMim(payload.new)){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}carregarTudo(true);})
-    .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>carregarTudo(true))
+      if(payload.new.author_id!==eu.id&&recadoEhParaMim(payload.new)){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}agendarCarregarRealtime();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'message_replies'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>agendarCarregarRealtime())
     .subscribe();
 }
 const ROTULO_STATUS={andamento:'Em andamento',proximo:'Próximo da fila',finalizado:'Finalizado'};
@@ -2605,6 +2758,76 @@ const pacotesDoCorte=id=>pacotes.filter(p=>p.cut_id===id);
 const pecasSelecionadas=id=>pacotesDoCorte(id).filter(p=>p.selected).reduce((s,p)=>s+p.qty,0);
 const pecasTotais=id=>pacotesDoCorte(id).reduce((s,p)=>s+p.qty,0);
 const totalSemana=()=>cortes.reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+// Regra da meta (João): só corte em andamento ou finalizado/concluído conta.
+// Corte só lançado / próximo da fila não conta para bater a meta. Ganho e
+// histórico continuam com o cálculo de antes, sem esta trava.
+const corteContaMeta=c=>['andamento','finalizado'].includes(statusDoCorte(c));
+const totalMetaSemana=()=>cortes.filter(corteContaMeta).reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+const pecasProximoFilaSemana=()=>cortes.filter(c=>statusDoCorte(c)==='proximo')
+  .reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+function chaveAvisoMeta(tipo){
+  return (eu&&semana&&semana.goal)?'smart-producoes:'+tipo+':'+eu.id+':'+semana.id+':'+semana.goal:null;
+}
+function avisoMetaJaMostrado(tipo){
+  const chave=chaveAvisoMeta(tipo);if(!chave)return true;
+  try{return localStorage.getItem(chave)==='1';}catch(e){return false;}
+}
+function marcarAvisoMeta(tipo){
+  const chave=chaveAvisoMeta(tipo);if(!chave)return;
+  try{localStorage.setItem(chave,'1');}catch(e){}
+}
+function limparAvisoMeta(tipo){
+  const chave=chaveAvisoMeta(tipo);if(!chave)return;
+  try{localStorage.removeItem(chave);}catch(e){}
+}
+function textoMeuGanhoMeta(){
+  if(!ajustes)return 'Seu ganho continua privado, só você vê.';
+  if(ajustes.pay_type==='peca'&&!ehAuxiliar()&&!valorPecaSalvo)
+    return 'Seu ganho é privado: salve o valor da sua peça na aba Costureiro para ver o total aqui.';
+  const valor=meuGanhoSemana();
+  if(!(valor>0))return 'Seu ganho continua privado, só você vê.';
+  return 'Seu ganho nesta semana: '+dinheiro(valor)+'. Só você vê esse valor.';
+}
+function soltarConfetesMeta(){
+  const caixa=$('confetesMeta');if(!caixa)return;
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cores=['#e8821e','#ffd93d','#274d3d','#7ec3ff','#ff9fb2','#a64b00','#7be495'];
+  caixa.innerHTML='';
+  for(let i=0;i<90;i++){
+    const p=document.createElement('i');
+    p.style.left=(Math.random()*100)+'vw';
+    p.style.background=cores[i%cores.length];
+    p.style.setProperty('--atraso',(Math.random()*0.7)+'s');
+    p.style.setProperty('--duracao',(2.6+Math.random()*1.4)+'s');
+    p.style.setProperty('--desvio',((Math.random()*180)-90)+'px');
+    p.style.setProperty('--giro',Math.round(Math.random()*360)+'deg');
+    if(i%3===0){p.style.width='8px';p.style.height='8px';p.style.borderRadius='50%';}
+    caixa.appendChild(p);
+  }
+  clearTimeout(caixa._limpar);
+  caixa._limpar=setTimeout(()=>{caixa.innerHTML='';},4700);
+}
+function verificarAvisosMeta(totalMeta){
+  if(!semana||!semana.goal||!eu)return;
+  const meta=semana.goal,falta=meta-totalMeta;
+  if(totalMeta>=meta){
+    if(!avisoMetaJaMostrado('meta-batida')){
+      marcarAvisoMeta('meta-batida');
+      soltarConfetesMeta();
+      popAviso('🎉 Meta batida','Bateu a meta da semana com '+totalMeta.toLocaleString('pt-BR')+
+        ' peças contando para a meta (corte em andamento ou finalizado). '+textoMeuGanhoMeta());
+    }
+    return;
+  }
+  // Se voltar para baixo da meta, pode comemorar de novo ao bater outra vez.
+  limparAvisoMeta('meta-batida');
+  if(totalMeta>0&&falta<=200&&!avisoMetaJaMostrado('meta-200')){
+    marcarAvisoMeta('meta-200');
+    popAviso('🎯 Quase lá','Faltam '+falta.toLocaleString('pt-BR')+
+      ' peças para a meta de '+meta.toLocaleString('pt-BR')+
+      '. Só conta corte em andamento ou finalizado; próximo da fila ainda não conta.');
+  }
+}
 function valorPecaDoCorte(c){
   const mapa=(ajustes&&ajustes.piece_values)||{};
   return mapa[c.id]!==undefined?Number(mapa[c.id]):Number(ajustes.piece_value||0);
@@ -2627,14 +2850,26 @@ function desenharTudo(){
   document.querySelectorAll('#costureiroArea input[id],#metaSemanaInput,#metaTopoInput').forEach(el=>{
     if(el.dataset.editando==='1')guardados[el.id]=el.value;});
   const foco=document.activeElement&&document.activeElement.id;
-  desenharMeta();desenharRecado();desenharCortes();desenharQuadro();desenharCostureiro();desenharUsuarios();desenharSugestoes();desenharHistorico();
+  desenharMeta();
+  // Só desenha a aba aberta. As outras desenham ao abrir (troca de aba leve,
+  // sem reconstruir histórico/usuários/costureiro a cada polling/realtime).
+  desenharAba(paginaAtivaNome());
   Object.entries(guardados).forEach(([id,v])=>{const el=$(id);if(el){el.value=v;el.dataset.editando='1';}});
   if(foco&&guardados[foco]!==undefined){const el=$(foco);if(el&&document.activeElement!==el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n);}catch(e){}}}
 }
+const _abasDesenhadas=new Set();
+function desenharAba(nome){
+  if(nome==='quadro'){desenharQuadro();desenharHistorico();}
+  else if(nome==='notinha'){desenharCortes();}
+  else if(nome==='recado'){desenharRecado();}
+  else if(nome==='costureiro'){desenharCostureiro();}
+  else if(nome==='sugestao'){desenharSugestoes();}
+  else if(nome==='usuarios'){desenharUsuarios();}
+  _abasDesenhadas.add(nome);
+}
 function desenharMeta(){
-  const el=$('metaTopo');const total=totalSemana();
-  if(semana.goal&&total>=semana.goal&&!metaBatidaAvisada){metaBatidaAvisada=true;popAviso('🎉 Meta batida','Bateu a meta da semana: '+total.toLocaleString('pt-BR')+' peças!');}
-  if(semana.goal&&total<semana.goal)metaBatidaAvisada=false;
+  const el=$('metaTopo');const total=totalMetaSemana(),proximo=pecasProximoFilaSemana();
+  verificarAvisosMeta(total);
   el.classList.remove('oculto');
   const meta=semana.goal||0,pct=meta?Math.min(100,Math.round(total/meta*100)):0;
   let txt=`<div class="meta-cab"><div class="meta-txt">Meta da semana: ${meta?meta.toLocaleString('pt-BR'):'—'} peças</div>
@@ -2642,14 +2877,17 @@ function desenharMeta(){
     <div class="meta-barra"><i style="width:${pct}%"></i></div>`;
   if(meta){
     const dif=meta-total;
-    txt+=dif>0?`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças feitas · faltam ${dif.toLocaleString('pt-BR')} para bater a meta</div>`
-              :`<div class="meta-falta">🎉 ${total.toLocaleString('pt-BR')} peças feitas · meta batida! Passou ${Math.abs(dif).toLocaleString('pt-BR')}</div>`;
-  }else txt+=`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças feitas</div>`;
+    txt+=dif>0?`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças contando para a meta · faltam ${dif.toLocaleString('pt-BR')} para bater a meta</div>`
+              :`<div class="meta-falta">🎉 ${total.toLocaleString('pt-BR')} peças contando para a meta · meta batida! Passou ${Math.abs(dif).toLocaleString('pt-BR')}</div>`;
+  }else txt+=`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças contando para a meta</div>`;
+  txt+=`<div style="margin-top:6px;color:#5a6a7a">Só conta corte <b>em andamento</b> ou <b>finalizado</b>.${proximo?` <b>${proximo.toLocaleString('pt-BR')} peças</b> em <b>Próximo da fila</b> ainda não contam; entram quando o corte começar ou finalizar.`:''}</div>`;
   const proxInfo=infoProximaSemana(semana);
   const proxSemana=semanasTodas.find(w=>w.year===proxInfo.year&&w.month===proxInfo.month&&w.week_no===proxInfo.week_no);
   if(proxSemana&&(totaisSemanas[proxSemana.id]||0)>0){
-    const jaTem=totaisSemanas[proxSemana.id],metaProx=proxSemana.goal||semana.goal;
-    txt+=`<div style="margin-top:8px;color:#5a6a7a">Próxima semana (Semana ${proxSemana.week_no} ${MESES[proxSemana.month-1]}): já tem <b>${jaTem.toLocaleString('pt-BR')}</b> peças contando na meta${metaProx?` de ${metaProx.toLocaleString('pt-BR')} — faltam <b>${Math.max(0,metaProx-jaTem).toLocaleString('pt-BR')}</b>`:''}</div>`;
+    const jaTem=totaisMetaSemanas[proxSemana.id]||0;
+    const naFila=(totaisSemanas[proxSemana.id]||0)-jaTem;
+    const metaProx=proxSemana.goal||semana.goal;
+    txt+=`<div style="margin-top:8px;color:#5a6a7a">Próxima semana (Semana ${proxSemana.week_no} ${MESES[proxSemana.month-1]}): <b>${jaTem.toLocaleString('pt-BR')}</b> peças contando na meta${metaProx?` de ${metaProx.toLocaleString('pt-BR')} — faltam <b>${Math.max(0,metaProx-jaTem).toLocaleString('pt-BR')}</b>`:''}.${naFila?` Mais <b>${naFila.toLocaleString('pt-BR')}</b> em Próximo da fila ainda não contam.`:''}</div>`;
   }
   if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:8px">Semana fechada</div>';
   if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:8px">Semana travada</div>';
@@ -2731,19 +2969,76 @@ function cabecalhoAutorRecado(r){
     <span class="detalhe">${esc(categoria)}${quando?' · '+esc(quando):''}</span>
   </span></div>`;
 }
+const RESPOSTAS_RECADO=[
+  {valor:'ok',rotulo:'OK'},
+  {valor:'entendi',rotulo:'Entendi'},
+  {valor:'a_caminho',rotulo:'Já estou a caminho'},
+  {valor:'terminei',rotulo:'Já terminei'}
+];
+const rotuloRespostaRecado=v=>(RESPOSTAS_RECADO.find(x=>x.valor===v)||{}).rotulo||v;
+function htmlRespostaRapidaRecado(r){
+  if(!r||!eu)return '';
+  const respostas=respostasRecado.filter(x=>x.message_id===r.id);
+  const minha=respostas.find(x=>x.user_id===eu.id);
+  let html='';
+  // Quem recebeu responde. Quem enviou não responde ao próprio recado.
+  // A lista de recados já vem filtrada por destinatário e o banco confere
+  // de novo: quem não foi marcado não consegue responder pela API.
+  if(r.author_id!==eu.id){
+    html+=`<div class="recado-resposta-rapida"><div class="titulo">Resposta rápida</div>
+      <div class="recado-resposta-botoes">${RESPOSTAS_RECADO.map(x=>
+        `<button type="button" class="btn sec ${minha&&minha.response===x.valor?'sel':''}"
+          aria-pressed="${minha&&minha.response===x.valor?'true':'false'}"
+          onclick="responderRecado('${r.id}','${x.valor}')">${x.rotulo}</button>`).join('')}
+      </div>${minha?`<p class="pequeno-txt" style="margin-top:8px">Você respondeu: <b>${esc(rotuloRespostaRecado(minha.response))}</b>. Toque em outra para trocar.</p>`:''}</div>`;
+  }
+  // Quem enviou (gerente/dono) vê quem respondeu. Dono também vê nos
+  // recados visíveis para ele. Outro gerente que só recebeu não vê a lista.
+  if(r.author_id===eu.id||ehDono()){
+    html+=`<div class="recado-respostas"><div class="titulo">Respostas (${respostas.length})</div>${
+      respostas.length?respostas.map(x=>{
+        const pessoa=autoresRecado[x.user_id]||equipeRecado.find(y=>y.id===x.user_id)||usuarios.find(y=>y.id===x.user_id);
+        const nome=pessoa&&pessoa.full_name?pessoa.full_name:'Pessoa da equipe';
+        const quando=x.updated_at||x.created_at?new Date(x.updated_at||x.created_at).toLocaleString('pt-BR',
+          {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+        return `<div class="recado-resposta-linha"><b>${esc(nome)}</b><span>${esc(rotuloRespostaRecado(x.response))}${quando?' · '+esc(quando):''}</span></div>`;
+      }).join(''):'<p class="pequeno-txt">Ninguém respondeu ainda.</p>'}</div>`;
+  }
+  return html;
+}
+window.responderRecado=async(messageId,resposta)=>{
+  const r=recados.find(x=>x.id===messageId);
+  if(!r||r.author_id===eu.id||!recadoEhParaMim(r))
+    return bloqueioPop('Este recado não foi enviado para você. Obrigado.');
+  if(!RESPOSTAS_RECADO.some(x=>x.valor===resposta))return;
+  const agora=new Date().toISOString();
+  const {data,error}=await sb.from('message_replies').upsert(
+    {message_id:messageId,user_id:eu.id,response:resposta,updated_at:agora},
+    {onConflict:'message_id,user_id'}).select('message_id,user_id,response,created_at,updated_at').single();
+  if(error){
+    if(/message_replies|relation|schema cache|does not exist/i.test(error.message||''))
+      return bloqueioPop('Resposta NÃO enviada: falta rodar no banco o SQL da resposta rápida do recado. Avise o Arthur.');
+    return toast(traduzErro(error.message));
+  }
+  respostasRecado=respostasRecado.filter(x=>!(x.message_id===messageId&&x.user_id===eu.id));
+  if(data)respostasRecado.push(data);
+  desenharRecado();
+  toast('Resposta enviada: '+rotuloRespostaRecado(resposta)+'.');
+  carregarTudo(true);
+};
 function desenharRecado(){
   desenharDestinatariosRecado();
   const r=recados[0];
   let html=r?`<div class="recado-atual">${cabecalhoAutorRecado(r)}
-    <div>${esc(r.text)}</div>${textoParaQuem(r)}
+    <div>${esc(r.text)}</div>${textoParaQuem(r)}${htmlRespostaRapidaRecado(r)}
     ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`
     :'<p class="recado-atual">Nenhum recado ainda.</p>';
   // Destinatário e remetente veem os recados anteriores que já são para
   // eles (a lista já vem filtrada); apagar continua só gerente/dono.
   if(recados.length>1){
     html+='<div class="card"><h2>Recados anteriores</h2>'+recados.slice(1).map(x=>
-      `<div class="linha"><span>${cabecalhoAutorRecado(x)}${esc(x.text)}${textoParaQuem(x)}</span>
-       ${ehGerente()?`<button class="btn pequeno perigo" onclick="apagarRecado('${x.id}')">Apagar</button>`:''}</div>`).join('')+'</div>';
+      `<div style="padding:10px 0;border-top:1px dashed #e8c9a8">${cabecalhoAutorRecado(x)}<div>${esc(x.text)}</div>${textoParaQuem(x)}${htmlRespostaRapidaRecado(x)}
+       ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${x.id}')">Apagar</button>`:''}</div>`).join('')+'</div>';
   }
   $('recadoTopo').innerHTML=html;
 }
@@ -2920,7 +3215,7 @@ function desenharCortes(){
       ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
         `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
       ${c.cut_date?`<div class="sub">Data da notinha: ${c.cut_date.split('-').reverse().join('/')}</div>`:''}
-      ${c.photo_data?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
+      ${c.tem_foto?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
       ${meta}
       ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
         onchange="alternarPacote('${p.id}',this.checked)">
@@ -2988,11 +3283,28 @@ window.moverCorte=async(id,direcao)=>{
   toast(`“${cortes[j].title}” agora é o ${j+1}º da fila.`);
   carregarTudo(true);
 };
-window.verFoto=id=>{const c=cortes.find(x=>x.id===id);
-  let fotos=[];try{fotos=JSON.parse(c.photos_data||'[]');}catch(e){}
-  if(!Array.isArray(fotos)||!fotos.length)fotos=c.photo_data?[c.photo_data]:[];
-  modal(`<h2>${esc(c.title)}</h2>`+fotos.map((f,i)=>`<img class="grande" src="${f}" alt="Foto ${i+1} da notinha" style="margin-top:8px">`).join('')+
-   `<div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);};
+async function buscarFotoCorte(id){
+  const {data,error}=await sb.from('cuts').select('photo_data,photos_data,cut_date')
+    .eq('id',id).maybeSingle();
+  if(error)throw error;
+  return data||{photo_data:null,photos_data:null,cut_date:null};
+}
+window.verFoto=async id=>{
+  const c=cortes.find(x=>x.id===id);if(!c)return;
+  modal(`<h2>${esc(c.title)}</h2><p style="margin-top:8px">Carregando a foto…</p>`);
+  try{
+    const dados=await buscarFotoCorte(id);
+    let fotos=[];try{fotos=JSON.parse(dados.photos_data||'[]');}catch(e){}
+    if(!Array.isArray(fotos)||!fotos.length)fotos=dados.photo_data?[dados.photo_data]:[];
+    modal(`<h2>${esc(c.title)}</h2>`+(fotos.length
+      ?fotos.map((f,i)=>`<img class="grande" src="${f}" alt="Foto ${i+1} da notinha" style="margin-top:8px">`).join('')
+      :'<p style="margin-top:8px">Este corte não tem foto guardada.</p>')+
+     `<div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
+  }catch(e){
+    modal(`<h2>${esc(c.title)}</h2><p style="margin-top:8px">Não consegui carregar a foto agora. Confira a conexão e tente de novo.</p>
+      <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
+  }
+};
 window.alternarPacote=async(id,sel)=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
   if(error)toast(traduzErro(error.message));carregarTudo(true);};
 window.selecionarTodos=async id=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
@@ -3002,7 +3314,7 @@ function infoProximaSemana(s){
   return{year:s.year+1,month:1,week_no:1};
 }
 async function garantirSemanaInfo(info){
-  let {data}=await sb.from('weeks').select('*').match(info).maybeSingle();
+  let {data}=await sb.from('weeks').select(CAMPOS_SEMANA).match(info).maybeSingle();
   if(!data){const r=await sb.from('weeks').insert({...info,goal:semana.goal||2000}).select().single();
     if(r.error)throw r.error;data=r.data;}
   return data;
@@ -3030,14 +3342,14 @@ window.passarResto=async id=>{
     const info=semanaAtual(d),naMesma=mesmaSemana(info);
     return{dias,data:d,info,mesma:naMesma,
       rotulo:(dias===1?'Próximo dia (amanhã)':'Daqui a 2 dias')+' — '+diaSemana(d)+', '+fmt(d),
-      detalhe:naMesma?'fica nesta semana, como corte separado marcado para '+fmt(d)+', e conta na meta desta semana'
-        :'essa data já cai na Semana '+info.week_no+' '+MESES[info.month-1]+', então vai para a próxima semana e já conta na meta de lá'};
+      detalhe:naMesma?'fica nesta semana, como corte separado marcado para '+fmt(d)+' em Próximo da fila; só conta na meta quando começar ou finalizar'
+        :'essa data já cai na Semana '+info.week_no+' '+MESES[info.month-1]+', em Próximo da fila; só conta na meta de lá quando começar ou finalizar'};
   });
   const prox=infoProximaSemana(semana);
   const inicioProx=new Date(prox.year,prox.month-1,(prox.week_no-1)*7+1);
   opcoes.push({dias:0,data:inicioProx,info:prox,mesma:false,
     rotulo:'Próxima semana — Semana '+prox.week_no+' '+MESES[prox.month-1]+', a partir de '+fmt(inicioProx),
-    detalhe:'vai para a Semana '+prox.week_no+' '+MESES[prox.month-1]+' e já conta na meta de lá'});
+    detalhe:'vai para a Semana '+prox.week_no+' '+MESES[prox.month-1]+' em Próximo da fila; só conta na meta de lá quando começar ou finalizar'});
   modal(`<h2>Passar resto</h2>
     <p style="margin-top:8px">Vão ${naoSel.length} pacote(s), ${restoPecas} peças, como “${esc(tit.novo)}”, já selecionados. Aqui ficam ${selPecas} peças em “${esc(tit.original)}”. Nada é duplicado: ${selPecas} + ${restoPecas} = ${selPecas+restoPecas} peças.</p>
     <p style="margin-top:8px"><b>Para quando?</b></p>
@@ -3052,7 +3364,9 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
   try{
     const semanaDestino=opcao.mesma?semana:await garantirSemanaInfo(opcao.info);
     if(semanaDestino.locked&&!ehDono())return bloqueioPop('A semana de destino está travada. Destrave para receber o resto. Obrigado.');
-    const r=await inserirCorte({week_id:semanaDestino.id,title:tituloNovo,photo_data:c.photo_data,
+    const fotoOriginal=c.tem_foto?await buscarFotoCorte(id):{photo_data:null,photos_data:null};
+    const r=await inserirCorte({week_id:semanaDestino.id,title:tituloNovo,photo_data:fotoOriginal.photo_data,
+      photos_data:fotoOriginal.photos_data,cut_date:c.cut_date||fotoOriginal.cut_date||null,
       target_qty:null,size_min:null,size_max:null,created_by:eu.id,status:'proximo',
       ordem:await proximaOrdem(semanaDestino.id)});
     if(r.error)throw r.error;novo=r.data;
@@ -3070,11 +3384,7 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
     }
     const onde=opcao.mesma?'nesta semana, marcado para '+fmt(opcao.data)
       :'para a Semana '+opcao.info.week_no+' '+MESES[opcao.info.month-1];
-    const metaDestino=semanaDestino.goal||semana.goal;
-    const jaNaMeta=(totaisSemanas[semanaDestino.id]||0)+restoPecas;
-    const contaMeta=opcao.mesma
-      ?`Essas ${restoPecas} peças já contam na meta desta semana.`
-      :`Essas ${restoPecas} peças já começam contando na meta da próxima semana${metaDestino?`: serão ${jaNaMeta.toLocaleString('pt-BR')} de ${metaDestino.toLocaleString('pt-BR')}, faltando ${Math.max(0,metaDestino-jaNaMeta).toLocaleString('pt-BR')} quando a semana virar`:''}.`;
+    const contaMeta=`Essas ${restoPecas} peças ficam em Próximo da fila e ainda não contam para a meta; entram quando o corte estiver em andamento ou finalizado.`;
     modal(`<h2>Resto passado</h2><p style="margin-top:8px">“${esc(tituloNovo)}” foi ${onde} com ${restoPecas} peças já selecionadas. ${contaMeta} A equipe recebe o aviso de corte novo.</p>
       <div class="acoes"><button class="btn sec" id="mDesfazerResto">Desfazer</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
     $('mDesfazerResto').onclick=async()=>{
@@ -3099,6 +3409,11 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
   const onde=semanaDoCorte?` da Semana ${semanaDoCorte.week_no} ${MESES[semanaDoCorte.month-1]} ${semanaDoCorte.year}${semanaDoCorte.locked?' (travada)':''}`:'';
   if(!await confirmar('Apagar corte',
     `Apagar “${c.title}”${onde}? São ${sel} peças selecionadas de ${tot} no total, em ${ps.length} pacote(s). Some para todo mundo e a meta e o quadro recalculam.`,'Apagar corte'))return false;
+  let fotoOriginal={photo_data:c.photo_data||null,photos_data:c.photos_data||null,cut_date:c.cut_date||null};
+  if(c.tem_foto&&!fotoOriginal.photo_data){
+    try{fotoOriginal=await buscarFotoCorte(c.id);}
+    catch(e){toast('Não apaguei: não consegui guardar a foto para o desfazer. Tente de novo.');return false;}
+  }
   const {data,error}=await sb.from('cuts').delete().eq('id',c.id).select();
   if(error){toast(traduzErro(error.message));return false;}
   if(!data||!data.length){bloqueioPop('Não apagou: sem permissão nesse corte/semana. Obrigado.');return false;}
@@ -3106,7 +3421,8 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
     <div class="acoes"><button class="btn sec" id="mDesfazerEx">Desfazer</button>
     <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazerEx').onclick=async()=>{
-    const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
+    const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,photo_data:fotoOriginal.photo_data,
+      photos_data:fotoOriginal.photos_data,cut_date:fotoOriginal.cut_date||c.cut_date||null,
       target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:eu.id,
       status:statusDoCorte(c),...(Number.isFinite(ordemDoCorte(c))?{ordem:c.ordem}:{})});
     if(e2||!novo){toast('Não deu para desfazer agora.');return;}
@@ -3142,14 +3458,14 @@ window.verCortesSemana=async weekId=>{
   if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção veem isso. Obrigado.');
   const w=semanasTodas.find(x=>x.id===weekId);if(!w)return;
   modal('<h2>Carregando cortes…</h2>');
-  const {data:cs}=await sb.from('cuts').select('*').eq('week_id',weekId).order('created_at');
+  const {data:cs}=await sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',weekId).order('created_at');
   const lista=ordenarCortes(cs||[]);
   let ps=[],bs=[];
   if(lista.length){
     const ids=lista.map(c=>c.id);
     const [rp,rb]=await Promise.all([
-      sb.from('packages').select('*').in('cut_id',ids),
-      sb.from('cut_bonus').select('*').in('cut_id',ids)]);
+      sb.from('packages').select('id,cut_id,size,qty,selected').in('cut_id',ids),
+      sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at').in('cut_id',ids)]);
     ps=rp.data||[];bs=rb.data||[];
   }
   window._cortesOutraSemana={w,cs:lista,ps,bs};
@@ -3267,7 +3583,7 @@ $('btnFecharSemana').onclick=async()=>{
   }
   const escolhaAtual=semana.close_choice;
   modal(`<h2>${escolhaAtual?'Encerrar a semana':'Fechar a semana'}</h2>
-    <p style="margin-top:8px">Total: <b>${totalSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''}.</p>
+    <p style="margin-top:8px">Contando para a meta: <b>${totalMetaSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''} (só em andamento ou finalizado).</p>
     ${ehAuxiliar()?'':`<p style="margin-top:6px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>`}
     <p style="margin-top:6px">${escolhaAtual?`Escolha registrada: <b>${escolhaAtual==='sexta'?'encerra sexta':'vai até sábado'}</b>. Encerrar agora?`:'Encerra hoje (sexta) ou vai até sábado?'}</p>
     <div class="acoes">${escolhaAtual?'<button class="btn" id="mFechaAgora">Encerrar agora</button>':'<button class="btn sec" id="mFechaSexta">Encerra sexta</button><button class="btn" id="mFechaSabado">Vai até sábado</button>'}</div>
@@ -3508,46 +3824,30 @@ window.salvarBonus=async id=>{
   const campo=$('bonus-'+id);if(campo)delete campo.dataset.editando;
   toast('Bônus salvo: '+dinheiro(valor)+' por peça, dividido por '+pessoas+'.');carregarTudo(true);
 };
-async function desenharHistoricoMes(){
+function desenharHistoricoMes(){
   const el=$('histMes');if(!el)return;
   const agora=new Date();
-  const semanasMes=semanasTodas.filter(w=>w.year===agora.getFullYear()&&w.month===agora.getMonth()+1);
+  const semanasMes=dadosHistorico().filter(w=>w.year===agora.getFullYear()&&w.month===agora.getMonth()+1);
   if(!semanasMes.length){el.textContent='Sem semanas neste mês ainda.';return;}
-  const ids=semanasMes.map(w=>w.id);
-  const {data:cs}=await sb.from('cuts').select('id,week_id').in('week_id',ids);
-  const corteIds=(cs||[]).map(c=>c.id);
-  let pecas=0,ganho=0;
-  if(corteIds.length){
-    const {data:ps}=await sb.from('packages').select('*').in('cut_id',corteIds).eq('selected',true);
-    const porCorte={};(ps||[]).forEach(p=>porCorte[p.cut_id]=(porCorte[p.cut_id]||0)+p.qty);
-    pecas=Object.values(porCorte).reduce((s,n)=>s+n,0);
-    if(ajustes.pay_type==='peca'&&!ehAuxiliar()){
-      const {data:bs}=await sb.from('cut_bonus').select('*').in('cut_id',corteIds);
-      const bmap={};(bs||[]).forEach(b=>bmap[b.cut_id]=b);
-      ganho=Object.entries(porCorte).reduce((s,[cid,n])=>{
-        const b=bmap[cid]||{bonus_per_piece:0,people:6};
-        return s+n*Number(ajustes.piece_value)+n*Number(b.bonus_per_piece)/Math.max(1,b.people);},0);
-    }
-  }
-  if(ajustes.pay_type!=='peca')ganho=meuGanhoSemana()*semanasMes.length;
-  el.innerHTML=`<div class="linha"><span>${MESES[agora.getMonth()]} ${agora.getFullYear()}</span><b>${pecas} peças</b></div>
+  const pecas=semanasMes.reduce((s,w)=>s+w.pecas,0);
+  const ganho=semanasMes.reduce((s,w)=>s+w.ganho,0);
+  el.innerHTML=`<div class="linha"><span>${MESES[agora.getMonth()]} ${agora.getFullYear()}</span><b>${pecas.toLocaleString('pt-BR')} peças</b></div>
     <div class="linha total"><span>Ganho do mês</span><span>${dinheiro(ganho)}</span></div>`;
 }
-
 // ---------- Sexta: fecha sexta ou sábado ----------
 async function perguntaSexta(){
   const dia=new Date().getDay();
   if(!ehGerente()||!semana||semana.closed||(dia!==5&&dia!==6))return;
   let escolha=semana.close_choice||null;
   if(!escolha){ // escolha antiga guardada só na conta de quem respondeu
-    const {data}=await sb.from('user_week_state').select('*').eq('user_id',eu.id).eq('week_id',semana.id).maybeSingle();
+    const {data}=await sb.from('user_week_state').select('close_choice').eq('user_id',eu.id).eq('week_id',semana.id).maybeSingle();
     escolha=data&&data.close_choice;
     if(escolha)semana.close_choice=escolha;
   }
   if(dia===5&&escolha)return; // já respondeu: não pergunta de novo
   if(dia===6&&escolha==='sexta')return;
   modal(`<h2>Fechamento da semana</h2>
-    <p style="margin-top:8px">Total: <b>${totalSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''}.</p>
+    <p style="margin-top:8px">Contando para a meta: <b>${totalMetaSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''} (só em andamento ou finalizado).</p>
     ${ehAuxiliar()?'':`<p style="margin-top:6px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>`}
     <p style="margin-top:6px">${dia===6?'Chegou sábado, como foi registrado. Encerrar a semana agora?':'Encerra hoje (sexta) ou vai até sábado?'}</p>
     <div class="acoes">${dia===6?'<button class="btn" id="mSabadoEncerrar">Encerrar agora</button>':'<button class="btn sec" id="mSexta">Encerra hoje</button><button class="btn" id="mSabado">Vai até sábado</button>'}</div>
@@ -3591,7 +3891,7 @@ window.apagarSugestao=async id=>{
   const {data,error}=await sb.from('suggestions').delete().eq('id',id).select();
   if(error)return toast(traduzErro(error.message));
   if(!data||!data.length)return bloqueioPop('Não apagou: sem permissão. Obrigado.');
-  toast('Sugestão apagada.');carregarTudo(true);
+  toast('Sugestão apagada.');_dadosDonoEm=0;carregarTudo(true);
 };
 function desenharUsuarios(){
   if(!ehDono()){$('listaUsuarios').innerHTML='<div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é administrador do aplicativo. Muito obrigado.</div></div>';return;}
@@ -3618,17 +3918,19 @@ window.mudarUsuario=async(id,campos)=>{
   if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
   const {error}=await sb.from('profiles').update(campos).eq('id',id);
   if(error)return toast(traduzErro(error.message));
-  toast('Salvo.');carregarTudo(true);};
+  toast('Salvo.');_dadosDonoEm=0;_equipeRecadoEm=0;carregarTudo(true);};
 window.bloquearUsuario=async(id,nome)=>{
   if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
   if(!await confirmar('Bloquear',`Bloquear ${nome}? A pessoa não vê mais nada no aplicativo.`,'Bloquear'))return;
   mudarUsuario(id,{status:'blocked'});};
 
 // ---------- Abas (cada uma sua página) ----------
-document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=async()=>{
   document.querySelectorAll('nav#abas button').forEach(x=>x.classList.toggle('sel',x===b));
   document.querySelectorAll('.pagina').forEach(p=>p.classList.toggle('ativa',p.id==='pag-'+b.dataset.pag));
   window.scrollTo({top:0});
+  await garantirDadosAba(b.dataset.pag);
+  desenharMeta();desenharAba(b.dataset.pag);
 });
 
 // ---------- Atualização automática (sem deslogar) ----------
@@ -3894,7 +4196,7 @@ function numeroInteiroIA(txt){
 }
 function simulacaoPecasIA(pergunta){
   const t=textoSemAcentoIA(pergunta);
-  const total=totalSemana(),meta=semana?(semana.goal||0):0;
+  const total=totalMetaSemana(),meta=semana?(semana.goal||0):0;
   let extra=null,alvo=null;
   let m=t.match(/(?:chegar|atingir|fechar|fizer|fazer|produzir)[^0-9]{0,24}?(\d[\d.]*)\s*pecas?\s*(?:no total|ao todo|na semana|essa semana|esta semana)/)
     ||t.match(/(?:total de|chegar a|atingir)\s*(\d[\d.]*)\s*pecas?/);
@@ -3921,7 +4223,7 @@ function simulacaoPecasIA(pergunta){
   const linhas=[];
   if(alvo!==null)linhas.push('Se chegar a '+fmt(alvo)+' peças:');
   else linhas.push(extra>0?'Se você fizer mais '+fmt(extra)+' peças:':'Se forem '+fmt(Math.abs(extra))+' peças a menos:');
-  linhas.push('• Total: '+fmt(total)+' '+(extra>0?'+':'−')+' '+fmt(Math.abs(extra))+' = '+fmt(novoTotal)+' peças.');
+  linhas.push('• Total contando para a meta: '+fmt(total)+' '+(extra>0?'+':'−')+' '+fmt(Math.abs(extra))+' = '+fmt(novoTotal)+' peças. Corte próximo da fila não entra nessa conta.');
   if(meta){
     const dif=meta-novoTotal;
     linhas.push(dif>0?'• Meta de '+fmt(meta)+': ainda faltam '+fmt(dif)+' peças.'
@@ -3955,10 +4257,10 @@ function simulacaoPecasIA(pergunta){
     const b=bonus[corteAtivo.id]||{},pessoas=Math.max(1,b.people||6);
     bonusExtra=extra*Number(b.bonus_per_piece||0)/pessoas;
     contaBonus='bônus do corte “'+corteAtivo.title+'” em andamento: '+fmt(Math.abs(extra))+' × '+dinheiro(b.bonus_per_piece)+' ÷ '+pessoas+' pessoas = '+dinheiro(Math.abs(bonusExtra));
-  }else if(total>0){
+  }else if(totalSemana()>0){
     const bonusAtual=cortes.reduce((s,c)=>s+ganhoDoCorte(c).bonusDividido,0);
     if(bonusAtual>0){
-      bonusExtra=extra*(bonusAtual/total);
+      bonusExtra=extra*(bonusAtual/totalSemana());
       contaBonus='bônus estimado pela média atual: '+dinheiro(Math.abs(bonusExtra));
     }
   }
@@ -3968,7 +4270,7 @@ function simulacaoPecasIA(pergunta){
   return linhas.join('\n');
 }
 function respostaLocalIA(pergunta){
-  const t=textoSemAcentoIA(pergunta);const total=totalSemana();const meta=semana?(semana.goal||0):0;
+  const t=textoSemAcentoIA(pergunta);const total=totalMetaSemana();const meta=semana?(semana.goal||0):0;
   // Simulação vem antes dos atalhos: "mais 354 peças" não é lista de pacotes.
   const simulacao=simulacaoPecasIA(pergunta);
   if(simulacao)return simulacao;
@@ -3977,10 +4279,12 @@ function respostaLocalIA(pergunta){
   const livre=/\b(se|qual|por ?que|como|quando|onde|devo|vale a pena|melhor|primeiro|depois|amanha|hoje)\b/.test(t);
   if(!livre&&(/^(quanto falta|falta quanto|falta pra|falta para|meta|bateu a meta|passou da meta)/.test(t)
       ||/^quanto falta para a meta\??$/.test(t))){
-    if(!meta)return 'Ainda não tem meta definida nesta semana. Já tem '+total.toLocaleString('pt-BR')+' peças selecionadas.';
+    if(!meta)return 'Ainda não tem meta definida nesta semana. Já tem '+total.toLocaleString('pt-BR')+' peças contando para a meta (em andamento ou finalizado).';
     const dif=meta-total;
-    return dif>0?('Faltam '+dif.toLocaleString('pt-BR')+' peças para a meta de '+meta.toLocaleString('pt-BR')+'. Já tem '+total.toLocaleString('pt-BR')+' peças.')
-      :('🎉 Meta batida! Tem '+total.toLocaleString('pt-BR')+' peças, '+(total-meta).toLocaleString('pt-BR')+' acima da meta de '+meta.toLocaleString('pt-BR')+'.');
+    const fila=pecasProximoFilaSemana();
+    const notaFila=fila?' '+fila.toLocaleString('pt-BR')+' peças em Próximo da fila ainda não contam.':'';
+    return dif>0?('Faltam '+dif.toLocaleString('pt-BR')+' peças para a meta de '+meta.toLocaleString('pt-BR')+'. Já tem '+total.toLocaleString('pt-BR')+' peças contando para a meta.'+notaFila)
+      :('🎉 Meta batida! Tem '+total.toLocaleString('pt-BR')+' peças contando para a meta, '+(total-meta).toLocaleString('pt-BR')+' acima da meta de '+meta.toLocaleString('pt-BR')+'.'+notaFila);
   }
   if(!livre&&/(quanto (eu )?vou (ganhar|receber)|meu ganho|quanto ganho|quanto recebo|meu salario)/.test(t)){
     if(ehAuxiliar()){
@@ -4268,9 +4572,8 @@ document.querySelectorAll('nav#abas button').forEach(function(b){
     esqueletosVistos[b.dataset.pag]=1;
     var esq=document.createElement('div');esq.className='esqueleto';esq.setAttribute('aria-hidden','true');
     esq.innerHTML='<i class="curto"></i><i></i><i class="medio"></i>';
-    pag.insertBefore(esq,pag.firstChild);
-    setTimeout(function(){esq.classList.add('saindo');
-      setTimeout(function(){esq.remove();},360);},420);
+    // Sem esqueleto empurrando o conteúdo: a aba já está desenhada e troca
+    // na hora. O efeito de entrada dos cartões continua no CSS.
   });
 });
 
@@ -4295,18 +4598,22 @@ porBusca('#listaUsuarios','#listaUsuarios .usuario','Buscar usuário');
 
 /* 9 Velocity Tilt: inclina conforme velocidade da rolagem, volta sozinho */
 if(!semMovimento){
-  var ultimoY=window.scrollY,ultimoT=performance.now(),voltando=null;
+  var ultimoY=window.scrollY,ultimoT=performance.now(),voltando=null,tiltAgendado=false;
   window.addEventListener('scroll',function(){
-    var agora=performance.now(),dt=Math.max(1,agora-ultimoT);
-    var velocidade=(window.scrollY-ultimoY)/dt;ultimoY=window.scrollY;ultimoT=agora;
-    var giro=Math.max(-1.6,Math.min(1.6,velocidade*1.4));
-    document.querySelectorAll('.pagina.ativa .card,.pagina.ativa details.corte-card').forEach(function(c){
-      c.classList.add('inclinando');
-      c.style.transform='perspective(700px) rotateX('+(-giro).toFixed(2)+'deg)';});
-    clearTimeout(voltando);
-    voltando=setTimeout(function(){
-      document.querySelectorAll('.inclinando').forEach(function(c){
-        c.classList.remove('inclinando');c.style.transform='';});},130);
+    if(tiltAgendado)return;tiltAgendado=true;
+    requestAnimationFrame(function(){
+      tiltAgendado=false;
+      var agora=performance.now(),dt=Math.max(1,agora-ultimoT);
+      var velocidade=(window.scrollY-ultimoY)/dt;ultimoY=window.scrollY;ultimoT=agora;
+      var giro=Math.max(-1.6,Math.min(1.6,velocidade*1.4));
+      document.querySelectorAll('.pagina.ativa .card,.pagina.ativa details.corte-card').forEach(function(c){
+        c.classList.add('inclinando');
+        c.style.transform='perspective(700px) rotateX('+(-giro).toFixed(2)+'deg)';});
+      clearTimeout(voltando);
+      voltando=setTimeout(function(){
+        document.querySelectorAll('.inclinando').forEach(function(c){
+          c.classList.remove('inclinando');c.style.transform='';});},130);
+    });
   },{passive:true});
 }
 

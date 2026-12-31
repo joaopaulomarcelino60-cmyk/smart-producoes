@@ -617,3 +617,65 @@ grant update (goal, closed, locked, close_choice, close_decided_by, close_decide
 drop policy if exists weeks_update on public.weeks;
 create policy weeks_update on public.weeks for update
   using (public.is_manager()) with check (public.is_manager());
+
+-- ---------- Resposta rápida do recado (2026-12-31) ----------
+-- OK / Entendi / Já estou a caminho / Já terminei. Idempotente, não apaga
+-- dados. Só destinatário responde (recado para todos ou marcado na lista);
+-- remetente não responde ao próprio recado. Quem enviou e o dono veem quem
+-- respondeu; outro gerente que só recebeu não vê a lista de respostas.
+create table if not exists public.message_replies (
+  message_id uuid not null references public.messages(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  response text not null check (response in ('ok','entendi','a_caminho','terminei')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+create index if not exists idx_message_replies_message
+  on public.message_replies (message_id, updated_at);
+alter table public.message_replies enable row level security;
+revoke all on public.message_replies from public, anon;
+grant select, insert, update, delete on public.message_replies to authenticated;
+drop policy if exists msg_reply_select on public.message_replies;
+create policy msg_reply_select on public.message_replies for select using (
+  public.is_approved() and (
+    user_id = auth.uid()
+    or public.is_owner()
+    or exists (
+      select 1 from public.messages m
+      where m.id = message_id and m.author_id = auth.uid()
+    )
+  )
+);
+drop policy if exists msg_reply_insert on public.message_replies;
+create policy msg_reply_insert on public.message_replies for insert with check (
+  public.is_approved() and user_id = auth.uid() and exists (
+    select 1 from public.messages m
+    where m.id = message_id
+      and m.author_id <> auth.uid()
+      and (m.recipient_ids is null or auth.uid() = any (m.recipient_ids))
+  )
+);
+drop policy if exists msg_reply_update on public.message_replies;
+create policy msg_reply_update on public.message_replies for update
+  using (public.is_approved() and user_id = auth.uid())
+  with check (
+    public.is_approved() and user_id = auth.uid() and exists (
+      select 1 from public.messages m
+      where m.id = message_id
+        and m.author_id <> auth.uid()
+        and (m.recipient_ids is null or auth.uid() = any (m.recipient_ids))
+    )
+  );
+drop policy if exists msg_reply_delete on public.message_replies;
+create policy msg_reply_delete on public.message_replies for delete using (
+  user_id = auth.uid() or public.is_owner()
+);
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables
+                 where pubname='supabase_realtime' and schemaname='public'
+                   and tablename='message_replies') then
+    execute 'alter publication supabase_realtime add table public.message_replies';
+  end if;
+end $$;

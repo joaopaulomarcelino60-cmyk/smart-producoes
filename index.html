@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-54">
+<meta name="app-version" content="2026-12-30-55">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1142,6 +1142,16 @@ body.notif-tela-aberta{overflow:hidden}
  z-index:94;background:rgba(18,40,63,.92);color:#fff;border:1px solid rgba(255,178,94,.65);
  border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 8px 22px rgba(8,20,38,.35);
  pointer-events:none;white-space:nowrap}
+
+/* v55: aba Conta com o rosto da pessoa; perfil sai da Notinha. */
+nav#abas button .foto-aba-conta{display:block;width:29px;height:29px;margin:0 auto 2px;border-radius:50%;object-fit:cover;border:2px solid #ffb25e;background:#fff}
+nav#abas button{font-size:11.5px}
+nav#abas button .ic{font-size:21px}
+@media (max-width:380px){nav#abas button{font-size:10.5px}nav#abas button .ic{font-size:19px}nav#abas button .foto-aba-conta{width:26px;height:26px}}
+#pag-conta .perfil-card img{width:104px;height:104px}
+.conta-info{margin-top:14px;display:grid;gap:8px}
+.conta-info div{background:#fffaf2;border:2px solid #e8d9c4;border-radius:14px;padding:10px 12px;color:#2c3542}
+.conta-info b{color:#a64b00}
 </style>
 </head>
 <body>
@@ -1276,24 +1286,6 @@ body.notif-tela-aberta{overflow:hidden}
   <div id="app" class="oculto">
     <!-- NOTINHA -->
     <section class="pagina" id="pag-notinha">
-      <div class="card oculto" id="cardPerfil">
-        <div class="perfil-card">
-          <img id="fotoTopo" alt="Sua foto">
-          <div class="perfil-info">
-            <div class="nome" id="nomeTopo"></div>
-            <div class="cat" id="catTopo"></div>
-            <div class="email" id="emailTopo"></div>
-            <div class="termos-check oculto" id="termosTopo" title="Privacidade e regras de uso aceitas">Termos aceitos <span aria-hidden="true">✓</span></div>
-            <button class="link-sair" id="btnSair" type="button">↪ Sair da conta</button>
-            <div class="passkey-box oculto" id="passkeyPerfilBox">
-              <p><strong>Entrar com biometria/PIN</strong><br>Ative uma vez neste aparelho. Nas próximas vezes, confirme no celular para entrar. Email e senha continuam como reserva.</p>
-              <button class="btn bloco sec" id="btnAtivarPasskey" type="button">🔐 Ativar passkey</button>
-              <p class="pequeno-txt oculto" id="passkeyPerfilMsg"></p>
-            </div>
-          </div>
-          <button class="btn-editar" id="btnEditarPerfil" type="button">Editar</button>
-        </div>
-      </div>
       <div class="meta-topo oculto" id="metaTopo"></div>
       <div class="oculto" id="cardLancar">
         <h2 class="titulo-pagina">Lançar corte</h2>
@@ -1437,6 +1429,42 @@ body.notif-tela-aberta{overflow:hidden}
         <button class="btn bloco" id="btnIAAjuda" type="button">Perguntar para a Smart Jeans</button>
         <div class="leitura oculto" id="iaResposta"></div></div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
+      <div class="card"><h2>Colocar na tela do celular</h2>
+        <p>Toque no botão para instalar na tela inicial. Fica como aplicativo, sem precisar atualizar.</p>
+        <button class="btn bloco verde" id="btnInstalar" type="button">Instalar na tela inicial</button>
+        <p class="pequeno-txt" id="instalarAjuda">Se abriu pelo Messenger, abra este link no navegador do celular. Se o botão não instalar, use o menu do navegador: “Adicionar à tela inicial”.</p></div>
+    </section>
+
+    <!-- CONTA -->
+    <section class="pagina" id="pag-conta">
+      <h2 class="titulo-pagina">Conta</h2>
+      <div class="card oculto" id="cardPerfil">
+        <div class="perfil-card">
+          <img id="fotoTopo" alt="Sua foto">
+          <div class="perfil-info">
+            <div class="nome" id="nomeTopo"></div>
+            <div class="cat" id="catTopo"></div>
+            <div class="email" id="emailTopo"></div>
+            <div class="termos-check oculto" id="termosTopo" title="Privacidade e regras de uso aceitas">Termos aceitos <span aria-hidden="true">✓</span></div>
+            <button class="link-sair" id="btnSair" type="button">↪ Sair da conta</button>
+            <div class="passkey-box oculto" id="passkeyPerfilBox">
+              <p><strong>Entrar com biometria/PIN</strong><br>Ative uma vez neste aparelho. Nas próximas vezes, confirme no celular para entrar. Email e senha continuam como reserva.</p>
+              <button class="btn bloco sec" id="btnAtivarPasskey" type="button">🔐 Ativar passkey</button>
+              <p class="pequeno-txt oculto" id="passkeyPerfilMsg"></p>
+            </div>
+          </div>
+          <button class="btn-editar" id="btnEditarPerfil" type="button">Editar</button>
+        </div>
+      </div>
+      <div class="card"><h2>Informações da conta</h2>
+        <div class="conta-info">
+          <div><b>Nome:</b> <span id="contaNome"></span></div>
+          <div><b>Email:</b> <span id="contaEmail"></span></div>
+          <div><b>Cargo:</b> <span id="contaCargo"></span></div>
+          <div><b>Termos:</b> <span id="contaTermos"></span></div>
+        </div>
+        <p class="pequeno-txt" style="margin-top:12px">Para corrigir nome ou foto, toque em Editar no cartão acima. O cargo é escolhido pelo João em Usuários.</p>
+      </div>
       <div class="card"><h2>Privacidade e seus dados</h2>
         <p class="pequeno-txt">Veja quais dados o aplicativo guarda, para que usa, o que vai para a Smart Jeans e como baixar ou pedir a exclusão dos seus dados. Hoje o aplicativo é gratuito: nada é cobrado sem aviso e aceite antes.</p>
         <button class="btn bloco sec" id="btnPrivacidade" type="button">Ler privacidade e regras de uso</button>
@@ -1444,10 +1472,6 @@ body.notif-tela-aberta{overflow:hidden}
         <button class="btn bloco sec" id="btnApagarPrivados" type="button" style="margin-top:10px">Apagar meus valores privados</button>
         <button class="btn bloco sec" id="btnPedirExclusao" type="button" style="margin-top:10px">Pedir exclusão da minha conta</button>
         <div id="privacidadeMsg"></div></div>
-      <div class="card"><h2>Colocar na tela do celular</h2>
-        <p>Toque no botão para instalar na tela inicial. Fica como aplicativo, sem precisar atualizar.</p>
-        <button class="btn bloco verde" id="btnInstalar" type="button">Instalar na tela inicial</button>
-        <p class="pequeno-txt" id="instalarAjuda">Se abriu pelo Messenger, abra este link no navegador do celular. Se o botão não instalar, use o menu do navegador: “Adicionar à tela inicial”.</p></div>
     </section>
 
     <!-- USUÁRIOS (só dono) -->
@@ -1461,6 +1485,7 @@ body.notif-tela-aberta{overflow:hidden}
   <button data-pag="recado"><span class="ic">📣</span>Recado</button>
   <button data-pag="costureiro"><span class="ic">✂</span>Costureiro</button>
   <button data-pag="sugestao"><span class="ic">💡</span>Sugestão</button>
+  <button data-pag="conta"><img class="foto-aba-conta" id="fotoAbaConta" alt="">Conta</button>
   <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👤👤</span>Usuários</button>
 </nav>
 
@@ -1622,7 +1647,8 @@ const podeMandarRecado=()=>ehGerente()||ehPatroes();
 const rotuloCategoria=c=>c==='gerente'?'Gerente de produção':c==='costureiro'?'Costureiro':c==='auxiliar'?'Auxiliar':c==='patroes'?'Patrões':'';
 const classeSeloCargo=(c,dono)=>'cargo-selo cargo-selo-'+(dono?'dono':['gerente','costureiro','auxiliar','patroes'].includes(c)?c:'sem');
 const seloCargoHTML=(c,dono)=>`<span class="${classeSeloCargo(c,dono)}">${esc(dono?'Dono do aplicativo':(rotuloCategoria(c)||'Aguardando categoria'))}</span>`;
-function atualizarCheckTermos(){const el=$('termosTopo');if(el)el.classList.toggle('oculto',!(perfil&&perfil.consent_version===AVISO_VERSAO));}
+function atualizarConta(){if(!perfil)return;const f=$('fotoAbaConta');if(f&&perfil.photo_data)f.src=perfil.photo_data;const n=$('contaNome');if(n)n.textContent=perfil.full_name||'';const e=$('contaEmail');if(e)e.textContent=perfil.email||(eu&&eu.email)||'';const c=$('contaCargo');if(c)c.textContent=ehDono()?'Dono do aplicativo':(rotuloCategoria(perfil.category)||'Aguardando categoria');const t=$('contaTermos');if(t)t.textContent=perfil.consent_version===AVISO_VERSAO?'Termos aceitos ✓':'Ainda não aceitos';}
+function atualizarCheckTermos(){const el=$('termosTopo');if(el)el.classList.toggle('oculto',!(perfil&&perfil.consent_version===AVISO_VERSAO));const t=$('contaTermos');if(t&&perfil)t.textContent=perfil.consent_version===AVISO_VERSAO?'Termos aceitos ✓':'Ainda não aceitos';}
 async function carregarMeuConsentimento(alvo){
   if(!alvo)return alvo;
   try{
@@ -2979,7 +3005,7 @@ async function iniciar(){
   // vez logo ao entrar; depois some e não aparece de novo.
   await exigirAceiteRegras();
   $('cardPerfil').classList.remove('oculto');
-  $('fotoTopo').src=perfil.photo_data;$('nomeTopo').textContent=perfil.full_name;
+  $('fotoTopo').src=perfil.photo_data;$('nomeTopo').textContent=perfil.full_name;atualizarConta();
   $('emailTopo').textContent=perfil.email;
   $('catTopo').className='cat '+classeSeloCargo(perfil.category,ehDono());
   $('catTopo').textContent=ehDono()?'Dono do aplicativo':(rotuloCategoria(perfil.category)||'Aguardando categoria');
@@ -3396,6 +3422,7 @@ function desenharAba(nome){
   else if(nome==='costureiro'){desenharCostureiro();}
   else if(nome==='sugestao'){desenharSugestoes();}
   else if(nome==='usuarios'){desenharUsuarios();}
+  else if(nome==='conta'){atualizarConta();atualizarCheckTermos();}
   _abasDesenhadas.add(nome);
 }
 function desenharMeta(){
@@ -3740,7 +3767,7 @@ $('btnEditarPerfil').onclick=()=>{
     const {error}=await sb.from('profiles').update(dados).eq('id',eu.id);
     if(error)return toast(traduzErro(error.message));
     perfil.full_name=nome;if(novaFoto)perfil.photo_data=novaFoto;
-    $('nomeTopo').textContent=nome;$('fotoTopo').src=perfil.photo_data;
+    $('nomeTopo').textContent=nome;$('fotoTopo').src=perfil.photo_data;atualizarConta();
     fecharModal();toast('Perfil salvo.');};
 };
 document.querySelectorAll('#recadoModo button').forEach(b=>b.onclick=()=>{
@@ -5393,7 +5420,7 @@ function textoPrivacidadeHTML(){
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do dono, para aprovar e organizar. Sugestão recebida só o dono lê. Recado selecionado só quem foi marcado e quem mandou.</p>
   <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha, foto do perfil e ganho de outra pessoa não são enviados. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
-  <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Sugestão, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao dono; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar no perfil.</p>
+  <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao dono; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
   <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta, mandam recado e sugerem pacotes sem editar corte; só o dono aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo dono.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
   <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>

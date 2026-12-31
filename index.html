@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-95">
+<meta name="app-version" content="2026-12-30-96">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-95">
+<link rel="manifest" href="manifest.json?v=2026-12-30-96">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1753,6 +1753,30 @@ body.modal-aberta .modal-fundo{padding-top:calc(76px + env(safe-area-inset-top))
 body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegacao{display:none!important}
 @media(max-width:520px){body.voltar-visivel header{padding-left:132px}#btnVoltarNavegacao{max-width:58vw;padding:8px 11px}}
 @media(prefers-reduced-motion:reduce){#btnVoltarNavegacao{transition:none}}
+
+/* v96: subaba Funcionários dentro do menu, igual referência Nuvio:
+   Funções do patrão expande e a subaba aparece recuada, com linha
+   vertical ligando ao item pai. Tocar no pai abre Funções; tocar na
+   setinha só expande/recolhe; tocar em Funcionários abre a tela. */
+.menu-grupo-patrao{z-index:1}
+.menu-grupo-patrao.oculto{display:none}
+.menu-patrao-linha{display:flex;align-items:stretch;gap:2px}
+#menuLateral nav#abas .menu-patrao-linha #abaPatrao{flex:1 1 auto;min-width:0;width:auto}
+#menuLateral nav#abas button.btn-expandir-patrao{flex:none;width:48px;min-height:57px;padding:0;justify-content:center;font-size:25px;line-height:1}
+#menuLateral nav#abas button.btn-expandir-patrao span{display:block;transition:transform .26s var(--entra)}
+#menuLateral nav#abas button.btn-expandir-patrao[aria-expanded="true"] span{transform:rotate(180deg)}
+.subabas-patrao{margin:0 0 5px 31px;padding:2px 0 2px 17px;border-left:2px solid rgba(255,217,173,.55)}
+.subabas-patrao[hidden]{display:none}
+#menuLateral nav#abas button.subaba-menu{min-height:50px;padding:7px 10px;margin:2px 0;font-size:16px}
+#menuLateral nav#abas button.subaba-menu .ic{width:33px;height:33px;font-size:21px}
+@media(max-width:380px){
+ #menuLateral nav#abas button.btn-expandir-patrao{width:44px;min-height:54px}
+ .subabas-patrao{margin-left:27px;padding-left:14px}
+ #menuLateral nav#abas button.subaba-menu{min-height:48px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){
+ #menuLateral nav#abas button.btn-expandir-patrao span{transition:none}
+}
 </style>
 </head>
 <body class="abertura-ativa entrada-pendente">
@@ -2102,7 +2126,15 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
   <button data-pag="costureiro" aria-label="Costureiro" title="Costureiro"><span class="ic">✂</span><span class="rotulo-aba">Costureiro</span></button>
   <button data-pag="sugestao" aria-label="Sugestão" title="Sugestão"><span class="ic">💡</span><span class="rotulo-aba">Sugestão</span></button>
   <button data-pag="conta" aria-label="Conta" title="Conta"><img class="foto-aba-conta" id="fotoAbaConta" alt=""><span class="rotulo-aba">Conta</span></button>
-  <button data-pag="patrao" id="abaPatrao" class="oculto" aria-label="Funções do patrão" title="Funções do patrão"><span class="ic">👑</span><span class="rotulo-aba">Funções do patrão</span></button>
+  <div class="menu-grupo-patrao oculto" id="grupoMenuPatrao">
+    <div class="menu-patrao-linha">
+      <button data-pag="patrao" id="abaPatrao" aria-label="Funções do patrão" title="Funções do patrão"><span class="ic">👑</span><span class="rotulo-aba">Funções do patrão</span></button>
+      <button id="btnExpandirPatrao" class="btn-expandir-patrao" type="button" aria-expanded="false" aria-controls="subabasPatrao" aria-label="Mostrar subaba Funcionários" title="Mostrar subaba Funcionários" onclick="alternarSubabaPatrao()"><span aria-hidden="true">⌄</span></button>
+    </div>
+    <div class="subabas-patrao" id="subabasPatrao" hidden>
+      <button id="subabaFuncionarios" class="subaba-menu" type="button" data-subaba="funcionarios" aria-label="Funcionários" title="Funcionários" onclick="abrirFuncionariosMenu()"><span class="ic">👥</span><span class="rotulo-aba">Funcionários</span></button>
+    </div>
+  </div>
   <button data-pag="usuarios" id="abaUsuarios" class="oculto" aria-label="Usuários" title="Usuários"><span class="ic">👤👤</span><span class="rotulo-aba">Usuários</span></button>
 </nav>
 </aside>
@@ -2254,6 +2286,36 @@ let faltasResumo={}, faltasDetalhe={}, equipeCostura=[];
 let pagamentos={}, avisosValor=[], folhaPatroes=null, folhaPatroesErro=null, cortesSelecionadosPagamento=new Set();
 let contasFuncionarios=null, contasFuncionariosErro=null; // v91: todas as contas, sem salário de pendente/bloqueado
 let filtroSalariosCargo='todos', salarioPessoaAberta=null, salariosTela='funcoes'; // v90: Funções → Funcionários → ficha
+let subabaPatraoAberta=false; // v96: subaba Funcionários expandida no menu
+function definirSubabaPatraoAberta(aberta){
+  subabaPatraoAberta=!!aberta;
+  const sub=$('subabasPatrao'),btn=$('btnExpandirPatrao');
+  if(sub)sub.hidden=!subabaPatraoAberta;
+  if(btn){btn.setAttribute('aria-expanded',subabaPatraoAberta?'true':'false');
+    btn.setAttribute('aria-label',subabaPatraoAberta?'Esconder subaba Funcionários':'Mostrar subaba Funcionários');
+    btn.title=subabaPatraoAberta?'Esconder subaba Funcionários':'Mostrar subaba Funcionários';}
+  requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
+}
+window.alternarSubabaPatrao=()=>{
+  if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem os funcionários e salários. Obrigado.');
+  definirSubabaPatraoAberta(!subabaPatraoAberta);
+};
+function sincronizarMenuPatrao(){
+  const grupo=$('grupoMenuPatrao');
+  if(grupo)grupo.classList.toggle('oculto',!podePatroes());
+  if(!podePatroes())definirSubabaPatraoAberta(false);
+}
+function sincronizarSelecaoSubabaFuncionarios(){
+  const sub=$('subabaFuncionarios'),pai=$('abaPatrao');if(!sub)return;
+  const ativa=salariosTela==='funcionarios'||salariosTela==='ficha';
+  sub.classList.toggle('sel',ativa);
+  if(ativa){sub.setAttribute('aria-current','page');definirSubabaPatraoAberta(true);
+    if(pai){pai.classList.remove('sel');pai.removeAttribute('aria-current');}}
+  else{sub.removeAttribute('aria-current');
+    const pag=$('pag-patrao');
+    if(pai&&pag&&pag.classList.contains('ativa')){
+      pai.classList.add('sel');pai.setAttribute('aria-current','page');}}
+}
 let meuPixCnpj=null, meuPixConhecido=false, _avisoPixUltimoMostradoEm=0;
 let notificacoes=[], notificacoesDisponiveis=true; const _notifMetaPedidas=new Set(); let _notifSemanaPedida='';
 let filtroQuadro='semana';
@@ -4104,7 +4166,7 @@ async function iniciar(){
     if(abaUrl&&['quadro','grafico','notinha','recado','costureiro','sugestao','conta','patrao'].includes(abaUrl))
       setTimeout(()=>irParaAba(abaUrl),350);}catch(e){}
   $('abaUsuarios').classList.remove('oculto');
-  $('abaPatrao').classList.toggle('oculto',!podePatroes()); // v81: João ou cargo Patrões
+  sincronizarMenuPatrao(); // v81/v96: João ou cargo Patrões; subaba Funcionários dentro do menu
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.add('oculto'); // v81: João e Patrões usam na aba Funções do patrão
   $('cardLancar').classList.toggle('oculto',!podeEditarCortes()); // v88 Patrões na Notinha
@@ -4135,7 +4197,8 @@ let perfisCache={},_dadosDonoSujos=true,_equipeRecadoSuja=true,_autoresRecadoSuj
 let _dadosDonoEm=0,_equipeRecadoEm=0,_autoresRecadoEm=0;
 function paginaAtivaNome(){
   const b=document.querySelector('nav#abas button.sel');
-  return b?b.dataset.pag:'quadro';
+  if(b&&b.dataset.subaba==='funcionarios')return 'patrao';
+  return b?(b.dataset.pag||'quadro'):'quadro';
 }
 function chaveCacheSemana(s){return 'smart-producoes:semana:'+s.year+'-'+s.month+'-'+s.week_no;}
 async function garantirSemana(){
@@ -6530,6 +6593,7 @@ function mostrarTelaPatrao(tela,opcoes={}){
   document.querySelectorAll('.pagina').forEach(pg=>
     pg.classList.toggle('ativa',pg.id===paginas[salariosTela]));
   desenharPatrao();
+  sincronizarSelecaoSubabaFuncionarios();
   if(opcoes.rolarTopo!==false)window.scrollTo({top:0});
   atualizarBotaoVoltar();
 }
@@ -6537,6 +6601,20 @@ window.abrirFuncionarios=()=>{
   if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem os funcionários e salários. Obrigado.');
   registrarNavegacao({tipo:'subtela',nome:'funcoes',rotulo:'Funções do patrão'});
   mostrarTelaPatrao('funcionarios');
+};
+window.abrirFuncionariosMenu=async()=>{
+  if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem os funcionários e salários. Obrigado.');
+  const anterior=paginaAtivaNome();
+  fecharMenuLateral(false);
+  if(anterior!=='patrao')registrarTrocaAba(anterior,'patrao');
+  document.querySelectorAll('nav#abas button').forEach(x=>{
+    x.classList.toggle('sel',x.id==='abaPatrao');
+    if(x.id==='abaPatrao')x.setAttribute('aria-current','page');
+    else x.removeAttribute('aria-current');
+  });
+  await garantirDadosAba('patrao');
+  window.abrirFuncionarios();
+  desenharMeta();atualizarBotaoVoltar();
 };
 window.voltarFuncoesPatrao=async()=>{
   const anterior=pilhaNavegacao[pilhaNavegacao.length-1];
@@ -6767,25 +6845,6 @@ function htmlBonusPatroes(){
   </div>`;
 }
 
-function htmlBotaoFuncionarios(){
-  if(!podePatroes())return '';
-  const pessoas=folhaPatroes&&Array.isArray(folhaPatroes.people)?folhaPatroes.people:[];
-  const total=folhaPatroes?resumoSalarios(pessoas):null;
-  return `<div class="card pagamento-card"><h2>👥 Funcionários</h2>
-    <p class="pequeno-txt">Todas as contas criadas aparecem. Aprovado mostra quanto pagar; aguardando/bloqueado fica identificado sem salário. Toque num aprovado para abrir a ficha completa com salário, contas, recebido, falta e Pix CNPJ.</p>
-    <button class="btn bloco" id="btnFuncionariosTopo" type="button" onclick="abrirFuncionarios()">Abrir Funcionários ›</button>
-    ${total?`<div class="salarios-resumo" style="margin-top:10px">
-      <div><span class="rot">Contas</span><b>${resumoContasFuncionarios(pessoas).total}</b></div>
-      <div><span class="rot">Aprovados</span><b>${total.quantidade}</b></div>
-      <div><span class="rot">Aguardando</span><b>${resumoContasFuncionarios(pessoas).aguardando??'—'}</b></div>
-      <div><span class="rot">Bloqueados</span><b>${resumoContasFuncionarios(pessoas).bloqueados??'—'}</b></div>
-      <div><span class="rot">Total a pagar</span><b>${dinheiro(total.totalPagar)}</b></div>
-      <div><span class="rot">Recebido</span><b>${dinheiro(total.recebido)}</b></div>
-      <div><span class="rot">Falta dos cortes</span><b>${dinheiro(total.falta)}</b></div>
-    </div>`:'<p class="pequeno-txt">Abra para carregar a lista de funcionários e salários.</p>'}
-  </div>`;
-}
-
 // ---------- Funções do patrão (v81, João Administrador e cargo Patrões) ----------
 function desenharFuncionarios(){
   const el=$('funcionariosArea');if(!el)return;
@@ -6837,7 +6896,6 @@ function desenharPatrao(){
     return u&&u.category==='patroes';}).length:0;
   el.innerHTML=`<h2 class="titulo-pagina">👑 Funções do patrão</h2>
     <p class="sub-pagina">Tudo dos Patrões reunido só aqui: pagamento, conferência, salários, bônus, Pix e prioridade. Nas outras abas não fica duplicado.</p>
-    ${htmlBotaoFuncionarios()}
     <div class="card prioridade-patroes"><h2>⭐ Prioridade dos Patrões</h2>
       <div class="patrao-resumo">
         <div><b>${pendPacotes}</b>sugestões de pacotes aguardando</div>
@@ -6856,8 +6914,8 @@ function desenharPatrao(){
   const cs=$('cardSugestoes');if(cs)cs.classList.toggle('oculto',!ehDono());
   desenharSugestoesPacotes();
   desenharSugestoes();
-  // v95: subaba Funcionários logo abaixo do título de Funções do patrão,
-  // visível sem rolar e sem duplicado no fim; clicar abre outra tela.
+  // v96: Funcionários é subaba dentro do menu (Funções do patrão expande);
+  // sem card/botão duplicado nesta página. A tela/ficha/Voltar continuam.
 }
 
 // ---------- Costureiro (tesoura) ----------
@@ -7434,10 +7492,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuLateralAberto()
 $('fundoMenuLateral').onclick=()=>fecharMenuLateral(true);
 
 // ---------- Abas (cada uma sua página) ----------
-document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=async()=>{
+document.querySelectorAll('nav#abas button[data-pag]').forEach(b=>b.onclick=async()=>{
   const _abaAnterior=paginaAtivaNome();
-  if(b.dataset.pag==='patrao'&&_abaAnterior==='patrao'){
+  if(b.dataset.pag==='patrao'){
+    // v96: tocar em Funções do patrão abre a página do patrão e deixa a
+    // subaba Funcionários expandida no menu para o próximo toque.
     salariosTela='funcoes';salarioPessoaAberta=null;
+    definirSubabaPatraoAberta(true);
   }
   // Selecionar navega e o menu popup fecha sozinho.
   fecharMenuLateral(false);
@@ -8153,7 +8214,7 @@ if(nav){
 
 /* 5 Skeleton Handoff: ao trocar de aba, esqueleto curto vira conteúdo */
 var esqueletosVistos={};
-document.querySelectorAll('nav#abas button').forEach(function(b){
+document.querySelectorAll('nav#abas button[data-pag]').forEach(function(b){
   b.addEventListener('click',function(){
     var pag=document.getElementById('pag-'+b.dataset.pag);
     if(!pag||semMovimento||esqueletosVistos[b.dataset.pag])return;

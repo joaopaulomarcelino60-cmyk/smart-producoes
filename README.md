@@ -709,3 +709,11 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
 - Removido o duplicado do fim da página: só há uma subaba/botão Funcionários, no topo.
 - Preservado: clicar abre **outra tela** só de funcionários/perfis; tocar num aprovado abre a **ficha em outra tela**; **Voltar** continua ficha → Funcionários → Funções do patrão.
 - Sem SQL novo e sem novo aceite de termos. Publicar depois só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-95.
+
+
+## v96 — Subaba Funcionários dentro do menu (local)
+- Referência da foto Nuvio (Vendas expande Pedidos/Clientes/Relatórios): no menu, **Funções do patrão** tem setinha que expande a subaba **👥 Funcionários** recuada dentro do menu, com linha vertical ligando ao item pai.
+- Tocar em **Funções do patrão** abre a página do patrão e deixa a subaba expandida; tocar na setinha só expande/recolhe sem navegar; tocar em **Funcionários** fecha o menu e abre a tela de funcionários.
+- Removido o card/botão Funcionários do topo da página (v95), sem duplicado. Preservado: tela separada de funcionários/perfis, ficha em outra tela, **Voltar** ficha → Funcionários → Funções do patrão, salários/Pix/edição e privacidade.
+- Só João Administrador e cargo Patrões veem o grupo/subaba; gerente, costureiro e auxiliar não veem.
+- Sem SQL novo e sem novo aceite de termos. Publicar depois só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-96.

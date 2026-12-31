@@ -679,3 +679,20 @@ begin
     execute 'alter publication supabase_realtime add table public.message_replies';
   end if;
 end $$;
+
+-- ---------- Check de termos aceitos na lista do dono ----------
+-- Só um sim/não (sem data nem dado extra); aceite continua uma vez.
+drop function if exists public.owner_profiles();
+create function public.owner_profiles()
+returns table (id uuid, email text, full_name text, photo_data text,
+               status text, category text, created_at timestamptz,
+               termos_aceitos boolean)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.email, p.full_name, p.photo_data, p.status, p.category,
+         p.created_at, (p.consent_version = '2026-12-30')
+  from public.profiles p
+  where public.is_owner()
+  order by p.created_at
+$$;
+revoke all on function public.owner_profiles() from public, anon;
+grant execute on function public.owner_profiles() to authenticated;

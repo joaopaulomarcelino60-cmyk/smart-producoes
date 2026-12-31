@@ -597,3 +597,17 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
 - SQL v82 idempotente no fim do `schema.sql`, sem novo aceite de
   termos. Publicar depois: rodar só a seção v82 no Supabase e subir
   `index.html` (+ README). Versão de tela 2026-12-30-82.
+
+
+## Versão 83 — abertura só com a logozinha (local)
+
+- Splash no método Pinterest: somente a logo SP aprovada no centro,
+  sobre fundo jeans limpo. A logo surge, assenta e expande revelando
+  login/app; toque pula e movimento reduzido encurta a vinheta.
+- Na abertura não aparece o nome Smart Produções, nem quadro de giz,
+  coração ou linha. Login, menu e identidade do aplicativo continuam
+  com o nome normalmente.
+- Botões flutuantes continuam escondidos durante a abertura e só
+  entram depois dela e da tela de entrada pronta.
+- Sem SQL novo e sem novo aceite de termos. Publicar só `index.html`
+  (+ README/testes fora do site). Versão de tela 2026-12-30-83.

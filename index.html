@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-82">
+<meta name="app-version" content="2026-12-30-83">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-82">
+<link rel="manifest" href="manifest.json?v=2026-12-30-83">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -192,50 +192,28 @@ nav#abas button.sel{color:#ffb25e}
 .auth-cartao label.lembrar input[type=checkbox]{width:26px;height:26px;flex:0 0 26px;margin:1px 0 0;accent-color:var(--laranja);cursor:pointer}
 .auth-cartao label.lembrar strong{display:block;font-size:16px;line-height:1.3}
 .auth-cartao label.lembrar small{display:block;font-size:13px;font-weight:500;color:#4c6072;line-height:1.35;margin-top:3px}
-/* Tela de abertura: quadro de giz em tela cheia, estilo entrada de aplicativo */
-#abertura{position:fixed;inset:0;z-index:999;overflow:hidden;padding:clamp(10px,2.5vw,22px);text-align:center;cursor:pointer;color:#fff;
-background:
- repeating-linear-gradient(93deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),
- repeating-linear-gradient(0deg,rgba(59,32,10,.16) 0 3px,transparent 3px 13px),
- linear-gradient(145deg,#c98d4b 0%,#8a5a2b 38%,#65401c 68%,#a9743a 100%);
-transition:opacity .45s ease}
+/* v83: abertura só com a logozinha SP, método Pinterest.
+   Logo central surge, assenta e expande revelando login/app.
+   Sem nome Smart Produções, sem quadro de giz, coração ou linha. */
+#abertura{position:fixed;inset:0;z-index:999;overflow:hidden;cursor:pointer;
+ display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+ background:
+  repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 4px),
+  repeating-linear-gradient(-45deg,rgba(0,0,0,.10) 0 2px,transparent 2px 4px),
+  linear-gradient(160deg,#274b73 0%,#1d3a5f 45%,#162c49 100%);
+ transition:opacity .38s ease}
 #abertura.some{opacity:0;pointer-events:none}
-#abertura .quadroAbertura{position:relative;width:100%;height:100%;overflow:hidden;border-radius:8px;
-display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px 18px 58px;
-background:
- radial-gradient(ellipse at 20% 16%,rgba(255,255,255,.11),transparent 44%),
- radial-gradient(ellipse at 84% 86%,rgba(255,255,255,.08),transparent 42%),
- radial-gradient(ellipse at 58% 38%,rgba(255,255,255,.045),transparent 52%),
- repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px),
- linear-gradient(165deg,#294f3f 0%,#183b2e 52%,#0f2b21 100%);
-box-shadow:inset 0 0 0 3px rgba(0,0,0,.38),inset 0 0 70px rgba(0,0,0,.52),0 10px 28px rgba(0,0,0,.35);
-transform-origin:50% 46%;will-change:transform;
-animation:quadroAberturaEntra .65s cubic-bezier(.16,1,.3,1) both,quadroZoomCamera .85s 2.22s cubic-bezier(.55,0,.85,.36) both}
-#abertura .quadroAbertura:before{content:"";position:absolute;left:22px;right:22px;bottom:18px;height:6px;border-radius:99px;
-background:linear-gradient(90deg,transparent,rgba(255,255,255,.30) 18%,rgba(255,255,255,.13) 82%,transparent)}
-#abertura .coracaoGiz{position:absolute;right:clamp(20px,6vw,54px);top:clamp(20px,6vh,48px);color:#ff9db8;
-font-size:clamp(26px,7vw,42px);opacity:0;transform:rotate(9deg) scale(.7);
-text-shadow:0 0 2px rgba(255,255,255,.55);animation:coracaoGiz .35s 1.95s ease-out both}
-#abertura h1{font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:clamp(40px,11vw,78px);line-height:1.18;letter-spacing:1px;color:#fdfdf8;margin:0;
-text-shadow:0 0 1px rgba(255,255,255,.92),1px 1px 0 rgba(255,255,255,.35),-1px 0 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.45)}
-#abertura h1 .giz{display:inline-block;opacity:0;transform:translateY(6px) rotate(-4deg) scale(.7);filter:blur(2px);
-animation:gizEscreve .22s ease-out both;animation-delay:var(--d)}
-#abertura h1 .giz.espaco{width:.38em}
-#abertura h1 .giz.amarelo{color:#ffe98a}
-#abertura .riscoGiz{width:min(76vw,420px);height:12px;margin-top:-10px}
-#abertura .riscoGiz path{stroke:#ffb35c;stroke-width:4.5;fill:none;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;
-animation:riscoGiz .6s 1.78s ease-out both}
-@keyframes gizEscreve{0%{opacity:0;transform:translateY(6px) rotate(-4deg) scale(.7);filter:blur(2px)}
-60%{opacity:1;filter:blur(0)}
-100%{opacity:1;transform:translateY(0) rotate(var(--r,0deg)) scale(1);filter:blur(0)}}
-@keyframes riscoGiz{to{stroke-dashoffset:0}}
-@keyframes quadroAberturaEntra{from{opacity:.35;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
-/* Depois da escrita de giz, a câmera aproxima com zoom no quadro antes de abrir a próxima tela. */
-@keyframes quadroZoomCamera{from{transform:scale(1)}to{transform:scale(1.62)}}
-@keyframes coracaoGiz{to{opacity:.92;transform:rotate(9deg) scale(1)}}
-#abertura .pular{position:absolute;left:0;right:0;bottom:34px;font-size:15px;opacity:0;animation:aberturaSobe .7s 2.05s ease both}
-@keyframes aberturaSobe{from{opacity:0;transform:translateY(18px)}to{opacity:.88;transform:none}}
-@media (prefers-reduced-motion:reduce){#abertura .quadroAbertura,#abertura .coracaoGiz,#abertura h1 .giz,#abertura .riscoGiz path,#abertura .pular{animation:none}#abertura .coracaoGiz,#abertura h1 .giz{opacity:1;transform:none;filter:none}#abertura .riscoGiz path{stroke-dashoffset:0}#abertura .pular{opacity:.88}}
+#abertura .logo-abertura{animation:logoSPAbertura .72s cubic-bezier(.2,1.18,.32,1) both;
+ transition:transform .38s cubic-bezier(.55,0,.85,.36),opacity .38s ease,filter .38s ease;will-change:transform,opacity}
+#abertura.some .logo-abertura{animation:none;transform:scale(2.15);opacity:0;filter:blur(2px)}
+@keyframes logoSPAbertura{
+ 0%{opacity:0;transform:scale(.68)}
+ 58%{opacity:1;transform:scale(1.045)}
+ 100%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+ #abertura,#abertura .logo-abertura{transition:none}
+ #abertura .logo-abertura{animation:none}
+ #abertura.some .logo-abertura{transform:none;filter:none}}
 
 /* Tema combinado em todo o aplicativo: jeans, cartão branco com costura
    laranja, quadro verde de giz e botões grandes. Nada de tela preta simples,
@@ -840,10 +818,7 @@ details.corte-card[open ] .corte-detalhe{animation:menuNasce .24s ease both;tran
 .chat-ia-confirma .nao{background:#f3e3cf;color:#8a3d05}
 
 /* ===== Reel DhDc6MKDXnK: hero, vidro fosco, hover, grade e respiro ===== */
-/* 1 Hero: abertura e login compostos como primeira tela */
-#abertura{padding:clamp(14px,3vw,28px)}
-#abertura .quadroAbertura{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:48px 12px 76px}
-#abertura h1{max-width:100%;white-space:nowrap;text-wrap:nowrap;font-size:clamp(26px,8.4vw,72px);letter-spacing:0}
+/* 1 Hero: login composto como primeira tela depois da logo */
 .auth-nome{white-space:nowrap;font-size:clamp(24px,7.6vw,46px)}
 #telaAuth{padding:clamp(8px,3vh,28px) 0 18px}
 .auth-cartao{max-width:560px;margin:0 auto 18px;padding:26px 22px 24px}
@@ -1382,12 +1357,10 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
  #menuLateral,.menu-lateral-titulo,nav#abas button .rotulo-aba,.btn-fechar-menu{transition:none}
 }
 
-/* v67: logo SP aprovada em abertura, login e painel lateral. */
-.logo-abertura{display:block;width:clamp(118px,30vw,172px);height:auto;aspect-ratio:1;object-fit:cover;
+/* v67/v83: logo SP aprovada; na abertura ela fica sozinha no centro. */
+.logo-abertura{display:block;width:clamp(132px,34vw,196px);height:auto;aspect-ratio:1;object-fit:cover;
  border-radius:24%;border:2px solid rgba(255,217,173,.82);
- box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 0 6px rgba(255,255,255,.08);
- animation:logoSPEntra .55s cubic-bezier(.2,1.25,.35,1) both}
-@keyframes logoSPEntra{from{opacity:0;transform:translateY(12px) scale(.9) rotate(-2deg)}to{opacity:1;transform:none}}
+ box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 0 6px rgba(255,255,255,.08)}
 .logo-login{display:block;width:clamp(92px,24vw,128px);height:auto;aspect-ratio:1;object-fit:cover;
  margin:0 auto 15px;border-radius:24%;border:2px solid rgba(255,217,173,.85);
  box-shadow:0 14px 32px rgba(0,0,0,.42),0 0 0 5px rgba(255,255,255,.08)}
@@ -1396,7 +1369,6 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
 .menu-lateral-topo{flex-direction:column;gap:8px}
 #menuLateral.aberto .menu-lateral-topo{flex-direction:row;gap:12px}
 #menuLateral.aberto .logo-menu-lateral{width:52px;height:52px;border-radius:16px}
-@media (prefers-reduced-motion:reduce){.logo-abertura{animation:none}}
 
 /* v68: sem hambúrguer no topo e trilho lateral espremido.
    A setinha do próprio trilho expande; conteúdo ganha largura, fica
@@ -1686,14 +1658,8 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
 </style>
 </head>
 <body class="abertura-ativa entrada-pendente">
-<div id="abertura" role="button" aria-label="Smart Produções. Toque para pular a abertura">
-  <div class="quadroAbertura">
-    <div class="coracaoGiz" aria-hidden="true">♥</div>
-    <img class="logo-abertura" src="logo-sp-v67.webp" alt="Logo SP do Smart Produções" width="512" height="512">
-    <h1 aria-label="Smart Produções"><span class="giz amarelo" style="--d:0.35s;--r:-2deg">S</span><span class="giz" style="--d:0.44s;--r:1.5deg">m</span><span class="giz" style="--d:0.53s;--r:-1deg">a</span><span class="giz" style="--d:0.62s;--r:2deg">r</span><span class="giz" style="--d:0.71s;--r:-1.5deg">t</span><span class="giz espaco" style="--d:0.80s;--r:0deg"> </span><span class="giz amarelo" style="--d:0.89s;--r:-2deg">P</span><span class="giz" style="--d:0.98s;--r:1.5deg">r</span><span class="giz" style="--d:1.07s;--r:-1deg">o</span><span class="giz" style="--d:1.16s;--r:2deg">d</span><span class="giz" style="--d:1.25s;--r:-1.5deg">u</span><span class="giz" style="--d:1.34s;--r:1deg">ç</span><span class="giz" style="--d:1.43s;--r:-2deg">õ</span><span class="giz" style="--d:1.52s;--r:1.5deg">e</span><span class="giz" style="--d:1.61s;--r:-1deg">s</span></h1>
-    <svg class="riscoGiz" viewBox="0 0 440 12" aria-hidden="true"><path d="M5 8 Q 115 2 220 7 T 435 5"/></svg>
-    <div class="pular">Toque para pular</div>
-  </div>
+<div id="abertura" role="button" aria-label="Toque para pular a abertura">
+  <img class="logo-abertura" src="logo-sp-v67.webp" alt="" aria-hidden="true" width="512" height="512">
 </div>
 <script>
 (function(){
@@ -1707,54 +1673,13 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
     document.body.classList.remove('abertura-ativa');
     if(window.__spTentarLiberarBotoes)window.__spTentarLiberarBotoes();
     abertura.classList.add('some');
-    setTimeout(function(){abertura.remove();},500);
+    setTimeout(function(){abertura.remove();},420);
   }
   abertura.addEventListener('click',fechar);
-  // Escrita de giz, zoom da câmera no quadro e então abre Entrar/Criar conta ou o aplicativo.
-  // Movimento reduzido: vinheta curta, sem segurar a pessoa na abertura.
+  // Só a logozinha: surge no centro, assenta e expande revelando a
+  // próxima tela. Toque pula; movimento reduzido encurta a vinheta.
   var movimentoReduzido=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setTimeout(fechar,movimentoReduzido?450:3070);
-  // Som de giz na lousa, gerado no código (sem arquivo externo).
-  // Se o navegador bloquear som automático, a abertura segue sem som e sem travar.
-  try{
-    var AC=window.AudioContext||window.webkitAudioContext;
-    if(AC){
-      var ctx=new AC();
-      var tocarGiz=function(){
-        if(ctx.state!=='running')return;
-        var agora=ctx.currentTime;
-        var dur=2.45,taxa=ctx.sampleRate;
-        var buffer=ctx.createBuffer(1,taxa*dur,taxa);
-        var dados=buffer.getChannelData(0);
-        for(var i=0;i<dados.length;i++)dados[i]=Math.random()*2-1;
-        // Um rabisco curto por letra e o risco final, sincronizados com a escrita de giz no quadro.
-        var trechos=[];
-        for(var li=0;li<15;li++){if(li!==5)trechos.push([0.35+li*0.09,0.075,2100+((li*397)%1400)]);}
-        trechos.push([1.78,0.5,1750]);
-        trechos.forEach(function(trecho){
-          var fonte=ctx.createBufferSource();fonte.buffer=buffer;
-          var filtro=ctx.createBiquadFilter();filtro.type='bandpass';filtro.Q.value=1.4;
-          filtro.frequency.setValueAtTime(trecho[2],agora+trecho[0]);
-          filtro.frequency.exponentialRampToValueAtTime(trecho[2]*0.62,agora+trecho[0]+trecho[1]);
-          var ganho=ctx.createGain();
-          ganho.gain.setValueAtTime(0,agora+trecho[0]);
-          var vol=trecho[1]<0.2?0.04:0.055;
-          ganho.gain.linearRampToValueAtTime(vol,agora+trecho[0]+Math.min(0.05,trecho[1]/3));
-          ganho.gain.setValueAtTime(vol,agora+trecho[0]+Math.max(trecho[1]-0.07,trecho[1]/2));
-          ganho.gain.linearRampToValueAtTime(0,agora+trecho[0]+trecho[1]);
-          fonte.connect(filtro);filtro.connect(ganho);ganho.connect(ctx.destination);
-          fonte.start(agora+trecho[0],Math.random()*0.4,trecho[1]+0.05);
-        });
-      };
-      if(ctx.state==='running')tocarGiz();
-      else ctx.resume().then(tocarGiz).catch(function(){});
-      // Primeiro toque libera o áudio para as próximas aberturas quando o navegador permitir.
-      document.addEventListener('pointerdown',function liberar(){
-        if(ctx.state==='suspended')ctx.resume().catch(function(){});
-        document.removeEventListener('pointerdown',liberar);
-      });
-    }
-  }catch(e){}
+  setTimeout(fechar,movimentoReduzido?350:1500);
 })();
 </script>
 <header>

@@ -9,13 +9,19 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-55">
+<meta name="app-version" content="2026-12-30-58">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
 <link rel="manifest" href="manifest.json?v=2026-12-30-19">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+body{position:relative}
+img,video,canvas,svg{max-width:100%}
+main,.card,.pagina,.modal{max-width:100%;min-width:0}
+.modal{overflow-x:hidden}
+.grafico-hist,.chat-ia-atalhos{max-width:100%;overscroll-behavior-x:contain}
 :root{--laranja:#e8821e;--azul:#1d3a5f;--verde:#1e5c3a;--vermelho:#c0392b}
 body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#16222e;min-height:100vh;
 background:
@@ -494,9 +500,9 @@ body{color:#3d4756;background:
  linear-gradient(160deg,#7d9cbd 0%,#6486ab 45%,#52749c 100%);
  background-attachment:fixed;padding-bottom:104px}
 body::before{display:none}
-main{max-width:640px;padding:14px 14px 22px}
+main{width:100%;max-width:640px;margin-left:auto;margin-right:auto;padding:14px max(14px,env(safe-area-inset-right)) 22px max(14px,env(safe-area-inset-left))}
 /* Data em pílula branca, como nos prints */
-header{position:static;max-width:612px;margin:14px auto 0;background:#fff;color:#a64b00;
+header{position:static;width:min(612px,calc(100% - 28px));max-width:612px;margin:14px auto 0;background:#fff;color:#a64b00;
  border:2px solid #e0a05c;border-radius:30px;padding:16px 20px;box-shadow:0 8px 22px rgba(20,40,70,.28)}
 header h1{display:none}
 header .data{color:#a64b00;font-size:18px;font-weight:700}
@@ -922,7 +928,7 @@ label{margin-top:16px}
  background:linear-gradient(135deg,#c96a1b,#8a3d05);box-shadow:0 9px 22px rgba(138,61,5,.34)}
 .chat-ia-confirma button{border-radius:999px;padding:12px}
 /* Seis abas: Quadro, Notinha, Recado, Costureiro, Sugestão, Usuários */
-nav#abas button{min-width:0;font-size:12.5px;padding-left:1px;padding-right:1px;white-space:nowrap}
+nav#abas button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;padding-left:1px;padding-right:1px;white-space:nowrap}
 nav#abas button .ic{font-size:23px}
 @media (max-width:380px){nav#abas button{font-size:11.5px}nav#abas button .ic{font-size:21px}}
 
@@ -1152,6 +1158,15 @@ nav#abas button .ic{font-size:21px}
 .conta-info{margin-top:14px;display:grid;gap:8px}
 .conta-info div{background:#fffaf2;border:2px solid #e8d9c4;border-radius:14px;padding:10px 12px;color:#2c3542}
 .conta-info b{color:#a64b00}
+
+/* v56: botões de lançar no topo da Notinha, sem precisar descer a tela. */
+#pag-notinha .titulo-pagina{margin-top:0}
+#pag-notinha .sub-pagina{font-size:15px;margin-bottom:10px}
+#pag-notinha .lancar-botoes{gap:10px}
+#pag-notinha .btn-lancar-foto{min-height:108px;padding:12px 10px}
+#pag-notinha .btn-lancar-foto .ic{font-size:34px;margin-bottom:6px}
+#pag-notinha .btn-lancar-mao{min-height:52px;margin-top:10px}
+#pag-notinha #metaTopo{margin-top:14px}
 </style>
 </head>
 <body>
@@ -1286,7 +1301,6 @@ nav#abas button .ic{font-size:21px}
   <div id="app" class="oculto">
     <!-- NOTINHA -->
     <section class="pagina" id="pag-notinha">
-      <div class="meta-topo oculto" id="metaTopo"></div>
       <div class="oculto" id="cardLancar">
         <h2 class="titulo-pagina">Lançar corte</h2>
         <p class="sub-pagina">Fotografe a notinha do posto que o aplicativo puxa os pacotes por tamanho.</p>
@@ -1331,6 +1345,7 @@ nav#abas button .ic{font-size:21px}
         <button class="btn bloco verde" id="btnLancar">Lançar corte</button>
         </div>
       </div>
+      <div class="meta-topo oculto" id="metaTopo"></div>
       <div id="notinhaRestrita" class="oculto"></div>
       <h2 class="titulo-pagina">Cortes lançados</h2>
       <div id="listaCortes"></div>

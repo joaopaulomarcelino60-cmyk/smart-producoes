@@ -1,21 +1,20 @@
 'use strict';
 
 /*
- * Smart Produções — push na barra do celular (v78).
+ * Smart Produções — push na barra do celular (v78/v79).
  *
  * Como funciona (sem service_role na Vercel):
- * - Gatilho no banco (notifications) chama POST /api/push com o segredo
- *   compartilhado no cabeçalho x-push-secret e só o id da notificação.
- * - Este endpoint confere o segredo contra PUSH_WEBHOOK_SECRET e pede ao
- *   banco (RPC claim_push, que confere o mesmo segredo guardado na tabela
- *   privada push_config) os dados seguros + assinaturas do destinatário.
- *   claim_push marca push_sent_at uma vez só: repetir não duplica.
- * - Usuário comum NÃO forja push para outro: sem o segredo, nada sai.
- *   O teste ("acao":"teste") exige login e só envia para o próprio usuário.
- *
- * Variáveis na Vercel (nunca no código/chat):
- * - VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (par gerado na publicação),
- *   VAPID_SUBJECT (ex.: mailto:email-do-joao), PUSH_WEBHOOK_SECRET.
+ * - Sem variável/segredo na Vercel nem no chat (v79): o segredo do
+ *   gatilho nasce no banco (SQL v79) e o par VAPID é gerado aqui no
+ *   servidor quando o João Administrador toca em ativar na Conta,
+ *   gravado via RPC só-administrador na tabela privada push_config.
+ * - Gatilho no banco chama POST /api/push com x-push-secret + id.
+ *   claim_push confere o segredo no banco e só então devolve VAPID
+ *   (pública/privada/subject) + assinaturas; marca push_sent_at uma
+ *   vez só: repetir não duplica.
+ * - Usuário comum NÃO forja push para outro nem lê chave privada:
+ *   setup exige JWT do administrador (servidor + banco conferem);
+ *   teste cria notificação só para si via RPC e o gatilho envia.
  * Sem salário/Pix no aviso: texto seguro montado aqui por tipo.
  */
 
@@ -31,15 +30,10 @@ function responder(res, status, corpo) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(JSON.stringify(corpo));
 }
-function configurado() {
-  return !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
-    && process.env.PUSH_WEBHOOK_SECRET);
-}
-function segredoConfere(recebido) {
-  const esperado = String(process.env.PUSH_WEBHOOK_SECRET || '');
-  const dado = String(recebido || '');
-  if (!esperado || dado.length !== esperado.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(dado), Buffer.from(esperado));
+const EMAIL_ADMINISTRADOR = 'joaopaulomarcelino60@gmail.com';
+function segredoFormatoOk(recebido) {
+  // Quem confere o valor é o banco (claim_push); aqui só formato.
+  return /^[A-Za-z0-9_-]{32,200}$/.test(String(recebido || ''));
 }
 // Texto seguro: nunca salário, valor editado nem Pix na barra do celular.
 function textoSeguro(notif) {
@@ -77,11 +71,11 @@ async function rpc(nome, corpo, token) {
   try { dados = texto ? JSON.parse(texto) : null; } catch (e) {}
   return { ok: r.ok, status: r.status, dados };
 }
-async function enviarParaAssinaturas(assinaturas, payload) {
+async function enviarParaAssinaturas(assinaturas, payload, vapid) {
   const webpush = require('web-push');
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:joaopaulomarcelino60@gmail.com',
-    process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    vapid.subject || 'mailto:' + EMAIL_ADMINISTRADOR,
+    vapid.publica, vapid.privada);
   let enviados = 0;
   const invalidas = [];
   for (const a of assinaturas || []) {
@@ -112,64 +106,90 @@ async function lerCorpo(req) {
   return texto ? JSON.parse(texto) : {};
 }
 
+async function usuarioDoToken(req) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  const u = await fetch(SUPABASE_URL + '/auth/v1/user',
+    { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token } });
+  if (!u.ok) return null;
+  const usuario = await u.json();
+  return { token, usuario };
+}
+
 module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
-      // Só a chave PÚBLICA vai para a tela (é pública por desenho do VAPID).
-      return responder(res, 200, { ok: true, configurado: configurado(),
-        chavePublica: configurado() ? process.env.VAPID_PUBLIC_KEY : null });
+      // RPC pública devolve só configurado + chave PÚBLICA.
+      const r = await rpc('push_public_config', {});
+      const d = r.ok && r.dados ? r.dados : {};
+      return responder(res, 200, { ok: true,
+        configurado: !!d.configurado,
+        chavePublica: d.configurado ? d.chave_publica : null });
     }
     if (req.method !== 'POST') return responder(res, 405, { ok: false });
-    if (!configurado())
-      return responder(res, 503, { ok: false, codigo: 'PUSH_NAO_CONFIGURADO' });
     const corpo = await lerCorpo(req).catch(() => null);
     if (!corpo) return responder(res, 400, { ok: false });
 
-    // Teste: logado, só para as próprias assinaturas.
-    if (corpo.acao === 'teste') {
-      const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-      if (!token) return responder(res, 401, { ok: false });
-      const u = await fetch(SUPABASE_URL + '/auth/v1/user',
-        { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token } });
-      if (!u.ok) return responder(res, 401, { ok: false });
-      const usuario = await u.json();
-      const r = await fetch(SUPABASE_URL
-        + '/rest/v1/push_subscriptions?select=endpoint,p256dh,auth&user_id=eq.'
-        + encodeURIComponent(usuario.id),
-        { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token } });
-      const assinaturas = r.ok ? await r.json() : [];
-      const { enviados, invalidas } = await enviarParaAssinaturas(assinaturas, {
-        titulo: 'Smart Produções', corpo: 'Notificação de teste: está funcionando neste aparelho ✓',
-        destino: '/?aba=conta', tag: 'teste-push', naoLidas: 0 });
-      if (invalidas.length)
-        await rpc('push_remover_invalidas',
-          { p_secret: process.env.PUSH_WEBHOOK_SECRET, p_endpoints: invalidas });
-      return responder(res, 200, { ok: true, enviados });
+    // Setup/rotate: só João Administrador. Gera VAPID no servidor e grava
+    // via RPC que confere is_owner() no banco; privada nunca volta.
+    if (corpo.acao === 'setup') {
+      const auth = await usuarioDoToken(req);
+      if (!auth) return responder(res, 401, { ok: false });
+      if (String(auth.usuario.email || '').toLowerCase() !== EMAIL_ADMINISTRADOR)
+        return responder(res, 403, { ok: false, codigo: 'SEM_ADMINISTRADOR' });
+      const atual = await rpc('push_public_config', {});
+      if (!corpo.recriar && atual.ok && atual.dados && atual.dados.configurado)
+        return responder(res, 200, { ok: true, configurado: true,
+          chavePublica: atual.dados.chave_publica });
+      const chaves = require('web-push').generateVAPIDKeys();
+      const r = await rpc('push_setup_vapid', {
+        p_public: chaves.publicKey, p_private: chaves.privateKey,
+        p_subject: 'mailto:' + EMAIL_ADMINISTRADOR }, auth.token);
+      if (!r.ok || !r.dados || !r.dados.configurado)
+        return responder(res, 502, { ok: false, codigo: 'SETUP_FALHOU' });
+      return responder(res, 200, { ok: true, configurado: true,
+        chavePublica: r.dados.chave_publica });
     }
 
-    // Envio real: só o gatilho do banco, com o segredo compartilhado.
-    if (!segredoConfere(req.headers['x-push-secret']))
-      return responder(res, 401, { ok: false });
+    // Teste: logado, cria notificação só para si; gatilho envia o push.
+    if (corpo.acao === 'teste') {
+      const auth = await usuarioDoToken(req);
+      if (!auth) return responder(res, 401, { ok: false });
+      const r = await rpc('push_criar_teste', {}, auth.token);
+      if (!r.ok) return responder(res, 502, { ok: false });
+      const d = r.dados || {};
+      if (!d.ok) return responder(res, 200,
+        { ok: false, codigo: d.codigo || 'TESTE_NAO_SAIU' });
+      return responder(res, 200, { ok: true, enviados: 1 });
+    }
+
+    // Envio real: só o gatilho do banco, com o segredo que nasceu no banco.
+    const segredo = String(req.headers['x-push-secret'] || '');
+    if (!segredoFormatoOk(segredo)) return responder(res, 401, { ok: false });
     const id = String(corpo.notification_id || '');
     if (!/^[0-9a-f-]{36}$/i.test(id)) return responder(res, 400, { ok: false });
     const claim = await rpc('claim_push',
-      { p_notification_id: id, p_secret: process.env.PUSH_WEBHOOK_SECRET });
-    if (!claim.ok) return responder(res, 502, { ok: false });
+      { p_notification_id: id, p_secret: segredo });
+    if (!claim.ok) return responder(res, 401, { ok: false });
     if (!claim.dados) // já enviado (dedupe) ou sem destinatário
       return responder(res, 200, { ok: true, enviados: 0, repetido: true });
     const notif = claim.dados;
+    if (!notif.vapid_publica || !notif.vapid_privada)
+      return responder(res, 503, { ok: false, codigo: 'PUSH_NAO_CONFIGURADO' });
     const texto = textoSeguro(notif);
     const { enviados, invalidas } = await enviarParaAssinaturas(
       notif.assinaturas, { titulo: texto.titulo, corpo: texto.corpo,
         destino: destinoSeguro(notif),
         tag: 'sp-' + String(notif.kind || 'aviso'),
-        naoLidas: Number(notif.nao_lidas || 0) });
+        naoLidas: Number(notif.nao_lidas || 0) },
+      { publica: notif.vapid_publica, privada: notif.vapid_privada,
+        subject: notif.vapid_subject });
     if (invalidas.length)
       await rpc('push_remover_invalidas',
-        { p_secret: process.env.PUSH_WEBHOOK_SECRET, p_endpoints: invalidas });
+        { p_secret: segredo, p_endpoints: invalidas });
     return responder(res, 200, { ok: true, enviados });
   } catch (e) {
     return responder(res, 500, { ok: false, codigo: 'PUSH_ERRO' });
   }
 };
-module.exports._internos = { textoSeguro, destinoSeguro, segredoConfere, configurado };
+module.exports._internos = { textoSeguro, destinoSeguro, segredoFormatoOk };

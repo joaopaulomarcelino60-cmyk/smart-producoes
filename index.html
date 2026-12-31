@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#6d8cae">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-43">
+<meta name="app-version" content="2026-12-30-44">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1083,11 +1085,15 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
         <label for="cadEmail">Email</label><input type="email" id="cadEmail" autocomplete="email" placeholder="seu@email.com" required>
         <div id="cadSenhaBloco"><label for="cadSenha">Criar senha</label><div class="senha-wrap"><input type="password" id="cadSenha" autocomplete="new-password" minlength="6" placeholder="Pelo menos 6 caracteres" required><button class="btn-olho" type="button" data-olho="cadSenha" aria-label="Mostrar senha">👁️</button></div></div>
         <p class="pequeno-txt" id="cadAviso">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
+        <label class="lembrar" for="cadAceite"><input type="checkbox" id="cadAceite">
+          <span><strong>Li e aceito o aviso de privacidade e as regras de uso</strong>
+          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro e sua pergunta para a IA do Google ler e responder.</small></span></label>
+        <button class="btn bloco sec" id="btnPrivacidadeCadastro" type="button">Ler privacidade e regras de uso</button>
         <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
       </form>
       <div id="authMsg" role="status"></div>
     </div>
-    <p class="auth-rodape">Cada pessoa entra com o próprio email e senha.<br>O João aprova e escolhe a categoria de cada um.</p>
+    <p class="auth-rodape">Cada pessoa entra com o próprio email e senha.<br>O João aprova e escolhe a categoria de cada um.<br><button class="link-sair" id="btnPrivacidadeAuth" type="button">Privacidade e regras de uso</button></p>
   </section>
 
   <section id="telaEspera" class="oculto"><div class="card"><h2 id="esperaTitulo"></h2><p id="esperaTexto"></p>
@@ -1245,6 +1251,13 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
         <button class="btn bloco" id="btnIAAjuda" type="button">Perguntar para a Smart Jeans</button>
         <div class="leitura oculto" id="iaResposta"></div></div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
+      <div class="card"><h2>Privacidade e seus dados</h2>
+        <p class="pequeno-txt">Veja quais dados o aplicativo guarda, para que usa, o que vai para a Smart Jeans e como baixar ou pedir a exclusão dos seus dados. Hoje o aplicativo é gratuito: nada é cobrado sem aviso e aceite antes.</p>
+        <button class="btn bloco sec" id="btnPrivacidade" type="button">Ler privacidade e regras de uso</button>
+        <button class="btn bloco sec" id="btnBaixarDados" type="button" style="margin-top:10px">Baixar meus dados</button>
+        <button class="btn bloco sec" id="btnApagarPrivados" type="button" style="margin-top:10px">Apagar meus valores privados</button>
+        <button class="btn bloco sec" id="btnPedirExclusao" type="button" style="margin-top:10px">Pedir exclusão da minha conta</button>
+        <div id="privacidadeMsg"></div></div>
       <div class="card"><h2>Colocar na tela do celular</h2>
         <p>Toque no botão para instalar na tela inicial. Fica como aplicativo, sem precisar atualizar.</p>
         <button class="btn bloco verde" id="btnInstalar" type="button">Instalar na tela inicial</button>
@@ -1334,7 +1347,7 @@ let filtroQuadro='semana';
 let valorPecaSalvo=false;
 let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
 
-const ehDono=()=>perfil && perfil.email.toLowerCase()===OWNER_EMAIL;
+const ehDono=()=>perfil && String(perfil.email||(eu&&eu.email)||'').toLowerCase()===OWNER_EMAIL;
 const ehGerente=()=>ehDono()||(perfil&&perfil.category==='gerente');
 const ehAuxiliar=()=>perfil&&perfil.category==='auxiliar'&&!ehDono();
 const dinheiro=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
@@ -1571,10 +1584,13 @@ function msgAuth(classe,txt){$('authMsg').innerHTML=`<div class="${classe}">${es
 // de email no meio do cadastro). Apaga assim que o perfil é criado.
 const CHAVE_PENDENTE='smart-producoes-cadastro-pendente';
 function guardarPendente(email,nome,foto){
-  try{localStorage.setItem(CHAVE_PENDENTE,JSON.stringify({email,nome,foto}));}catch(e){}}
+  // Só até terminar o cadastro e no máximo 7 dias neste aparelho; depois apaga.
+  try{localStorage.setItem(CHAVE_PENDENTE,JSON.stringify({email,nome,foto,quando:Date.now()}));}catch(e){}}
 function lerPendente(email){
   try{const d=JSON.parse(localStorage.getItem(CHAVE_PENDENTE)||'null');
-    return d&&d.email===String(email||'').toLowerCase()?d:null;}catch(e){return null;}}
+    if(!d||d.email!==String(email||'').toLowerCase())return null;
+    if(!d.quando||Date.now()-d.quando>7*24*60*60*1000){apagarPendente();return null;}
+    return d;}catch(e){return null;}}
 function apagarPendente(){try{localStorage.removeItem(CHAVE_PENDENTE);}catch(e){}}
 let fotoCadastro=null;
 // Foto do cadastro vem da galeria, sem forçar a câmera ao vivo. Qualquer foto.
@@ -2098,10 +2114,15 @@ $('cadFoto').addEventListener('change',async e=>{
 // Cria o perfil que falta para quem já está logado no Auth. Se já existir, usa ele.
 async function criarPerfilFaltante(nome,foto){
   const email=String(eu.email||'').toLowerCase();
-  const {error}=await sb.from('profiles').insert({id:eu.id,email,full_name:nome,photo_data:foto});
+  const base={id:eu.id,email,full_name:nome,photo_data:foto};
+  // Registra versão/data do aceite quando a coluna existe; antes do SQL
+  // de privacidade, cadastra igual sem travar a pessoa.
+  let {error}=await sb.from('profiles').insert({...base,consent_version:AVISO_VERSAO,consent_at:new Date().toISOString()});
+  if(error&&/consent_|PGRST204|42703|column/i.test((error.code||'')+' '+(error.message||'')))
+    ({error}=await sb.from('profiles').insert(base));
   if(!error){apagarPendente();return null;}
   if(/duplicate|unique|23505/i.test(error.message||'')){
-    const {data:p}=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();
+    const {data:p}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
     if(p){apagarPendente();return null;}
     return 'Esse email já está em outro cadastro. Fale com o João para liberar.';
   }
@@ -2123,6 +2144,7 @@ $('formCriar').addEventListener('submit',async e=>{e.preventDefault();
   const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim().toLowerCase(),senha=$('cadSenha').value;
   if(nome.split(/\s+/).length<2)return msgAuth('erro','Escreva seu nome real completo, com sobrenome. Sem apelido.');
   if(!fotoCadastro)return msgAuth('erro','Escolha uma foto sua da galeria para terminar.');
+  if(!$('cadAceite').checked)return msgAuth('erro','Marque que leu e aceita o aviso de privacidade e as regras de uso para criar a conta.');
   if(completandoCadastro&&eu){ // já logado, só falta o perfil: nada de signUp de novo
     msgAuth('aviso','Terminando seu cadastro…');
     const erro=await criarPerfilFaltante(nome,fotoCadastro);
@@ -2182,15 +2204,15 @@ async function iniciar(){
   const {data:{user}}=await sb.auth.getUser();eu=user;
   $('telaAuth').classList.add('oculto');$('telaEspera').classList.add('oculto');
   if(!eu){$('telaAuth').classList.remove('oculto');return;}
-  let {data:p,error:erroPerfil}=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();
+  let {data:p,error:erroPerfil}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
   if(erroPerfil){$('telaAuth').classList.remove('oculto');
     msgAuth('erro','Não consegui carregar seu cadastro agora. Confira a internet e toque em Entrar de novo.');return;}
-  perfil=p;
+  perfil=p;if(perfil)perfil.email=eu.email;
   if(!perfil){ // conta no Auth sem perfil: completa sem criar conta de novo
     const pendente=lerPendente(eu.email);
     if(pendente&&pendente.nome&&pendente.foto){
       const erro=await criarPerfilFaltante(pendente.nome,pendente.foto);
-      if(!erro){const r=await sb.from('profiles').select('*').eq('id',eu.id).maybeSingle();perfil=r.data;}
+      if(!erro){const r=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();perfil=r.data;if(perfil)perfil.email=eu.email;}
     }
   }
   if(!perfil){
@@ -2295,9 +2317,13 @@ async function carregarTudo(silencioso){
     }else equipeRecado=[];
     if(ehDono()){
       const [u,sg]=await Promise.all([
-        sb.from('profiles').select('*').order('created_at'),
+        sb.rpc('owner_profiles'),
         sb.from('suggestions').select('*').order('created_at',{ascending:false})]);
-      usuarios=u.data||[];sugestoes=sg.data||[];
+      if(u.error){ // antes do SQL de privacidade: lista antiga continua abrindo
+        const antiga=await sb.from('profiles').select('*').order('created_at');
+        usuarios=antiga.data||[];
+      }else usuarios=u.data||[];
+      sugestoes=sg.data||[];
     }
     desenharTudo();_ultimaCarga=Date.now();
     const _ms=performance.now()-_inicio;
@@ -3710,6 +3736,64 @@ async function enviarChatIA(){
     virarRespostaIA(pensando,r.resposta||'Não consegui responder isso agora. Tente de outro jeito.');}
   catch(e){virarRespostaIA(pensando,'Não consegui responder essa pergunta livre agora. Tente de novo em instantes. Também consigo calcular na hora: escreva, por exemplo, “se eu fizer mais 354 peças”.');}
 }
+
+// ---------- Privacidade, direitos e regras futuras (revisão BLINDAR) ----------
+// Texto simples, sem consultoria jurídica e sem inventar CNPJ/endereço.
+// Responsável e canal oficial ainda dependem de o João confirmar; por
+// enquanto o pedido de exclusão vai para o dono dentro do aplicativo.
+const AVISO_VERSAO='2026-12-30';
+function abrirPrivacidade(){
+  modal(`<h2>Privacidade e regras de uso</h2>
+  <div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:62vh;overflow:auto;text-align:left">
+  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro ou auxiliar), cortes, pacotes, peças, meta, bônus do corte, recados, sugestões e, só para você, seu valor por peça, diária/semana e ganho calculado. A senha fica no serviço de login (Supabase) e não aparece para o dono nem para a equipe.</p>
+  <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor por peça e seu ganho não são mostrados para outra pessoa; auxiliar não vê bônus de costureiro.</p>
+  <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do dono, para aprovar e organizar. Sugestão recebida só o dono lê. Recado selecionado só quem foi marcado e quem mandou.</p>
+  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha, foto do perfil e ganho de outra pessoa não são enviados. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
+  <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
+  <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Sugestão, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao dono; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar no perfil.</p>
+  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; só o dono aprova, bloqueia, escolhe categoria e lê sugestões. Quem sair da equipe pode ser bloqueado pelo dono.</p>
+  <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
+  <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>
+  </div>
+  <div class="acoes"><button class="btn" onclick="fecharModal()">Entendi</button></div>`);
+}
+['btnPrivacidade','btnPrivacidadeAuth','btnPrivacidadeCadastro'].forEach(id=>{const b=$(id);if(b)b.onclick=abrirPrivacidade;});
+function msgPrivacidade(txt,ok){const m=$('privacidadeMsg');if(m)m.innerHTML=`<div class="${ok?'ok':'erro'}" style="margin-top:10px">${esc(txt)}</div>`;}
+$('btnBaixarDados').onclick=async()=>{
+  try{
+    const [priv,sug,rec,cortes]=await Promise.all([
+      sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
+      sb.from('suggestions').select('name,text,created_at').eq('user_id',eu.id).order('created_at'),
+      sb.from('messages').select('text,recipient_ids,created_at').eq('author_id',eu.id).order('created_at'),
+      sb.from('cuts').select('title,cut_date,status,created_at').eq('created_by',eu.id).order('created_at')]);
+    const dados={gerado_em:new Date().toISOString(),aviso_versao:AVISO_VERSAO,
+      perfil:{nome:perfil.full_name,email:eu.email,categoria:perfil.category,status:perfil.status,criado_em:perfil.created_at,foto:'guardada no aplicativo (não vai neste arquivo)'},
+      meus_valores_privados:priv.data||null,minhas_sugestoes:sug.data||[],
+      recados_que_mandei:rec.data||[],cortes_que_lancei:cortes.data||[]};
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(dados,null,2)],{type:'application/json'}));
+    a.download='meus-dados-smart-producoes.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    msgPrivacidade('Arquivo com seus dados baixado neste aparelho.',true);
+  }catch(e){msgPrivacidade('Não consegui baixar agora. Confira a internet e tente de novo.');}
+};
+$('btnApagarPrivados').onclick=async()=>{
+  if(!await confirmar('Apagar meus valores privados','Apaga seu valor por peça, diária/semana e valores por corte guardados na sua conta. Os cortes da equipe continuam.','Apagar'))return;
+  const [a,b]=await Promise.all([
+    sb.from('private_settings').delete().eq('user_id',eu.id),
+    sb.from('user_week_state').delete().eq('user_id',eu.id)]);
+  if(a.error||b.error)return msgPrivacidade('Não consegui apagar agora. Tente de novo.');
+  msgPrivacidade('Seus valores privados foram apagados. Ao usar de novo, o aplicativo pergunta o valor outra vez.',true);
+  carregarTudo(true);
+};
+$('btnPedirExclusao').onclick=async()=>{
+  if(!await confirmar('Pedir exclusão da conta','O pedido chega ao dono do aplicativo para apagar sua conta, foto e dados pessoais. Registro de produção da semana já trabalhada pode ficar sem seu nome.','Pedir exclusão'))return;
+  const {error}=await sb.from('suggestions').insert({user_id:eu.id,name:perfil.full_name,
+    text:'PEDIDO DE EXCLUSÃO DE CONTA E DADOS PESSOAIS (LGPD). Email da conta: '+eu.email});
+  if(error)return msgPrivacidade('Não consegui enviar o pedido agora. Tente de novo ou fale com o João.');
+  msgPrivacidade('Pedido de exclusão enviado ao dono do aplicativo.',true);
+};
+
 
 // ---------- Instalar na tela inicial (só pela Sugestão, sem pop-up) ----------
 let promptInstalar=null;

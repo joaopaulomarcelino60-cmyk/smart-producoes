@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-32">
+<meta name="app-version" content="2026-12-30-33">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -813,6 +813,49 @@ label{margin-top:16px}
  .card,.meta-topo,.recado,details.corte-card{padding:20px 17px}
  main,.pagina.ativa{gap:15px}
 }
+
+/* ===== Smart Jeans: IA fluida e bonita ===== */
+#btnIAFlutuante{width:auto;height:58px;border-radius:999px;padding:0 18px 0 14px;gap:8px;
+ background:linear-gradient(135deg,#c96a1b,#8a3d05 58%,#274b73 145%);
+ border:2px solid rgba(255,255,255,.92);
+ box-shadow:0 14px 32px rgba(90,40,0,.42),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 16px rgba(0,0,0,.16)}
+#btnIAFlutuante .ia-estrela{font-size:27px;line-height:1;filter:drop-shadow(0 2px 5px rgba(255,190,60,.75));
+ animation:estrelaSmart 2.2s ease-in-out infinite}
+#btnIAFlutuante .ia-nome{font-size:15px;font-weight:900;letter-spacing:.2px;white-space:nowrap}
+@keyframes estrelaSmart{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.16) rotate(8deg)}}
+#chatIA{border-radius:30px;border:1px solid rgba(255,255,255,.8);
+ box-shadow:0 24px 58px rgba(20,35,60,.42),inset 0 1px 0 rgba(255,255,255,.9)}
+#chatIA.abrindo{animation:smartJeansAbre .38s cubic-bezier(.22,1.36,.36,1) both}
+@keyframes smartJeansAbre{from{opacity:0;transform:translateY(26px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+.chat-ia-topo{background:linear-gradient(135deg,#c96a1b,#8a3d05 58%,#274b73 150%);padding:15px 16px;gap:12px}
+.chat-ia-avatar{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-size:25px;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.75);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 16px rgba(0,0,0,.22)}
+.chat-ia-titulo{flex:1;min-width:0;line-height:1.15}
+.chat-ia-titulo b{display:block;font-size:20px;letter-spacing:.2px}
+.chat-ia-titulo small{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:13px;font-weight:700;opacity:.94}
+.chat-ia-titulo small::before{content:"";width:8px;height:8px;border-radius:50%;background:#7ee787;box-shadow:0 0 0 3px rgba(126,231,135,.25)}
+#chatIAMensagens{scroll-behavior:smooth;padding:16px 14px;gap:10px;
+ background:linear-gradient(180deg,rgba(253,246,236,.82),rgba(244,232,216,.78))}
+.bolha-ia{max-width:88%;padding:12px 15px;border-radius:21px;line-height:1.45;
+ box-shadow:0 5px 16px rgba(110,60,10,.10);animation:bolhaSmart .3s cubic-bezier(.22,1.25,.36,1) both}
+@keyframes bolhaSmart{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.bolha-ia.dela{background:rgba(255,255,255,.94);border:1px solid #f0d7ba;border-bottom-left-radius:7px}
+.bolha-ia.minha{background:linear-gradient(135deg,#c96a1b,#8a3d05);border-bottom-right-radius:7px;
+ box-shadow:0 8px 20px rgba(138,61,5,.28)}
+.bolha-ia.digitando{display:flex;align-items:center;gap:5px;width:max-content;padding:15px 17px}
+.bolha-ia.digitando i{width:8px;height:8px;border-radius:50%;background:#c96a1b;animation:pontoSmart 1s ease-in-out infinite}
+.bolha-ia.digitando i:nth-child(2){animation-delay:.15s}.bolha-ia.digitando i:nth-child(3){animation-delay:.3s}
+@keyframes pontoSmart{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-5px);opacity:1}}
+.chat-ia-atalhos{gap:8px;padding:12px 12px 2px}
+.chat-ia-atalhos button{border:1px solid #e8b57e;background:linear-gradient(180deg,#fff,#fff4e6);
+ box-shadow:0 4px 12px rgba(138,61,5,.10);padding:10px 13px}
+.chat-ia-atalhos button:active{transform:scale(.95)}
+.chat-ia-envio{align-items:center;padding:12px}
+.chat-ia-envio input{border-radius:999px!important;padding:0 18px!important;background:rgba(255,255,255,.96)}
+.chat-ia-envio button{width:54px;height:54px;border-radius:50%;
+ background:linear-gradient(135deg,#c96a1b,#8a3d05);box-shadow:0 9px 22px rgba(138,61,5,.34)}
+.chat-ia-confirma button{border-radius:999px;padding:12px}
 </style>
 </head>
 <body>
@@ -980,7 +1023,7 @@ label{margin-top:16px}
           <div id="corteFotosPrev" style="display:flex;flex-wrap:wrap;gap:8px"></div>
           <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha (1 a 6 de uma vez)</button>
           <input type="file" id="corteFoto" multiple accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher fotos da notinha">
-          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. Sem IA, o leitor do celular tenta como reserva. A foto fica guardada atrás do botão Ver foto.</p>
+          <p class="pequeno-txt" id="corteFotoAjuda">Escolha a foto da notinha: a Smart Jeans lê os pacotes e as peças e preenche abaixo para você conferir. Se ela não responder, o leitor do celular tenta como reserva. A foto fica guardada atrás do botão Ver foto.</p>
           <div class="leitura oculto" id="leituraNotinha"></div>
         </div>
         <h3>Pacotes</h3>
@@ -1040,9 +1083,9 @@ label{margin-top:16px}
         <textarea id="numerosQuadro" placeholder="Exemplo:&#10;1162&#10;400"></textarea>
         <button class="btn bloco" id="btnConferirNumeros" type="button">Conferir números digitados</button>
         <div id="resultadoNumeros"></div></div>
-      <div class="card"><h2>Organizar fila e meta com IA</h2>
-        <p class="pequeno-txt">A IA sugere a ordem dos cortes, quem fica em andamento e o que falta para a meta. É só sugestão: nada muda sozinho, você confere e decide.</p>
-        <button class="btn bloco" id="btnIAOrganizar" type="button">Sugerir organização com IA</button>
+      <div class="card"><h2>Organizar fila e meta com a Smart Jeans</h2>
+        <p class="pequeno-txt">A Smart Jeans sugere a ordem dos cortes, quem fica em andamento e o que falta para a meta. É só sugestão: nada muda sozinho, você confere e decide.</p>
+        <button class="btn bloco" id="btnIAOrganizar" type="button">Sugerir organização com a Smart Jeans</button>
         <div class="leitura oculto" id="iaOrganizacao"></div></div>
       <h2 class="titulo-pagina">Histórico por semana</h2><div id="historicoSemanas"></div>
     </section>
@@ -1059,10 +1102,10 @@ label{margin-top:16px}
         <div id="sugMsg"></div>
         <button class="btn bloco" id="btnSugestao">Enviar sugestão</button>
       </div>
-      <div class="card"><h2>Perguntar para a IA</h2>
-        <p class="pequeno-txt">Pergunte sobre produção, meta, cortes e bônus. A IA usa só os dados que você já vê aqui, sem ganho de outra pessoa.</p>
+      <div class="card"><h2>Perguntar para a Smart Jeans</h2>
+        <p class="pequeno-txt">Pergunte sobre produção, meta, cortes e bônus. A Smart Jeans usa só os dados que você já vê aqui, sem ganho de outra pessoa.</p>
         <label>Sua pergunta</label><textarea id="iaPergunta" placeholder="Ex.: quanto falta para a meta? Qual corte faço primeiro?"></textarea>
-        <button class="btn bloco" id="btnIAAjuda" type="button">Perguntar para a IA</button>
+        <button class="btn bloco" id="btnIAAjuda" type="button">Perguntar para a Smart Jeans</button>
         <div class="leitura oculto" id="iaResposta"></div></div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
       <div class="card"><h2>Colocar na tela do celular</h2>
@@ -1085,18 +1128,19 @@ label{margin-top:16px}
 </nav>
 
 
-<button id="btnIAFlutuante" class="oculto" type="button" aria-label="Falar com a IA">✨</button>
-<div id="chatIA" class="oculto" role="dialog" aria-label="Conversa com a IA">
-  <div class="chat-ia-topo"><span style="font-size:24px">✨</span><b>Falar com a IA</b>
-    <button id="btnFecharChatIA" type="button" aria-label="Fechar conversa">✕</button></div>
+<button id="btnIAFlutuante" class="oculto" type="button" aria-label="Falar com a Smart Jeans"><span class="ia-estrela" aria-hidden="true">✨</span><span class="ia-nome">Smart Jeans</span></button>
+<div id="chatIA" class="oculto" role="dialog" aria-label="Conversa com a Smart Jeans">
+  <div class="chat-ia-topo"><span class="chat-ia-avatar" aria-hidden="true">✨</span>
+    <span class="chat-ia-titulo"><b>Smart Jeans</b><small>online · responde na hora</small></span>
+    <button id="btnFecharChatIA" type="button" aria-label="Fechar conversa com a Smart Jeans">✕</button></div>
   <div id="chatIAMensagens"></div>
   <div class="chat-ia-atalhos">
-    <button type="button" data-pergunta="Quanto falta para a meta?">🎯 Meta</button>
-    <button type="button" data-pergunta="Quanto vou ganhar esta semana?">💰 Quanto vou ganhar</button>
+    <button type="button" data-pergunta="Quanto falta para a meta?">🎯 Falta pra meta?</button>
+    <button type="button" data-pergunta="Quanto vou ganhar esta semana?">💰 Quanto vou ganhar?</button>
     <button type="button" data-pergunta="Quantas peças e pacotes tem nos cortes?">📦 Peças e pacotes</button>
   </div>
   <div class="chat-ia-envio">
-    <input type="text" id="chatIAEntrada" placeholder="Pergunte para a IA…" autocomplete="off">
+    <input type="text" id="chatIAEntrada" placeholder="Pergunte pra Smart Jeans…" autocomplete="off">
     <button id="btnEnviarChatIA" type="button" aria-label="Enviar pergunta">➤</button>
   </div>
 </div>
@@ -1261,20 +1305,20 @@ function comprimirFoto(file,maxLado,maxBytes){return new Promise((res,rej)=>{
 // privado de outra pessoa (auxiliar não manda bônus/ganho de costureiro).
 async function chamarIA(acao,extra){
   const {data:{session}}=await sb.auth.getSession();
-  if(!session||!session.access_token)throw new Error('Entre na sua conta para usar a IA.');
+  if(!session||!session.access_token)throw new Error('Entre na sua conta para usar a Smart Jeans.');
   let r;
   try{r=await fetch('/api/ia',{method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
     body:JSON.stringify({acao,...(extra||{})})});}
-  catch(e){throw new Error('Sem conexão com o servidor da IA.');}
+  catch(e){throw new Error('Sem conexão com o servidor da Smart Jeans.');}
   let j=null;try{j=await r.json();}catch(e){}
-  if(!r.ok||!j||!j.ok){const msg=(j&&j.mensagem)||('Servidor da IA respondeu '+r.status+' sem explicação.');const det=j&&j.detalhe?' Motivo do Google: '+j.detalhe:'';const mod=j&&j.modelo?' Modelo: '+j.modelo+'.':'';throw new Error(msg+det+mod+' (código '+(j&&j.codigo||r.status)+')');}
+  if(!r.ok||!j||!j.ok){const msg=(j&&j.mensagem)||('Servidor da Smart Jeans respondeu '+r.status+' sem explicação.');const det=j&&j.detalhe?' Motivo do Google: '+j.detalhe:'';const mod=j&&j.modelo?' Modelo: '+j.modelo+'.':'';throw new Error(msg+det+mod+' (código '+(j&&j.codigo||r.status)+')');}
   return j.resultado;
 }
 async function fotoParaIA(file){
   const d=await comprimirFoto(file,1400,620000);
   const m=String(d).match(/^data:([^;]+);base64,(.*)$/);
-  if(!m||!/^image\/(jpeg|png|webp)$/.test(m[1]))throw new Error('Essa foto não abriu para a IA.');
+  if(!m||!/^image\/(jpeg|png|webp)$/.test(m[1]))throw new Error('Essa foto não abriu para a Smart Jeans.');
   return{mimeType:m[1],data:m[2]};
 }
 function contextoIA(){
@@ -1298,20 +1342,20 @@ function contextoIA(){
   return ctx;
 }
 async function lerNotinhaIA(arquivos,progresso){
-  progresso('🤖 A IA está lendo a notinha…',20);
+  progresso('✨ Smart Jeans está lendo a notinha…',20);
   const imagens=[];
   for(const a of arquivos.slice(0,6))imagens.push(await fotoParaIA(a));
   const r=await chamarIA('notinha',{imagens});
   const pacotes=(r.pacotes||[]).map(p=>({size:p.tamanho,qty:p.pecas}))
     .filter(p=>TAMANHOS.includes(p.size)&&p.qty>0);
-  if(!pacotes.length)throw new Error('A IA não identificou pacotes nessa foto.');
+  if(!pacotes.length)throw new Error('A Smart Jeans não identificou pacotes nessa foto.');
   if(r.titulo_sugerido&&!$('corteTitulo').value.trim())$('corteTitulo').value=r.titulo_sugerido;
   if(r.data&&!$('corteData').value)$('corteData').value=r.data;
   $('linhasPacotes').innerHTML='';
   pacotes.forEach(p=>addLinhaPacote(p.size,p.qty));atualizarTotalLanc();
   const tot=pacotes.reduce((a,p)=>a+p.qty,0);
-  const detalhe=r.texto_lido?`<details><summary>Ver o que a IA leu</summary><pre>${esc(r.texto_lido)}</pre></details>`:'';
-  leituraUI(`<div class="ok">🤖 A IA leu a notinha: <b>${pacotes.length} pacote(s)</b>, <b>${tot} peças</b> `+
+  const detalhe=r.texto_lido?`<details><summary>Ver o que a Smart Jeans leu</summary><pre>${esc(r.texto_lido)}</pre></details>`:'';
+  leituraUI(`<div class="ok">✨ Smart Jeans leu a notinha: <b>${pacotes.length} pacote(s)</b>, <b>${tot} peças</b> `+
     `(${pacotes.map(p=>'tam '+p.size+': '+p.qty).join(' · ')}). Confira abaixo com o papel, corrija o que precisar e desmarque o pacote que não vai fazer.</div>`+
     (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+detalhe+
     `<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`);
@@ -1731,11 +1775,11 @@ async function lerNotinha(entrada){
   const arquivo=arquivos[0];
   const progresso=(txt,pct)=>leituraUI(
     `<div class="aviso">🧾 ${esc(txt)}</div><div class="barra" style="margin-top:8px"><i style="width:${Math.round(pct||0)}%"></i></div>`);
-  const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;let erroIA='';const avisoErroIA=()=>erroIA?`<div class="aviso"><b>IA não funcionou:</b> ${esc(erroIA)}</div>`:'';
+  const botaoDeNovo=`<button class="btn sec pequeno" type="button" id="btnLerDeNovo" style="margin-top:10px">Ler a notinha de novo</button>`;let erroIA='';const avisoErroIA=()=>erroIA?`<div class="aviso"><b>Smart Jeans não conseguiu agora:</b> ${esc(erroIA)}</div>`:'';
   try{
     progresso('Preparando a leitura da notinha…',3);
     try{await lerNotinhaIA(arquivos,progresso);return;}
-    catch(eIA){erroIA=eIA.message||'sem resposta';progresso('IA não funcionou: '+erroIA+' Tentando o leitor do celular…',8);}
+    catch(eIA){erroIA=eIA.message||'sem resposta';progresso('Smart Jeans não conseguiu agora: '+erroIA+' Tentando o leitor do celular…',8);}
     // Primeiro a grade Platinum (tinta azul + células por posição).
     let grade=null;
     try{grade=await lerGradePlatinum(arquivo,progresso);}catch(e){grade=null;}
@@ -1844,7 +1888,7 @@ function limparFotoCorte(){
   $('corteFotoPrev').removeAttribute('src');$('corteFotoPrev').classList.add('oculto');
   $('corteFotoVazia').classList.remove('oculto');
   $('btnCorteFoto').textContent='Escolher foto da notinha (1 a 6 de uma vez)';
-  $('corteFotoAjuda').textContent='Escolha a foto da notinha: a IA lê os pacotes e as peças e preenche abaixo para você conferir. Sem IA, o leitor do celular tenta como reserva. A foto fica guardada atrás do botão Ver foto.';
+  $('corteFotoAjuda').textContent='Escolha a foto da notinha: a Smart Jeans lê os pacotes e as peças e preenche abaixo para você conferir. Se ela não responder, o leitor do celular tenta como reserva. A foto fica guardada atrás do botão Ver foto.';
 }
 $('btnCorteFoto').onclick=()=>$('corteFoto').click();
 $('corteFoto').addEventListener('change',async e=>{
@@ -3055,12 +3099,12 @@ $('btnConferirNumeros').onclick=()=>{
 $('quadroFoto').addEventListener('change',async e=>{
   const arquivo=e.target.files[0];if(!arquivo)return;
   const ui=html=>{const el=$('leituraQuadro');el.classList.remove('oculto');el.innerHTML=html;};
-  ui('<div class="aviso">🤖 A IA está lendo a foto do quadro…</div>');
+  ui('<div class="aviso">✨ Smart Jeans está lendo a foto do quadro…</div>');
   try{
     const r=await chamarIA('quadro',{imagens:[await fotoParaIA(arquivo)],
       contexto:{total_aplicativo:totalSemana(),
         cortes:cortes.map(c=>({titulo:c.title,pecas_selecionadas:pecasSelecionadas(c.id)}))}});
-    ui(`<div class="${r.bate_com_aplicativo?'ok':'aviso'}">🤖 ${esc(r.resumo||'Leitura do quadro pronta.')}<br>`+
+    ui(`<div class="${r.bate_com_aplicativo?'ok':'aviso'}">✨ ${esc(r.resumo||'Leitura do quadro pronta.')}<br>`+
       (r.linhas&&r.linhas.length?`Linhas lidas: ${r.linhas.map(l=>esc(l.nome)+': '+l.pecas).join(' · ')}<br>`:'')+
       (r.total_lido!==null&&r.total_lido!==undefined?`Total lido no quadro: <b>${Number(r.total_lido).toLocaleString('pt-BR')} peças</b>. `:'')+
       `Total no aplicativo: <b>${totalSemana().toLocaleString('pt-BR')} peças</b>.`+
@@ -3108,44 +3152,53 @@ $('btnIAAjuda').onclick=async()=>{
   const pergunta=$('iaPergunta').value.trim();
   const el=$('iaResposta');el.classList.remove('oculto');
   if(!pergunta){el.innerHTML='<div class="aviso">Escreva a pergunta primeiro.</div>';return;}
-  $('btnIAAjuda').disabled=true;el.innerHTML='<div class="aviso">🤖 A IA está pensando…</div>';
+  $('btnIAAjuda').disabled=true;el.innerHTML='<div class="aviso">✨ Smart Jeans está pensando…</div>';
   try{const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
-    el.innerHTML=`<div class="ok">🤖 ${esc(r.resposta||'')}</div>`;}
-  catch(e){el.innerHTML=`<div class="aviso">${esc(e.message||'A IA não respondeu agora.')}</div>`;}
+    el.innerHTML=`<div class="ok">✨ ${esc(r.resposta||'')}</div>`;}
+  catch(e){el.innerHTML=`<div class="aviso">${esc(e.message||'A Smart Jeans não respondeu agora.')}</div>`;}
   finally{$('btnIAAjuda').disabled=false;}
 };
 $('btnIAOrganizar').onclick=async()=>{
   const el=$('iaOrganizacao');el.classList.remove('oculto');
-  $('btnIAOrganizar').disabled=true;el.innerHTML='<div class="aviso">🤖 A IA está organizando a fila…</div>';
+  $('btnIAOrganizar').disabled=true;el.innerHTML='<div class="aviso">✨ Smart Jeans está organizando a fila…</div>';
   try{const r=await chamarIA('organizacao',{contexto:contextoIA()});
     const rot={andamento:'Em andamento',proximo:'Próximo da fila',finalizado:'Finalizado'};
-    el.innerHTML=`<div class="ok">🤖 ${esc(r.resumo||'')}</div>`+
+    el.innerHTML=`<div class="ok">✨ ${esc(r.resumo||'')}</div>`+
       (r.ordem_sugerida||[]).map((o,i)=>`<div class="linha"><span>${i+1}º · ${esc(o.titulo)}<br><span class="sub">${esc(rot[o.status_sugerido]||'')} — ${esc(o.motivo||'')}</span></span></div>`).join('')+
       (r.meta?`<div class="aviso"><b>Meta:</b> ${esc(r.meta)}</div>`:'')+
       (r.proximos_passos||[]).map(p=>`<div class="aviso">➡ ${esc(p)}</div>`).join('')+
       (r.avisos||[]).map(a=>`<div class="aviso">${esc(a)}</div>`).join('')+
-      `<p class="pequeno-txt">Sugestão da IA: nada foi mudado. Para aplicar, use Subir/Descer e os botões de status nos cortes.</p>`;}
-  catch(e){el.innerHTML=`<div class="aviso">${esc(e.message||'A IA não respondeu agora.')}</div>`;}
+      `<p class="pequeno-txt">Sugestão da Smart Jeans: nada foi mudado. Para aplicar, use Subir/Descer e os botões de status nos cortes.</p>`;}
+  catch(e){el.innerHTML=`<div class="aviso">${esc(e.message||'A Smart Jeans não respondeu agora.')}</div>`;}
   finally{$('btnIAOrganizar').disabled=false;}
 };
 
 
 // ---------- Botão flutuante ✨: conversa com a IA em qualquer aba ----------
 let chatIAAbertoUmaVez=false, aguardandoValorPeca=false;
+function rolarChatIA(){const caixa=$('chatIAMensagens');
+  caixa.scrollTo({top:caixa.scrollHeight,behavior:'smooth'});}
 function bolhaIA(texto,minha){
   const caixa=$('chatIAMensagens');const d=document.createElement('div');
   d.className='bolha-ia '+(minha?'minha':'dela');d.textContent=texto;
-  caixa.appendChild(d);caixa.scrollTop=caixa.scrollHeight;return d;
+  caixa.appendChild(d);rolarChatIA();return d;
 }
+function bolhaDigitandoIA(){
+  const caixa=$('chatIAMensagens');const d=document.createElement('div');
+  d.className='bolha-ia dela digitando';d.setAttribute('aria-label','Smart Jeans digitando');
+  d.innerHTML='<i></i><i></i><i></i>';caixa.appendChild(d);rolarChatIA();return d;
+}
+function virarRespostaIA(d,texto){d.className='bolha-ia dela';d.removeAttribute('aria-label');
+  d.textContent=texto;rolarChatIA();}
 function abrirChatIA(){
   const chat=$('chatIA');chat.classList.remove('oculto');
   chat.classList.remove('abrindo');void chat.offsetWidth;chat.classList.add('abrindo');
   if(!chatIAAbertoUmaVez){chatIAAbertoUmaVez=true;
     const nome=(perfil&&perfil.full_name||'').split(' ')[0];
-    bolhaIA('Oi'+(nome?', '+nome:'')+'! ✨ Pergunte quanto falta para a meta, quanto você vai ganhar ou quantas peças tem nos pacotes.');
+    bolhaIA('Oi'+(nome?', '+nome:'')+'! Sou a Smart Jeans ✨\nPergunte da meta, do seu ganho ou dos pacotes.');
     if(!ehAuxiliar()&&ajustes&&ajustes.pay_type==='peca'&&!valorPecaSalvo){
       aguardandoValorPeca=true;
-      bolhaIA('Antes: qual é o valor da sua peça? Escreva aqui, por exemplo 0,50. Eu salvo na sua conta e não pergunto de novo.');
+      bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
     }
   }
   setTimeout(()=>$('chatIAEntrada').focus(),80);
@@ -3174,11 +3227,11 @@ function pedirConfirmacaoValorPeca(valor){
   const nao=document.createElement('button');nao.className='nao';nao.textContent='Não';
   sim.onclick=async()=>{linha.remove();ajustes.piece_value=valor;ajustes.pay_type='peca';
     await salvarAjustes();aguardandoValorPeca=false;
-    bolhaIA('✅ Salvei '+dinheiro(valor)+' por peça na sua conta. Não pergunto de novo. Agora pode perguntar quanto vai ganhar.');
+    bolhaIA('Pronto! Salvei '+dinheiro(valor)+' por peça na sua conta ✅\nAgora pergunte quanto vai ganhar.');
     desenharCostureiro();desenharQuadro();};
   nao.onclick=()=>{linha.remove();bolhaIA('Não salvei. Quando quiser, escreva o valor da sua peça aqui.');};
   linha.appendChild(sim);linha.appendChild(nao);d.appendChild(linha);
-  $('chatIAMensagens').scrollTop=$('chatIAMensagens').scrollHeight;
+  rolarChatIA();
 }
 function respostaLocalIA(pergunta){
   const t=pergunta.toLowerCase();const total=totalSemana();const meta=semana?(semana.goal||0):0;
@@ -3222,12 +3275,11 @@ async function enviarChatIA(){
     if(aguardandoValorPeca){bolhaIA('Não entendi o valor. Escreva só o número, por exemplo 0,50 ou 50 centavos.');return;}
   }
   const local=respostaLocalIA(pergunta);
-  if(local){bolhaIA(local);return;}
-  const pensando=bolhaIA('🤖 Pensando…');
+  const pensando=bolhaDigitandoIA();
+  if(local){await new Promise(r=>setTimeout(r,480));virarRespostaIA(pensando,local);return;}
   try{const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
-    pensando.textContent='✨ '+(r.resposta||'Não consegui responder isso agora.');}
-  catch(e){pensando.textContent='A IA não respondeu agora, mas posso responder aqui sobre meta, quanto você vai ganhar e peças/pacotes dos cortes.';}
-  $('chatIAMensagens').scrollTop=$('chatIAMensagens').scrollHeight;
+    virarRespostaIA(pensando,r.resposta||'Não consegui responder isso agora. Tente de outro jeito.');}
+  catch(e){virarRespostaIA(pensando,'Não consegui responder agora. Mas posso falar da meta, do seu ganho e dos pacotes.');}
 }
 
 // ---------- Instalar na tela inicial (só pela Sugestão, sem pop-up) ----------

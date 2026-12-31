@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-38">
+<meta name="app-version" content="2026-12-30-39">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -543,6 +543,14 @@ nav#abas button.sel::after{content:"";position:absolute;left:22%;right:22%;botto
 .contador-recado{text-align:right;color:#5a6a7a;font-size:15px;margin-top:6px}
 .recado-atual{color:#5a6a7a;font-size:17px;line-height:1.45;margin-bottom:6px}
 .recado-atual .autor{color:#a64b00;font-weight:700;font-size:14px}
+.recado-autor{display:flex;align-items:center;gap:12px;margin-bottom:10px;text-align:left}
+.recado-autor img,.recado-autor .sem-foto{width:56px;height:56px;border-radius:50%;flex:none}
+.recado-autor img{object-fit:cover;border:3px solid #e8821e}
+.recado-autor .sem-foto{display:flex;align-items:center;justify-content:center;background:#f7e8d5;
+ color:#a64b00;border:3px solid #e8821e;font-size:24px;font-weight:800}
+.recado-autor .quem{font-size:14px;color:#5a6a7a;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.recado-autor .nome{color:#2c3542;font-size:19px;font-weight:800;line-height:1.2;overflow-wrap:break-word}
+.recado-autor .detalhe{color:#5a6a7a;font-size:15px;font-weight:600;line-height:1.35}
 .recado-para{color:#a64b00;font-weight:700;font-size:15px;margin-top:6px}
 .recado-destinatarios{margin:14px 0}
 .recado-destinatarios .acoes-dest{display:flex;gap:10px;margin:10px 0}
@@ -1227,7 +1235,7 @@ const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','
 const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d3a6ff'];
 let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
-let equipeRecado=[], recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
+let equipeRecado=[], autoresRecado={}, recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
 let filtroQuadro='semana';
 let valorPecaSalvo=false;
 let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
@@ -2141,6 +2149,16 @@ async function carregarTudo(silencioso){
     if(!ehAuxiliar()){try{const bp=await sb.from('app_settings').select('*').eq('id',1).maybeSingle();
       if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};}catch(e){}}
     recados=(r.data||[]).filter(recadoEhParaMim);semanasTodas=sw.data||[];
+    // Quem mandou cada recado visível: foto, nome e categoria do autor,
+    // sem email. Vale para destinatário e para quem enviou.
+    autoresRecado={};
+    const idsAutores=[...new Set(recados.map(x=>x.author_id).filter(Boolean))];
+    if(idsAutores.length){
+      try{
+        const au=await sb.from('profiles').select('id,full_name,photo_data,category').in('id',idsAutores);
+        (au.data||[]).forEach(x=>autoresRecado[x.id]=x);
+      }catch(e){}
+    }
     ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
     valorPecaSalvo=!!(aj.data&&Number(aj.data.piece_value)>0);
     if(ehGerente()){
@@ -2325,18 +2343,44 @@ function desenharDestinatariosRecado(){
   }
   atualizarResumoSelecaoRecado();
 }
+function autorDoRecado(r){
+  if(!r)return null;
+  if(eu&&r.author_id===eu.id&&perfil)return perfil;
+  return autoresRecado[r.author_id]
+    ||equipeRecado.find(x=>x.id===r.author_id)
+    ||usuarios.find(x=>x.id===r.author_id)
+    ||null;
+}
+function cabecalhoAutorRecado(r){
+  const a=autorDoRecado(r);
+  const nome=a&&a.full_name?a.full_name:'Gerente de produção';
+  const categoria=(eu&&r.author_id===eu.id&&ehDono())
+    ?'Dono do aplicativo'
+    :(rotuloCategoriaRecado(a&&a.category)||'Gerente de produção');
+  const quando=r.created_at?new Date(r.created_at).toLocaleString('pt-BR',
+    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const foto=a&&typeof a.photo_data==='string'&&a.photo_data.startsWith('data:image/')
+    ?`<img src="${esc(a.photo_data)}" alt="Foto de ${esc(nome)}">`
+    :`<span class="sem-foto" aria-hidden="true">${esc(nome.trim().charAt(0).toUpperCase()||'G')}</span>`;
+  return `<div class="recado-autor">${foto}<span>
+    <span class="quem">Recado de</span><br>
+    <span class="nome">${esc(nome)}</span><br>
+    <span class="detalhe">${esc(categoria)}${quando?' · '+esc(quando):''}</span>
+  </span></div>`;
+}
 function desenharRecado(){
   desenharDestinatariosRecado();
   const r=recados[0];
-  let html=r?`<div class="recado-atual"><div class="autor">${new Date(r.created_at).toLocaleString('pt-BR')}</div>
+  let html=r?`<div class="recado-atual">${cabecalhoAutorRecado(r)}
     <div>${esc(r.text)}</div>${textoParaQuem(r)}
     ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`
     :'<p class="recado-atual">Nenhum recado ainda.</p>';
-  // Gerente/dono veem os recados anteriores que são para eles ou que enviaram.
-  if(ehGerente()&&recados.length>1){
+  // Destinatário e remetente veem os recados anteriores que já são para
+  // eles (a lista já vem filtrada); apagar continua só gerente/dono.
+  if(recados.length>1){
     html+='<div class="card"><h2>Recados anteriores</h2>'+recados.slice(1).map(x=>
-      `<div class="linha"><span>${esc(x.text)}<br><span class="sub">${new Date(x.created_at).toLocaleString('pt-BR')}</span>${textoParaQuem(x)}</span>
-       <button class="btn pequeno perigo" onclick="apagarRecado('${x.id}')">Apagar</button></div>`).join('')+'</div>';
+      `<div class="linha"><span>${cabecalhoAutorRecado(x)}${esc(x.text)}${textoParaQuem(x)}</span>
+       ${ehGerente()?`<button class="btn pequeno perigo" onclick="apagarRecado('${x.id}')">Apagar</button>`:''}</div>`).join('')+'</div>';
   }
   $('recadoTopo').innerHTML=html;
 }

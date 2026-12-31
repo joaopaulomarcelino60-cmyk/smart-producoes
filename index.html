@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-94">
+<meta name="app-version" content="2026-12-30-95">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-94">
+<link rel="manifest" href="manifest.json?v=2026-12-30-95">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -2070,7 +2070,6 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
       <div id="patraoArea"></div>
       <div id="sugestoesPacotesPatrao"></div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
-      <div id="funcionariosBotaoArea"></div>
     </section>
 
     <!-- FUNCIONÁRIOS: tela separada, só perfis/contas -->
@@ -6774,7 +6773,8 @@ function htmlBotaoFuncionarios(){
   const total=folhaPatroes?resumoSalarios(pessoas):null;
   return `<div class="card pagamento-card"><h2>👥 Funcionários</h2>
     <p class="pequeno-txt">Todas as contas criadas aparecem. Aprovado mostra quanto pagar; aguardando/bloqueado fica identificado sem salário. Toque num aprovado para abrir a ficha completa com salário, contas, recebido, falta e Pix CNPJ.</p>
-    ${total?`<div class="salarios-resumo">
+    <button class="btn bloco" id="btnFuncionariosTopo" type="button" onclick="abrirFuncionarios()">Abrir Funcionários ›</button>
+    ${total?`<div class="salarios-resumo" style="margin-top:10px">
       <div><span class="rot">Contas</span><b>${resumoContasFuncionarios(pessoas).total}</b></div>
       <div><span class="rot">Aprovados</span><b>${total.quantidade}</b></div>
       <div><span class="rot">Aguardando</span><b>${resumoContasFuncionarios(pessoas).aguardando??'—'}</b></div>
@@ -6783,7 +6783,6 @@ function htmlBotaoFuncionarios(){
       <div><span class="rot">Recebido</span><b>${dinheiro(total.recebido)}</b></div>
       <div><span class="rot">Falta dos cortes</span><b>${dinheiro(total.falta)}</b></div>
     </div>`:'<p class="pequeno-txt">Abra para carregar a lista de funcionários e salários.</p>'}
-    <button class="btn bloco" type="button" onclick="abrirFuncionarios()">Abrir Funcionários ›</button>
   </div>`;
 }
 
@@ -6822,13 +6821,11 @@ function desenharFichaFuncionario(){
 }
 function desenharPatrao(){
   const el=$('patraoArea');if(!el)return;
-  const botaoArea=$('funcionariosBotaoArea');
   if(!podePatroes()){
     el.innerHTML=`<h2 class="titulo-pagina">Funções do patrão</h2>
       <div class="card"><div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div>
       <div class="borrado-msg">Essa aba é só do administrador e de quem tem o cargo Patrões. Muito obrigado.</div></div></div>`;
     const sp=$('sugestoesPacotesPatrao');if(sp)sp.innerHTML='';
-    if(botaoArea)botaoArea.innerHTML='';
     desenharFuncionarios();desenharFichaFuncionario();
     return;
   }
@@ -6840,6 +6837,7 @@ function desenharPatrao(){
     return u&&u.category==='patroes';}).length:0;
   el.innerHTML=`<h2 class="titulo-pagina">👑 Funções do patrão</h2>
     <p class="sub-pagina">Tudo dos Patrões reunido só aqui: pagamento, conferência, salários, bônus, Pix e prioridade. Nas outras abas não fica duplicado.</p>
+    ${htmlBotaoFuncionarios()}
     <div class="card prioridade-patroes"><h2>⭐ Prioridade dos Patrões</h2>
       <div class="patrao-resumo">
         <div><b>${pendPacotes}</b>sugestões de pacotes aguardando</div>
@@ -6858,9 +6856,8 @@ function desenharPatrao(){
   const cs=$('cardSugestoes');if(cs)cs.classList.toggle('oculto',!ehDono());
   desenharSugestoesPacotes();
   desenharSugestoes();
-  // v91 navegação exata: botão Funcionários embaixo, no fim da página
-  // normal de Funções do patrão; clicar abre outra tela só de perfis.
-  if(botaoArea)botaoArea.innerHTML=htmlBotaoFuncionarios();
+  // v95: subaba Funcionários logo abaixo do título de Funções do patrão,
+  // visível sem rolar e sem duplicado no fim; clicar abre outra tela.
 }
 
 // ---------- Costureiro (tesoura) ----------

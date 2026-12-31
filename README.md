@@ -702,3 +702,10 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
 - **Funcionário salvou Pix válido: popup, sininho/badge e aviso da Conta param na hora** e não voltam nos próximos acessos; só voltam se apagar/invalidar. Erro de leitura continua sem virar aviso nem travar ninguém.
 - Privacidade esclarecida sem novo aceite de termos. Sem SQL novo: o servidor já não exigia Pix de Patrões/administrador; a exigência da tela agora é só por cargo de funcionário aprovado.
 - Publicar depois só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-94.
+
+
+## v95 — Funcionários logo abaixo do título (local)
+- João não achou a subaba porque ela ficava no fim de **Funções do patrão**. Agora o card/botão **👥 Funcionários** fica **logo abaixo do título**, visível sem rolar, com **Abrir Funcionários ›** antes do resumo.
+- Removido o duplicado do fim da página: só há uma subaba/botão Funcionários, no topo.
+- Preservado: clicar abre **outra tela** só de funcionários/perfis; tocar num aprovado abre a **ficha em outra tela**; **Voltar** continua ficha → Funcionários → Funções do patrão.
+- Sem SQL novo e sem novo aceite de termos. Publicar depois só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-95.

@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-64">
+<meta name="app-version" content="2026-12-30-65">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1319,6 +1319,19 @@ details.quadro-ferramentas[open] .quadro-ferramentas-seta{transform:rotate(180de
 @media (prefers-reduced-motion:reduce){
  details.quadro-ferramentas .quadro-ferramentas-seta{transition:none}
 }
+
+/* v65: barra de mensagens legível no tema do aplicativo.
+   A regra antiga de vidro deixava o fundo quase branco com letra branca.
+   Agora sucesso/aviso/erro têm fundo escuro, letra branca e borda laranja. */
+#toast{background:linear-gradient(165deg,#5a2d05,#2b1603)!important;color:#fff!important;
+ border:2px solid #ffb25e!important;border-radius:18px;
+ box-shadow:0 14px 36px rgba(43,22,3,.48),inset 0 1px 0 rgba(255,255,255,.22)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ line-height:1.35;overflow-wrap:anywhere}
+#toast.toast-sucesso{background:linear-gradient(165deg,#274d3d,#17392c)!important;color:#fff!important}
+#toast.toast-erro{background:linear-gradient(165deg,#7a1f12,#421006)!important;color:#fff!important;
+ border-color:#ffd93d!important}
+#toast *{color:#fff!important}
 </style>
 </head>
 <body>
@@ -2256,7 +2269,17 @@ function popAviso(titulo,texto){
   modal(`<h2>${esc(titulo)}</h2><p style="margin-top:8px;font-size:17px">${esc(texto)}</p>
     <div class="acoes"><button class="btn" onclick="fecharModal()">Entendi</button></div>`);
 }
-function toast(txt){const t=$('toast');t.textContent=txt;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000);}
+function toast(txt,opcoes={}){
+  const t=$('toast'),texto=String(txt||'');
+  const erro=opcoes.tipo==='erro'||/^(não|sem conexão|escreva|marque|confira|máximo|este navegador não|falta|status ainda|ordem ainda|erro)/i.test(texto);
+  const sucesso=!erro&&(opcoes.tipo==='sucesso'||/✓|\b(salvo|salva|enviado|enviada|apagado|apagada|restaurado|ativada|aplicada|aceita|recusada|atualizando)\b/i.test(texto));
+  t.className=erro?'toast-erro':(sucesso?'toast-sucesso':'');
+  t.textContent=texto;t.style.display='block';clearTimeout(t._h);
+  // Mensagem comum some rápido; erro fica mais tempo para dar para ler.
+  // Desfazer continua nos cartões próprios, sem ser encurtado aqui.
+  const duracao=Number(opcoes.duracao)||(erro?4500:2000);
+  t._h=setTimeout(()=>t.style.display='none',duracao);
+}
 let modalObrigatorio=false,recusarModalObrigatorio=null;
 function modal(html,obrigatorio=false,classe=''){modalObrigatorio=!!obrigatorio;
   $('modalFundo').className='modal-fundo'+(classe?' '+classe:'');

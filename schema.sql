@@ -35,6 +35,10 @@ create table if not exists public.weeks (
   goal int check (goal is null or goal > 0),
   closed boolean not null default false,
   locked boolean not null default false,
+  close_choice text check (close_choice in ('sexta','sabado')),
+  close_decided_by uuid references public.profiles(id),
+  close_decided_at timestamptz,
+  closed_at timestamptz,
   created_at timestamptz not null default now(),
   unique (year, month, week_no)
 );
@@ -478,7 +482,7 @@ revoke all on function public.semana_atual() from public, anon;
 grant execute on function public.semana_atual() to authenticated;
 revoke insert, update, delete on public.weeks from authenticated;
 grant insert (year, month, week_no, goal) on public.weeks to authenticated;
-grant update (goal, closed, locked) on public.weeks to authenticated;
+grant update (goal, closed, locked, close_choice, close_decided_by, close_decided_at, closed_at) on public.weeks to authenticated;
 drop policy if exists weeks_insert on public.weeks;
 create policy weeks_insert on public.weeks for insert with check (
   (public.is_manager() and closed = false and locked = false)
@@ -596,3 +600,20 @@ begin
 end $$;
 revoke all on function public.consume_ai_quota(text) from public, anon;
 grant execute on function public.consume_ai_quota(text) to authenticated;
+
+
+-- ---------- Histórico semana/mês e fechamento sexta/sábado (2026-12-31) ----------
+-- Idempotente, não apaga dados. A escolha fica na semana, para toda a equipe;
+-- weeks_update já permite escrever só gerente/dono.
+alter table public.weeks add column if not exists close_choice text
+  check (close_choice in ('sexta','sabado'));
+alter table public.weeks add column if not exists close_decided_by uuid
+  references public.profiles(id);
+alter table public.weeks add column if not exists close_decided_at timestamptz;
+alter table public.weeks add column if not exists closed_at timestamptz;
+revoke update on public.weeks from authenticated;
+grant update (goal, closed, locked, close_choice, close_decided_by, close_decided_at, closed_at)
+  on public.weeks to authenticated;
+drop policy if exists weeks_update on public.weeks;
+create policy weeks_update on public.weeks for update
+  using (public.is_manager()) with check (public.is_manager());

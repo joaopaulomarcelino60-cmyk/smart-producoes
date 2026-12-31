@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-45">
+<meta name="app-version" content="2026-12-30-47">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -625,6 +625,19 @@ details.corte-card[open ] .corte-seta{transform:rotate(180deg)}
  display:flex;align-items:center;gap:12px;box-shadow:0 8px 22px rgba(20,40,70,.22);flex-wrap:wrap}
 .hist-linha .sem{color:#a64b00;font-size:19px;font-weight:800;flex:1;min-width:130px}
 .hist-linha .tot{color:#3d4756;font-size:18px}
+.hist-mes{background:#fff;border:2px solid #e0a05c;border-radius:26px;padding:20px;margin-bottom:18px;box-shadow:0 8px 22px rgba(20,40,70,.22)}
+.hist-mes-cab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.hist-mes-cab h3{margin:0;color:#a64b00;font-size:23px}.hist-mes-total{font-weight:800;color:#2c3542}
+.hist-semana{border-top:2px dashed #f0d7ba;padding:15px 0}.hist-semana:last-child{padding-bottom:2px}
+.hist-semana.recorde{background:linear-gradient(135deg,#fff8e6,#fff);border:2px solid #e6b800;border-radius:20px;padding:15px;margin-top:12px}
+.hist-semana-cab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.hist-semana-cab b{color:#a64b00;font-size:19px}
+.hist-detalhe{color:#5a6a7a;line-height:1.5;margin-top:5px}.hist-cortes{color:#3d4756;line-height:1.5;margin-top:6px}
+.grafico-hist{display:flex;align-items:flex-end;gap:10px;min-height:190px;padding:18px 4px 4px;overflow-x:auto}
+.grafico-col{flex:1 0 58px;display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;cursor:pointer;color:#5a6a7a;font:inherit}
+.grafico-barra{width:min(46px,80%);min-height:8px;border-radius:14px 14px 5px 5px;background:linear-gradient(180deg,#ffb25e,#a64b00);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 12px rgba(120,60,0,.25);transition:height .35s ease,filter .15s}
+.grafico-col.sel .grafico-barra{outline:3px solid #ffd93d;filter:brightness(1.08)}
+.grafico-valor{font-weight:800;color:#2c3542;font-size:14px}.grafico-rotulo{font-size:13px;font-weight:700;text-align:center}
+.grafico-info{background:#fdf6ec;border:2px dashed #e8c9a8;border-radius:16px;padding:13px 15px;color:#3d4756;line-height:1.5}
 /* Costureiro */
 .bonus-caixa{background:#fdf6ec;border:2px solid #e8c9a8;border-radius:22px;padding:18px;margin-top:16px}
 .bonus-caixa h3{color:#a64b00;font-size:19px;margin:0 0 10px}
@@ -1232,7 +1245,7 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
         <p class="pequeno-txt">A Smart Jeans sugere a ordem dos cortes, quem fica em andamento e o que falta para a meta. É só sugestão: nada muda sozinho, você confere e decide.</p>
         <button class="btn bloco" id="btnIAOrganizar" type="button">Sugerir organização com a Smart Jeans</button>
         <div class="leitura oculto" id="iaOrganizacao"></div></div>
-      <h2 class="titulo-pagina">Histórico por semana</h2><div id="historicoSemanas"></div>
+      <h2 class="titulo-pagina">Histórico por semana e mês</h2><div id="graficoHistorico"></div><div id="historicoSemanas"></div>
     </section>
 
     <!-- COSTUREIRO -->
@@ -1346,6 +1359,7 @@ let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
 let equipeRecado=[], autoresRecado={}, recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
 let filtroQuadro='semana';
+let cortesTodas=[],pacotesTodas=[],historicoModo='semanas',historicoSelecionado='';
 let valorPecaSalvo=false;
 let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
 
@@ -1451,8 +1465,11 @@ function popAviso(titulo,texto){
     <div class="acoes"><button class="btn" onclick="fecharModal()">Entendi</button></div>`);
 }
 function toast(txt){const t=$('toast');t.textContent=txt;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000);}
-function modal(html){$('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';}
-function fecharModal(){$('modalFundo').style.display='none';}
+let modalObrigatorio=false,recusarModalObrigatorio=null;
+function modal(html,obrigatorio=false){modalObrigatorio=!!obrigatorio;$('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;}
+function fecharModal(forcado=false){
+  if(modalObrigatorio&&forcado!==true){if(recusarModalObrigatorio)recusarModalObrigatorio();return;}
+  modalObrigatorio=false;recusarModalObrigatorio=null;$('modalFundo').style.display='none';}
 $('modalFundo').addEventListener('click',e=>{if(e.target.id==='modalFundo')fecharModal();});
 function confirmar(titulo,texto,rotulo='Confirmar'){return new Promise(res=>{
   modal(`<h2>${esc(titulo)}</h2><p style="margin-top:8px">${esc(texto)}</p>
@@ -2152,7 +2169,7 @@ async function criarPerfilFaltante(nome,foto){
     ({error}=await sb.from('profiles').insert(base));
   if(!error){apagarPendente();return null;}
   if(/duplicate|unique|23505/i.test(error.message||'')){
-    const {data:p}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
+    const {data:p}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at,consent_version,consent_at').eq('id',eu.id).maybeSingle();
     if(p){apagarPendente();return null;}
     return 'Esse email já está em outro cadastro. Fale com o João para liberar.';
   }
@@ -2236,7 +2253,11 @@ async function iniciar(){
   const {data:{user}}=await sb.auth.getUser();eu=user;
   $('telaAuth').classList.add('oculto');$('telaEspera').classList.add('oculto');
   if(!eu){$('telaAuth').classList.remove('oculto');return;}
-  let {data:p,error:erroPerfil}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
+  let {data:p,error:erroPerfil}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at,consent_version,consent_at').eq('id',eu.id).maybeSingle();
+  if(erroPerfil&&/consent_|PGRST204|42703|column/i.test((erroPerfil.code||'')+' '+(erroPerfil.message||''))){
+    const r=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
+    p=r.data;erroPerfil=r.error;if(p)p.consent_version=null;
+  }
   if(erroPerfil){$('telaAuth').classList.remove('oculto');
     msgAuth('erro','Não consegui carregar seu cadastro agora. Confira a internet e toque em Entrar de novo.');return;}
   perfil=p;if(perfil)perfil.email=eu.email;
@@ -2244,7 +2265,7 @@ async function iniciar(){
     const pendente=lerPendente(eu.email);
     if(pendente&&pendente.nome&&pendente.foto){
       const erro=await criarPerfilFaltante(pendente.nome,pendente.foto);
-      if(!erro){const r=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();perfil=r.data;if(perfil)perfil.email=eu.email;}
+      if(!erro){const r=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at,consent_version,consent_at').eq('id',eu.id).maybeSingle();perfil=r.data;if(perfil)perfil.email=eu.email;}
     }
   }
   if(!perfil){
@@ -2258,6 +2279,9 @@ async function iniciar(){
     perfil.status='approved';perfil.category=perfil.category||'gerente';
     sb.from('profiles').update({status:'approved',category:perfil.category}).eq('id',eu.id).then(()=>{});
   }
+  // Leis/regras: quem ainda não concordou com a versão atual aceita uma
+  // vez logo ao entrar; depois some e não aparece de novo.
+  await exigirAceiteRegras();
   $('cardPerfil').classList.remove('oculto');
   $('fotoTopo').src=perfil.photo_data;$('nomeTopo').textContent=perfil.full_name;
   $('emailTopo').textContent=perfil.email;
@@ -2307,14 +2331,14 @@ async function carregarTudo(silencioso){
     const [c,p,ct,b,r,aj,sw]=await Promise.all([
       sb.from('cuts').select('*').eq('week_id',semana.id).order('created_at'),
       sb.from('packages').select('*').order('size'),
-      sb.from('cuts').select('id,week_id'),
+      sb.from('cuts').select('id,week_id,title,status,created_at,cut_date'),
       ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('*'),
       sb.from('messages').select('*').order('created_at',{ascending:false}).limit(20),
       sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
       sb.from('weeks').select('*').order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false})
     ]);
-    cortes=ordenarCortes(c.data||[]);const ids=new Set(cortes.map(x=>x.id));
-    pacotes=(p.data||[]).filter(x=>ids.has(x.cut_id));
+    cortes=ordenarCortes(c.data||[]);cortesTodas=ct.data||[];pacotesTodas=p.data||[];const ids=new Set(cortes.map(x=>x.id));
+    pacotes=pacotesTodas.filter(x=>ids.has(x.cut_id));
     // Peças selecionadas por semana (todas): a Parte 2 passada para a próxima
     // semana já conta na meta daquela semana, sem entrar na meta da atual.
     const semanaDoCorte={};(ct.data||[]).forEach(x=>semanaDoCorte[x.id]=x.week_id);
@@ -3058,40 +3082,100 @@ $('btnTravar').onclick=async()=>{
   const {error}=await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id);
   if(error)return toast(traduzErro(error.message));
   toast(semana.locked?'Semana destravada.':'Semana travada.');carregarTudo(true);};
+async function registrarEscolhaFechamento(escolha,fecharAgora){
+  const dados={close_choice:escolha,close_decided_by:eu.id,close_decided_at:new Date().toISOString(),
+    closed:!!fecharAgora,closed_at:fecharAgora?new Date().toISOString():null};
+  let r=await sb.from('weeks').update(dados).eq('id',semana.id).select();
+  if(r.error&&/close_|closed_at|column|schema cache/i.test(r.error.message||'')){
+    // Antes do SQL novo: guarda a escolha da pessoa e fecha pelo campo antigo.
+    await sb.from('user_week_state').upsert({user_id:eu.id,week_id:semana.id,close_choice:escolha});
+    r=await sb.from('weeks').update({closed:!!fecharAgora}).eq('id',semana.id).select();
+    if(!r.error)toast('Escolha anotada. Para ficar registrada para toda a equipe, falta rodar o SQL do histórico.');
+  }
+  if(r.error){toast(traduzErro(r.error.message));return false;}
+  if(!r.data||!r.data.length){bloqueioPop('Não registrou: só gerente de produção ou dono decide o fechamento. Obrigado.');return false;}
+  Object.assign(semana,dados);return true;
+}
 $('btnFecharSemana').onclick=async()=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   if(semana.closed){
-    if(!await confirmar('Reabrir semana','Reabrir esta semana?','Reabrir'))return;
-    const {error}=await sb.from('weeks').update({closed:false}).eq('id',semana.id);
-    if(error)return toast(traduzErro(error.message));
+    if(!await confirmar('Reabrir semana','Reabrir esta semana? A escolha de sexta/sábado será perguntada de novo.','Reabrir'))return;
+    let r=await sb.from('weeks').update({closed:false,closed_at:null,close_choice:null,close_decided_by:null,close_decided_at:null}).eq('id',semana.id).select();
+    if(r.error&&/close_|closed_at|column|schema cache/i.test(r.error.message||''))r=await sb.from('weeks').update({closed:false}).eq('id',semana.id).select();
+    if(r.error)return toast(traduzErro(r.error.message));
     toast('Semana reaberta.');carregarTudo(true);return;
   }
-  modal(`<h2>Fechar a semana</h2>
+  const escolhaAtual=semana.close_choice;
+  modal(`<h2>${escolhaAtual?'Encerrar a semana':'Fechar a semana'}</h2>
     <p style="margin-top:8px">Total: <b>${totalSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''}.</p>
     ${ehAuxiliar()?'':`<p style="margin-top:6px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>`}
-    <p style="margin-top:6px">A semana fecha sexta ou sábado?</p>
-    <div class="acoes"><button class="btn sec" id="mFechaSexta">Fecha sexta</button><button class="btn" id="mFechaSabado">Fecha sábado</button></div>
+    <p style="margin-top:6px">${escolhaAtual?`Escolha registrada: <b>${escolhaAtual==='sexta'?'encerra sexta':'vai até sábado'}</b>. Encerrar agora?`:'Encerra hoje (sexta) ou vai até sábado?'}</p>
+    <div class="acoes">${escolhaAtual?'<button class="btn" id="mFechaAgora">Encerrar agora</button>':'<button class="btn sec" id="mFechaSexta">Encerra sexta</button><button class="btn" id="mFechaSabado">Vai até sábado</button>'}</div>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button></div>`);
-  const fechar=async escolha=>{
-    await sb.from('user_week_state').upsert({user_id:eu.id,week_id:semana.id,close_choice:escolha});
-    const {error}=await sb.from('weeks').update({closed:true}).eq('id',semana.id);
-    fecharModal();
-    if(error)return toast(traduzErro(error.message));
-    toast('Semana fechada ('+escolha+').');carregarTudo(true);};
-  $('mFechaSexta').onclick=()=>fechar('sexta');$('mFechaSabado').onclick=()=>fechar('sabado');
+  const decidir=async escolha=>{
+    const fecharAgora=escolha==='sexta'||new Date().getDay()===6;
+    if(!await registrarEscolhaFechamento(escolha,fecharAgora))return;
+    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado. A semana continua aberta.');carregarTudo(true);};
+  if(escolhaAtual)$('mFechaAgora').onclick=()=>decidir(escolhaAtual);
+  else{$('mFechaSexta').onclick=()=>decidir('sexta');$('mFechaSabado').onclick=()=>decidir('sabado');}
 };
+function dadosHistorico(){
+  const porCorte={};pacotesTodas.forEach(p=>{if(p.selected)porCorte[p.cut_id]=(porCorte[p.cut_id]||0)+Number(p.qty||0);});
+  const ganhoSemana=lista=>{
+    if(!ajustes)return 0;
+    if(ajustes.pay_type==='diaria')return Number(ajustes.daily_value||0)*6;
+    if(ajustes.pay_type==='semana')return Number(ajustes.weekly_value||0);
+    if(ehAuxiliar())return 0;
+    return lista.reduce((s,c)=>{const n=porCorte[c.id]||0,b=bonus[c.id]||{bonus_per_piece:0,people:6};
+      return s+n*valorPecaDoCorte(c)+n*Number(b.bonus_per_piece||0)/Math.max(1,b.people||6);},0);
+  };
+  return [...semanasTodas].sort((a,b)=>a.year-b.year||a.month-b.month||a.week_no-b.week_no).map(w=>{
+    const lista=cortesTodas.filter(c=>c.week_id===w.id);
+    return {...w,cortes:lista,pecas:lista.reduce((s,c)=>s+(porCorte[c.id]||0),0),ganho:ganhoSemana(lista)};
+  });
+}
+window.mudarGraficoHistorico=modo=>{historicoModo=modo;historicoSelecionado='';desenharHistorico();};
+window.selecionarGraficoHistorico=chave=>{historicoSelecionado=chave;desenharHistorico();};
 function desenharHistorico(){
-  $('historicoSemanas').innerHTML=semanasTodas.map(w=>{
-    const tot=w.id===semana.id?totalSemana():(totaisSemanas[w.id]||0);
-    const ehProxima=w.id!==semana.id&&(w.year>semana.year||(w.year===semana.year&&(w.month>semana.month||(w.month===semana.month&&w.week_no>semana.week_no))));
-    let extra='';
-    if(ehProxima&&tot>0)extra=' já na meta'+(w.goal?' — faltam '+Math.max(0,w.goal-tot).toLocaleString('pt-BR')+' de '+w.goal.toLocaleString('pt-BR'):'');
-    else if(w.closed)extra=' · fechada';
-    return `<div class="hist-linha"><span class="sem">Semana ${w.week_no} ${MESES[w.month-1]}${w.year!==new Date().getFullYear()?' '+w.year:''}${w.id===semana.id?' (atual)':''}</span>
-      <span class="tot">${tot.toLocaleString('pt-BR')} peças${extra}</span>
-      ${ehGerente()?`<button class="btn pequeno sec" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}
-      <span class="corte-seta">⌄</span></div>`;}).join('')
-    ||'<div class="card"><p>Sem histórico ainda.</p></div>';
+  const dados=dadosHistorico();
+  const mesesMap=new Map();
+  dados.forEach(w=>{const k=w.year+'-'+w.month;if(!mesesMap.has(k))mesesMap.set(k,{chave:k,year:w.year,month:w.month,semanas:[],pecas:0,ganho:0});
+    const m=mesesMap.get(k);m.semanas.push(w);m.pecas+=w.pecas;m.ganho+=w.ganho;});
+  const meses=[...mesesMap.values()].sort((a,b)=>b.year-a.year||b.month-a.month);
+  const serie=historicoModo==='meses'
+    ?[...meses].reverse().map(m=>({chave:m.chave,rotulo:MESES[m.month-1]+' '+String(m.year).slice(2),titulo:MESES[m.month-1]+' '+m.year,pecas:m.pecas,ganho:m.ganho}))
+    :dados.slice(-8).map(w=>({chave:w.id,rotulo:'S'+w.week_no+' '+MESES[w.month-1],titulo:'Semana '+w.week_no+' '+MESES[w.month-1]+' '+w.year,pecas:w.pecas,ganho:w.ganho}));
+  if(!serie.some(x=>x.chave===historicoSelecionado))historicoSelecionado=serie.length?serie[serie.length-1].chave:'';
+  const max=Math.max(1,...serie.map(x=>x.pecas)),sel=serie.find(x=>x.chave===historicoSelecionado);
+  let comparacao='';
+  if(dados.length>1){const atual=dados[dados.length-1],ant=dados[dados.length-2],dif=atual.pecas-ant.pecas;
+    const pct=ant.pecas?Math.round(Math.abs(dif)/ant.pecas*100):null;
+    comparacao=`<p class="pequeno-txt">Semana atual contra a passada: <b>${dif>0?'+':''}${dif.toLocaleString('pt-BR')} peças</b>${pct!==null?' ('+(dif>=0?'↑ ':'↓ ')+pct+'%)':''}.</p>`;}
+  $('graficoHistorico').innerHTML=`<div class="card"><h2>Produção em gráfico</h2>
+    <div class="pilulas-filtro"><button type="button" class="${historicoModo==='semanas'?'sel':''}" onclick="mudarGraficoHistorico('semanas')">Semanas</button>
+    <button type="button" class="${historicoModo==='meses'?'sel':''}" onclick="mudarGraficoHistorico('meses')">Meses</button></div>
+    ${serie.length?`<div class="grafico-hist">${serie.map(x=>`<button type="button" class="grafico-col ${x.chave===historicoSelecionado?'sel':''}" onclick="selecionarGraficoHistorico('${x.chave}')" aria-label="${esc(x.titulo)}: ${x.pecas} peças">
+      <span class="grafico-valor">${x.pecas.toLocaleString('pt-BR')}</span><span class="grafico-barra" style="height:${Math.max(8,Math.round(x.pecas/max*130))}px"></span><span class="grafico-rotulo">${esc(x.rotulo)}</span></button>`).join('')}</div>
+    <div class="grafico-info"><b>${esc(sel.titulo)}</b>: ${sel.pecas.toLocaleString('pt-BR')} peças · meu ganho ${dinheiro(sel.ganho)} <span class="sub">(só você vê o ganho)</span></div>${comparacao}`
+    :'<p>Sem produção registrada ainda.</p>'}</div>`;
+  $('historicoSemanas').innerHTML=meses.map(m=>{
+    const recorde=Math.max(0,...m.semanas.map(w=>w.pecas));
+    const semanasHtml=[1,2,3,4].map(n=>{
+      const w=m.semanas.find(x=>x.week_no===n);
+      if(!w)return `<div class="hist-semana"><div class="hist-semana-cab"><b>Semana ${n}</b><span>sem registro</span></div></div>`;
+      const ehRecorde=w.pecas>0&&w.pecas===recorde;
+      const estado=w.id===semana.id?'atual':w.closed?'encerrada':'aberta';
+      const escolha=w.close_choice?` · escolha: ${w.close_choice==='sexta'?'encerrou sexta':'foi até sábado'}`:'';
+      return `<div class="hist-semana ${ehRecorde?'recorde':''}">
+        <div class="hist-semana-cab"><b>${ehRecorde?'🏆 ':''}Semana ${w.week_no}${w.id===semana.id?' (atual)':''}</b><span><b>${w.pecas.toLocaleString('pt-BR')} peças</b> · ${dinheiro(w.ganho)}</span></div>
+        ${ehRecorde?'<div class="hist-detalhe"><b>Recorde da equipe no mês</b></div>':''}
+        <div class="hist-detalhe">${estado}${w.locked?' · travada':''}${escolha}${w.goal?' · meta '+w.goal.toLocaleString('pt-BR'):''}</div>
+        <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>esc(c.title)).join(' · '):'Nenhum corte lançado.'}</div>
+        ${ehGerente()?`<button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}</div>`;
+    }).join('');
+    return `<div class="hist-mes"><div class="hist-mes-cab"><h3>${MESES[m.month-1]} ${m.year}</h3>
+      <span class="hist-mes-total">${m.pecas.toLocaleString('pt-BR')} peças · ${dinheiro(m.ganho)}</span></div>${semanasHtml}</div>`;
+  }).join('')||'<div class="card"><p>Sem histórico ainda.</p></div>';
 }
 
 // ---------- Costureiro (tesoura) ----------
@@ -3292,17 +3376,28 @@ async function desenharHistoricoMes(){
 
 // ---------- Sexta: fecha sexta ou sábado ----------
 async function perguntaSexta(){
-  if(new Date().getDay()!==5||!semana||semana.closed)return;
-  const {data}=await sb.from('user_week_state').select('*').eq('user_id',eu.id).eq('week_id',semana.id).maybeSingle();
-  if(data&&data.close_choice)return;
+  const dia=new Date().getDay();
+  if(!ehGerente()||!semana||semana.closed||(dia!==5&&dia!==6))return;
+  let escolha=semana.close_choice||null;
+  if(!escolha){ // escolha antiga guardada só na conta de quem respondeu
+    const {data}=await sb.from('user_week_state').select('*').eq('user_id',eu.id).eq('week_id',semana.id).maybeSingle();
+    escolha=data&&data.close_choice;
+    if(escolha)semana.close_choice=escolha;
+  }
+  if(dia===5&&escolha)return; // já respondeu: não pergunta de novo
+  if(dia===6&&escolha==='sexta')return;
   modal(`<h2>Fechamento da semana</h2>
-    <p style="margin-top:8px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>
-    <p style="margin-top:6px">A semana fecha sexta ou sábado?</p>
-    <div class="acoes"><button class="btn sec" id="mSexta">Fecha sexta</button><button class="btn" id="mSabado">Fecha sábado</button></div>`);
-  const responder=async escolha=>{
-    await sb.from('user_week_state').upsert({user_id:eu.id,week_id:semana.id,close_choice:escolha});
-    fecharModal();toast(escolha==='sexta'?'Anotado: fecha sexta.':'Anotado: fecha sábado.');};
-  $('mSexta').onclick=()=>responder('sexta');$('mSabado').onclick=()=>responder('sabado');
+    <p style="margin-top:8px">Total: <b>${totalSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''}.</p>
+    ${ehAuxiliar()?'':`<p style="margin-top:6px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>`}
+    <p style="margin-top:6px">${dia===6?'Chegou sábado, como foi registrado. Encerrar a semana agora?':'Encerra hoje (sexta) ou vai até sábado?'}</p>
+    <div class="acoes">${dia===6?'<button class="btn" id="mSabadoEncerrar">Encerrar agora</button>':'<button class="btn sec" id="mSexta">Encerra hoje</button><button class="btn" id="mSabado">Vai até sábado</button>'}</div>
+    <div class="acoes"><button class="btn sec" onclick="fecharModal()">Decidir depois</button></div>`);
+  const responder=async esc=>{
+    const fecharAgora=esc==='sexta'||dia===6;
+    if(!await registrarEscolhaFechamento(esc,fecharAgora))return;
+    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado.');carregarTudo(true);};
+  if(dia===6)$('mSabadoEncerrar').onclick=()=>responder('sabado');
+  else{$('mSexta').onclick=()=>responder('sexta');$('mSabado').onclick=()=>responder('sabado');}
 }
 
 // ---------- Sugestão / Usuários ----------
@@ -3774,9 +3869,8 @@ async function enviarChatIA(){
 // Responsável e canal oficial ainda dependem de o João confirmar; por
 // enquanto o pedido de exclusão vai para o dono dentro do aplicativo.
 const AVISO_VERSAO='2026-12-30';
-function abrirPrivacidade(){
-  modal(`<h2>Privacidade e regras de uso</h2>
-  <div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:62vh;overflow:auto;text-align:left">
+function textoPrivacidadeHTML(){
+  return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
   <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro ou auxiliar), cortes, pacotes, peças, meta, bônus do corte, recados, sugestões e, só para você, seu valor por peça, diária/semana e ganho calculado. A senha fica no serviço de login (Supabase) e não aparece para o dono nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor por peça e seu ganho não são mostrados para outra pessoa; auxiliar não vê bônus de costureiro.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do dono, para aprovar e organizar. Sugestão recebida só o dono lê. Recado selecionado só quem foi marcado e quem mandou.</p>
@@ -3786,8 +3880,46 @@ function abrirPrivacidade(){
   <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; só o dono aprova, bloqueia, escolhe categoria e lê sugestões. Quem sair da equipe pode ser bloqueado pelo dono.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
   <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>
-  </div>
+  </div>`;
+}
+function abrirPrivacidade(){
+  modal(`<h2>Privacidade e regras de uso</h2>${textoPrivacidadeHTML()}
   <div class="acoes"><button class="btn" onclick="fecharModal()">Entendi</button></div>`);
+}
+// Aceite obrigatório uma vez por versão: aceitou, grava versão/data no
+// perfil, a tela desaparece e não volta. Não aceitar ou tentar fechar
+// mostra o aviso de segurança e as regras de novo, sem liberar o app.
+// Sair da conta continua possível (ninguém fica preso, nem o dono).
+function exigirAceiteRegras(){
+  if(!perfil||perfil.consent_version===AVISO_VERSAO)return Promise.resolve(true);
+  return new Promise(res=>{
+    const mostrar=recusou=>{
+      modal(`<h2>Privacidade e regras de uso</h2>
+      ${recusou?'<div class="erro" style="margin-top:10px">Para sua e nossa segurança, precisamos que você aceite para continuar</div>':''}
+      <p style="margin-top:8px;font-size:16px">Leia e toque em <strong>Concordo</strong> para entrar. É uma vez só nesta versão das regras.</p>
+      ${textoPrivacidadeHTML()}
+      <div id="aceiteMsg"></div>
+      <div class="acoes"><button class="btn sec" id="btnNaoConcordo" type="button">Não concordo</button><button class="btn" id="btnConcordo" type="button">Concordo</button></div>
+      <p style="text-align:center;margin-top:12px"><button class="link-sair" id="btnSairAceite" type="button">Sair da conta</button></p>`,true);
+      recusarModalObrigatorio=()=>mostrar(true);
+      $('btnNaoConcordo').onclick=()=>mostrar(true);
+      $('btnSairAceite').onclick=async()=>{await sb.auth.signOut();location.reload();};
+      $('btnConcordo').onclick=async()=>{
+        const b=$('btnConcordo');b.disabled=true;b.textContent='Salvando…';
+        const agora=new Date().toISOString();
+        const {data,error}=await sb.from('profiles')
+          .update({consent_version:AVISO_VERSAO,consent_at:agora}).eq('id',eu.id)
+          .select('consent_version,consent_at').maybeSingle();
+        if(error||!data||data.consent_version!==AVISO_VERSAO){
+          $('aceiteMsg').innerHTML='<div class="erro" style="margin-top:10px">Não consegui gravar seu aceite agora. Confira a internet e toque em Concordo de novo. Se continuar, avise o João/Arthur. Você também pode sair da conta abaixo.</div>';
+          b.disabled=false;b.textContent='Concordo';return;
+        }
+        perfil.consent_version=data.consent_version;perfil.consent_at=data.consent_at;
+        fecharModal(true);res(true);
+      };
+    };
+    mostrar(false);
+  });
 }
 ['btnPrivacidade','btnPrivacidadeAuth','btnPrivacidadeCadastro'].forEach(id=>{const b=$(id);if(b)b.onclick=abrirPrivacidade;});
 function msgPrivacidade(txt,ok){const m=$('privacidadeMsg');if(m)m.innerHTML=`<div class="${ok?'ok':'erro'}" style="margin-top:10px">${esc(txt)}</div>`;}

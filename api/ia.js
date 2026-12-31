@@ -36,6 +36,8 @@ function responder(res, status, corpo) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
   res.end(JSON.stringify(corpo));
 }
 
@@ -88,13 +90,13 @@ async function usuarioAprovado(req) {
   const user = await rUser.json();
   if (!user || !user.id) return null;
 
-  const urlPerfil = SUPABASE_URL + '/rest/v1/profiles?select=id,email,status,category&id=eq.' +
+  const urlPerfil = SUPABASE_URL + '/rest/v1/profiles?select=id,status,category&id=eq.' +
     encodeURIComponent(user.id) + '&limit=1';
   const rPerfil = await fetch(urlPerfil, { headers: cabecalhos });
   if (!rPerfil.ok) return null;
   const perfis = await rPerfil.json();
   const perfil = Array.isArray(perfis) ? perfis[0] : null;
-  const ehDono = String((perfil && perfil.email) || user.email || '').toLowerCase() === OWNER_EMAIL;
+  const ehDono = String(user.email || '').toLowerCase() === OWNER_EMAIL;
   if (!perfil) {
     // Dono logado sem linha de perfil ainda entra; os demais precisam do cadastro.
     if (ehDono) return { user, perfil: { email: user.email, status: 'approved', category: 'gerente' }, ehDono };
@@ -415,6 +417,14 @@ async function chamarGemini(chave, acao, corpo, perfil) {
 
 const handler = async (req, res) => {
   if (req.method !== 'POST') return erro(res, 405, 'METODO', 'Use o botão do aplicativo para falar com a IA.');
+  // Só chamada do próprio site (navegador manda Origin) e só JSON.
+  const origem = String(req.headers.origin || '');
+  if (origem) {
+    try { if (new URL(origem).host !== String(req.headers.host || '')) return erro(res, 403, 'ORIGEM', 'Pedido fora do aplicativo.'); }
+    catch (e) { return erro(res, 403, 'ORIGEM', 'Pedido fora do aplicativo.'); }
+  }
+  if (!/application\/json/i.test(String(req.headers['content-type'] || '')))
+    return erro(res, 415, 'TIPO', 'Pedido incompleto. Tente de novo pelo aplicativo.');
 
   const tamanho = Number(req.headers['content-length'] || 0);
   if (tamanho > LIMITE_CORPO) {
@@ -433,6 +443,9 @@ const handler = async (req, res) => {
   const acao = String(corpo.acao || '');
   if (!['notinha', 'quadro', 'ajuda', 'organizacao'].includes(acao)) {
     return erro(res, 400, 'ACAO_INVALIDA', 'Pedido de IA não reconhecido.');
+  }
+  if (String(corpo.pergunta || '').length > 2000) {
+    return erro(res, 413, 'MUITO_GRANDE', 'Pergunta longa demais. Resuma e tente de novo.');
   }
   if (acao === 'ajuda' && !String(corpo.pergunta || '').trim()) {
     return erro(res, 400, 'SEM_PERGUNTA', 'Escreva a pergunta para a IA.');

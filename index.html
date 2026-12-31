@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-80">
+<meta name="app-version" content="2026-12-30-82">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-80">
+<link rel="manifest" href="manifest.json?v=2026-12-30-82">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1565,7 +1565,7 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
  #btnMenuPopup,#btnMenuPopup span,body.painel-ativo #menuLateral{transition:none}
 }
 
-/* v80: aba Funções do patrão só na conta do João Administrador. */
+/* v81: aba Funções do patrão do João Administrador e do cargo Patrões. */
 #abaPatrao .ic{background:linear-gradient(135deg,#ffd95e,#d9a514);border:2px solid #8a6508;border-radius:12px}
 .patrao-atalho{border:2px solid #d9a514;background:linear-gradient(165deg,#fffdf4,#ffedb8)}
 .patrao-resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
@@ -1575,6 +1575,11 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 /* v72: pagamento por corte, salários dos Patrões/administrador e aviso de valor. */
 .etiqueta.pago{background:#e7f5ec;color:#14532d;border-color:#7be495}
 .etiqueta.a-receber{background:#fff0d6;color:#8a5a00;border-color:#e8c9a8}
+.etiqueta.travado{background:#e7f5ec;color:#14532d;border-color:#3f9d63}
+.etiqueta.desbloqueado{background:#fff0d6;color:#8a5a00;border-color:#d9a514}
+.etiqueta.conferir{background:#fdecea;color:#8c2418;border-color:#e57373}
+.aviso-trava-pago{margin-top:10px;padding:12px;border:2px solid #d9a514;border-radius:14px;background:#fff7dd;color:#5b4300;line-height:1.45}
+.aviso-trava-pago.conferir{border-color:#e57373;background:#fff1f0;color:#7a1f16}
 .pagamento-card{border:2px solid #d9a514;background:linear-gradient(165deg,#fffdf4,#fff7dd)}
 .pagamento-lista{display:grid;gap:10px;margin-top:12px}
 .pagamento-corte{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:start;
@@ -2039,7 +2044,7 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
         <div id="privacidadeMsg"></div></div>
     </section>
 
-    <!-- FUNÇÕES DO PATRÃO (só João Administrador) -->
+    <!-- FUNÇÕES DO PATRÃO (João Administrador e cargo Patrões) -->
     <section class="pagina" id="pag-patrao">
       <div id="patraoArea"></div>
       <div id="sugestoesPacotesPatrao"></div>
@@ -3136,7 +3141,7 @@ function contextoIA(){
     falta_com_andamento:meta?dadosMetaSemana().faltaComAndamento:null,
     passou_da_meta:meta?Math.max(0,dadosMetaSemana().finalizadas-meta):null,
     categoria:ehDono()?'administrador':(perfil?perfil.category:''),
-    cortes:cortes.map((c,i)=>({posicao:i+1,titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],pagamento:cortePago(c)?'pago':'a receber',pagamento_detalhe:textoPagamentoCorte(c),
+    cortes:cortes.map((c,i)=>({posicao:i+1,titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],pagamento:estadoPagamentoCorte(c),pagamento_detalhe:textoPagamentoCorte(c),travado_por_pagamento:corteTravadoPago(c),conferir_diferenca:cortePrecisaConferir(c),
       pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
       resto:pecasTotais(c.id)-pecasSelecionadas(c.id),
       pacotes:pacotesDoCorte(c.id).map(p=>({tamanho:p.size,pecas:p.qty,selecionado:!!p.selected}))}))};
@@ -3170,13 +3175,13 @@ function contextoIA(){
         pecas_selecionadas:g.pecas,ganho_base:Number(g.base.toFixed(2)),
         meu_bonus_dividido:Number(g.bonusDividido.toFixed(2)),
         meu_pre_total:ehPatroes()?null:Number(g.preTotal.toFixed(2)),
-        pagamento:cortePago(c)?'pago':'a receber'};});
+        pagamento:estadoPagamentoCorte(c)};});
   }
   if(podePatroes()&&folhaPatroes){
     ctx.pagamento_equipe={
       cortes:(folhaPatroes.cuts||[]).filter(x=>semana&&x.week_id===semana.id)
         .map(x=>({titulo:x.title,pecas:x.pecas,total_equipe:Number(x.total_equipe||0),
-          pagamento:x.paid?'pago':'a receber',
+          pagamento:(()=>{const local=cortes.find(c=>c.id===x.cut_id);return local?estadoPagamentoCorte(local):(x.paid?'pago':'a receber');})(),
           confirmado_por:x.paid_by_name||null,pago_em:x.paid_at||null})),
       salarios_equipe:(folhaPatroes.people||[]).map(x=>({
         nome:x.full_name,categoria:(x.administrador||(x.user_id===eu.id&&ehDono()))?'Administrador':rotuloCategoria(x.category),
@@ -4065,9 +4070,9 @@ async function iniciar(){
     if(abaUrl&&['quadro','grafico','notinha','recado','costureiro','sugestao','conta','patrao'].includes(abaUrl))
       setTimeout(()=>irParaAba(abaUrl),350);}catch(e){}
   $('abaUsuarios').classList.remove('oculto');
-  $('abaPatrao').classList.toggle('oculto',!ehDono());
+  $('abaPatrao').classList.toggle('oculto',!podePatroes()); // v81: João ou cargo Patrões
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
-  $('btnCorteCaminho').classList.toggle('oculto',!ehPatroes()); // João usa na aba Funções do patrão
+  $('btnCorteCaminho').classList.add('oculto'); // v81: João e Patrões usam na aba Funções do patrão
   $('cardLancar').classList.toggle('oculto',!ehGerente());
   $('cardSemana').classList.toggle('oculto',!ehGerente());
   $('cardSugestoes').classList.toggle('oculto',!ehDono());
@@ -4169,7 +4174,7 @@ async function garantirDadosAba(nome){
         if(faltando.length)await carregarAutoresRecado();
       }
     }
-    if((nome==='usuarios'||nome==='sugestao'||nome==='patrao')&&_dadosDonoSujos&&
+    if((nome==='usuarios'||nome==='sugestao'||(nome==='patrao'&&ehDono()))&&_dadosDonoSujos&&
        (!usuarios.length||Date.now()-_dadosDonoEm>60000))await carregarDadosDono();
   }catch(e){}
 }
@@ -4209,7 +4214,7 @@ async function carregarTudo(silencioso){
         ehAuxiliar()?Promise.resolve({data:[]}):sb.rpc('cut_absence_summary'),
         ehGerente()?sb.from('cut_absences').select('cut_id,user_id,piece_value,created_by,created_at,updated_at'):Promise.resolve({data:[]}),
         ehGerente()?sb.from('profiles').select('id,full_name,category,status').eq('status','approved').in('category',['gerente','costureiro']).order('full_name'):Promise.resolve({data:[]}),
-        sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,updated_by,updated_at'),
+        sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,locked,needs_review,unlocked_at,unlocked_by,reconfirmed_at,reconfirmed_by,review_at,review_by,review_reason,updated_by,updated_at'),
         sb.from('salary_edit_notices').select('id,user_id,actor_id,actor_name,kind,cut_id,summary,before_data,after_data,seen_at,created_at').eq('user_id',eu.id).order('created_at',{ascending:false}).limit(20),
         podePatroes()?sb.rpc('patroes_payroll',{p_week_id:semana.id}):Promise.resolve({data:null}),
         sb.rpc('my_pix_key')
@@ -4260,6 +4265,7 @@ async function carregarTudo(silencioso){
     if(ehGerente()&&perfil&&!equipeCostura.some(x=>x.id===eu.id))
       equipeCostura=[{id:eu.id,full_name:perfil.full_name,category:'gerente',status:'approved'},...equipeCostura];
     if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};
+    if(pg&&pg.error){const pg2=await sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,updated_by,updated_at');pg=pg2;}
     pagamentos={};((pg&&pg.data)||[]).forEach(x=>pagamentos[x.cut_id]=x);
     avisosValor=(av&&av.data)||[];
     folhaPatroes=(fo&&!fo.error&&fo.data)?fo.data:null;
@@ -4293,7 +4299,7 @@ async function carregarTudo(silencioso){
         if(!rr.error)respostasRecado=rr.data||[];
       }catch(e){}
     }
-    const quemPagou=[...new Set(Object.values(pagamentos).map(x=>x.paid_by).filter(Boolean))];
+    const quemPagou=[...new Set(Object.values(pagamentos).flatMap(x=>[x.paid_by,x.unlocked_by,x.reconfirmed_by,x.review_by]).filter(Boolean))];
     if(quemPagou.length)await buscarPerfis(quemPagou);
     _autoresRecadoSujos=true;_equipeRecadoSuja=true;_dadosDonoSujos=true;
     // Só busca complemento da aba que está aberta. As outras buscam ao abrir.
@@ -4522,6 +4528,33 @@ function ganhoDoCorte(c,pecasInformadas){
 }
 function pagamentoDoCorte(c){return pagamentos[c&&c.id]||null;}
 function cortePago(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid);}
+function corteTravadoPago(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid&&p.locked);}
+function cortePagoDesbloqueado(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid&&!p.locked);}
+function cortePrecisaConferir(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid&&p.needs_review);}
+function estadoPagamentoCorte(c){
+  if(!cortePago(c))return 'a receber';
+  if(cortePrecisaConferir(c))return 'pago, conferir diferença';
+  return corteTravadoPago(c)?'pago e travado':'pago desbloqueado';
+}
+function nomePessoaPagamento(id,padrao){
+  const pessoa=perfisCache[id]||autoresRecado[id]||usuarios.find(x=>x.id===id);
+  return pessoa&&pessoa.full_name?pessoa.full_name:(padrao||'Patrões');
+}
+function htmlAvisoTravaPago(c){
+  if(!cortePago(c))return '';
+  if(cortePrecisaConferir(c))return `<div class="aviso-trava-pago conferir" role="status"><b>⚠ Pago · conferir diferença</b><br>Este corte já estava pago e teve edição que pode mudar o valor${pagamentoDoCorte(c).review_reason?' ('+esc(pagamentoDoCorte(c).review_reason)+')':''}. Patrões ou o administrador precisam conferir e <b>reconfirmar e travar</b>, ou <b>desfazer o pagamento</b>.${podePatroes()?`<div class="acoes"><button class="btn verde" type="button" onclick="reconfirmarPagamentoCorte('${c.id}')">Conferi: reconfirmar e travar</button><button class="btn sec" type="button" onclick="desfazerPagamentoCorte('${c.id}')">Desfazer pagamento</button></div>`:''}</div>`;
+  if(corteTravadoPago(c))return `<div class="aviso-trava-pago" role="status"><b>🔒 Pago/travado</b><br>Nome, pacotes, status, bônus, faltas, passar resto e apagar estão travados. ${podePatroes()?'Para editar, desbloqueie primeiro.':ehGerente()?'Gerente não desbloqueia: peça aos Patrões ou ao administrador.':'Só Patrões ou o administrador desbloqueiam.'}${podePatroes()?`<div class="acoes"><button class="btn" type="button" onclick="desbloquearCortePago('${c.id}')">🔓 Desbloquear corte</button></div>`:''}</div>`;
+  return `<div class="aviso-trava-pago" role="status"><b>🔓 Pago desbloqueado</b><br>O pagamento continua registrado. Editar pacote, bônus, falta ou valor marca <b>conferir diferença</b> até Patrões ou o administrador reconfirmarem e travarem, ou desfazerem o pagamento.${podePatroes()?`<div class="acoes"><button class="btn verde" type="button" onclick="reconfirmarPagamentoCorte('${c.id}')">Reconfirmar e travar</button></div>`:''}</div>`;
+}
+function bloqueioCortePago(c,acao){
+  if(!corteTravadoPago(c))return false;
+  modal(`<h2>🔒 Corte pago e travado</h2>
+    <p style="margin-top:8px">“${esc(c.title)}” já foi pago. ${esc(acao||'Editar')} está travado para não mudar a conta depois do pagamento.</p>
+    <p style="margin-top:8px">${podePatroes()?'Desbloqueie para editar. O pagamento continua registrado; se mexer em dado que afeta valor, fica conferir diferença até reconfirmar ou desfazer.':'Gerente não desbloqueia. Peça aos Patrões ou ao administrador desbloquear em Funções do patrão.'}</p>
+    <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Entendi</button>
+    ${podePatroes()?`<button class="btn" type="button" onclick="desbloquearCortePago('${c.id}')">🔓 Desbloquear corte</button>`:''}</div>`);
+  return true;
+}
 function dataHoraBR(valor){
   if(!valor)return '';
   const d=new Date(valor);if(isNaN(d))return '';
@@ -4537,14 +4570,21 @@ function quemConfirmouPagamento(c){
   return pessoa&&pessoa.full_name?pessoa.full_name:'Patrões';
 }
 function seloPagamento(c){
-  return cortePago(c)
-    ?'<span class="etiqueta pago">Pago ✓</span>'
-    :'<span class="etiqueta a-receber">A receber</span>';
+  if(!cortePago(c))return '<span class="etiqueta a-receber">A receber</span>';
+  if(cortePrecisaConferir(c))return '<span class="etiqueta conferir">⚠ Pago · conferir diferença</span>';
+  if(corteTravadoPago(c))return '<span class="etiqueta travado">🔒 Pago/travado</span>';
+  return '<span class="etiqueta desbloqueado">🔓 Pago desbloqueado</span>';
 }
 function textoPagamentoCorte(c){
   const p=pagamentoDoCorte(c);
   if(!p||!p.paid)return 'A receber';
-  return 'Pago em '+dataHoraBR(p.paid_at)+' · confirmado por '+quemConfirmouPagamento(c);
+  let texto='Pago em '+dataHoraBR(p.paid_at)+' · confirmado por '+quemConfirmouPagamento(c);
+  if(cortePrecisaConferir(c))texto+=' · ⚠ conferir diferença depois de edição';
+  else if(corteTravadoPago(c))texto+=' · 🔒 travado para edição';
+  else texto+=' · 🔓 desbloqueado para edição, pagamento continua registrado';
+  if(p.unlocked_at)texto+=' · desbloqueado por '+nomePessoaPagamento(p.unlocked_by)+' em '+dataHoraBR(p.unlocked_at);
+  if(p.reconfirmed_at)texto+=' · reconfirmado por '+nomePessoaPagamento(p.reconfirmed_by)+' em '+dataHoraBR(p.reconfirmed_at);
+  return texto;
 }
 function meuResumoPagamentoSemana(){
   if(!ajustes||ajustes.pay_type!=='peca'||ehAuxiliar())
@@ -4593,6 +4633,7 @@ function avisoValorEditadoHTML(){
 }
 function htmlFaltouCostureiro(c,prefixo){
   if(!ehGerente())return '';
+  const travado=corteTravadoPago(c);
   const detalhes=faltasDetalhe[c.id]||[];
   const ativa=detalhes.length>0;
   const b=bonus[c.id]||{people:6};const total=Math.max(1,Number(b.people||6));
@@ -4600,22 +4641,22 @@ function htmlFaltouCostureiro(c,prefixo){
   const linhas=pessoas.map(pessoa=>{
     const falta=detalhes.find(x=>x.user_id===pessoa.id);
     return `<div class="faltou-pessoa">
-      <label><input type="checkbox" data-falta-user="${pessoa.id}" ${falta?'checked':''}>
+      <label><input type="checkbox" data-falta-user="${pessoa.id}" ${falta?'checked':''} ${travado?'disabled':''}>
       <span>${esc(pessoa.full_name)}<br><small>${(pessoa.administrador||(pessoa.id===eu.id&&ehDono()))?'Administrador':rotuloCategoria(pessoa.category)}</small></span></label>
       <div class="valor-falta"><span>R$</span><input type="number" step="0.01" min="0" max="100"
-        data-falta-valor="${pessoa.id}" value="${Number(falta?falta.piece_value:0.40).toFixed(2)}"
+        data-falta-valor="${pessoa.id}" value="${Number(falta?falta.piece_value:0.40).toFixed(2)}" ${travado?'disabled':''}
         aria-label="Valor por peça de quem faltou"></div></div>`;}).join('');
   return `<div class="faltou-box" data-faltou-box="${prefixo}-${c.id}">
     <div class="faltou-linha"><div><div class="faltou-titulo">Faltou costureiro</div>
     <div class="pequeno-txt">Padrão: Não. Ative só se alguém faltou neste corte.</div></div>
     <span class="faltou-estado" data-falta-estado>${ativa?'Sim':'Não'}</span>
     <button type="button" class="chavinha" role="switch" aria-checked="${ativa?'true':'false'}"
-      aria-label="Faltou costureiro" onclick="alternarFaltouCostureiro(this)"><span class="bolinha"></span></button></div>
+      aria-label="Faltou costureiro" ${travado?'disabled':''} onclick="alternarFaltouCostureiro(this)"><span class="bolinha"></span></button></div>
     <div data-falta-conteudo class="${ativa?'':'oculto'}">
       <p class="pequeno-txt">Marque quem faltou (gerente também é costureiro) e confira os centavos da pessoa. O valor dela é dividido entre quem participou; o bônus também.</p>
       <div class="faltou-lista">${linhas}</div>
       <div class="faltou-resumo" data-falta-resumo>Equipe ${total} · faltaram ${detalhes.length} · participantes ${Math.max(1,total-detalhes.length)}</div>
-      <button type="button" class="btn bloco" onclick="salvarFaltasCorte('${c.id}',this)">Salvar falta deste corte</button>
+      <button type="button" class="btn bloco" ${travado?'disabled':''} onclick="salvarFaltasCorte('${c.id}',this)">${travado?'🔒 Corte pago/travado':'Salvar falta deste corte'}</button>
     </div></div>`;
 }
 window.alternarFaltouCostureiro=btn=>{
@@ -4629,6 +4670,7 @@ window.alternarFaltouCostureiro=btn=>{
 };
 window.salvarFaltasCorte=async(cutId,btn)=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const corteFalta=cortes.find(x=>x.id===cutId);if(corteFalta&&bloqueioCortePago(corteFalta,'Editar faltas'))return;
   if(semana&&semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda falta nela. Obrigado.');
   const box=btn.closest('[data-faltou-box]');if(!box)return;
   const chavinha=box.querySelector('.chavinha');
@@ -4870,14 +4912,14 @@ function textoItemSugestao(item){
   return `Tam. ${item.size}: ${Number(item.suggested_qty||0).toLocaleString('pt-BR')} de ${Number(item.original_qty||0).toLocaleString('pt-BR')} peças (${modo})${resto?' · resto '+resto.toLocaleString('pt-BR'):''}`;
 }
 function desenharSugestoesPacotes(){
-  // v80: na conta do João, sugestão/decisão de pacotes dos Patrões fica
-  // só na aba Funções do patrão; Patrões reais e gerente seguem no Recado.
-  const area=ehDono()?$('sugestoesPacotesPatrao'):$('sugestoesPacotesArea');
-  const outra=ehDono()?$('sugestoesPacotesArea'):$('sugestoesPacotesPatrao');
+  // v81: João e cargo Patrões sugerem/decidem pacotes só na aba
+  // Funções do patrão; gerente segue vendo/decidindo no Recado.
+  const area=podePatroes()?$('sugestoesPacotesPatrao'):$('sugestoesPacotesArea');
+  const outra=podePatroes()?$('sugestoesPacotesArea'):$('sugestoesPacotesPatrao');
   if(outra)outra.innerHTML='';
   if(!area)return;
   if(podePatroes()){
-    const lista=cortes.filter(c=>statusDoCorte(c)==='andamento'||statusDoCorte(c)==='proximo');
+    const lista=cortes.filter(c=>(statusDoCorte(c)==='andamento'||statusDoCorte(c)==='proximo')&&!corteTravadoPago(c));
     const minhas=sugestoesPacotes.slice(0,10);
     area.innerHTML=`<div class="card"><h2>Sugerir pacotes para fazer</h2>
       <p class="pequeno-txt">Marque esse/esse pacote e escolha inteiro, metade ou outra quantidade. Isso é só sugestão: <b>não muda a seleção real</b>. O gerente de produção ou o administrador aceita ou recusa. Na metade de número ímpar, arredonda para baixo e o resto fica maior: ex. 167 vira 83 sugeridas + 84 de resto.</p>
@@ -4947,6 +4989,7 @@ function desenharSugestoesPacotes(){
 }
 window.enviarSugestaoPacotes=async cutId=>{
   if(!podePatroes())return bloqueioPop('Só Patrões e o administrador enviam sugestão de pacotes. Obrigado.');
+  const corteSug=cortes.find(x=>x.id===cutId);if(corteSug&&bloqueioCortePago(corteSug,'Sugerir pacotes'))return;
   const card=document.querySelector(`[data-sugestao-corte="${CSS.escape(cutId)}"]`);
   if(!card)return;
   const items=[];
@@ -4973,6 +5016,7 @@ window.enviarSugestaoPacotes=async cutId=>{
 window.decidirSugestaoPacotes=async(id,aceitar)=>{
   if(!ehGerente())return bloqueioPop('Só o administrador e o gerente de produção decidem sugestão de pacotes. Obrigado.');
   const sug=sugestoesPacotes.find(x=>x.id===id);
+  if(aceitar&&sug){const corteSug=cortes.find(x=>x.id===sug.cut_id)||cortesTodas.find(x=>x.id===sug.cut_id);if(corteSug&&bloqueioCortePago(corteSug,'Aceitar sugestão de pacotes'))return;}
   if(aceitar&&!await confirmar('Aceitar sugestão','Aplicar a sugestão em “'+((sug&&sug.cut_title)||'corte')+'”? Pacote inteiro entra selecionado. Metade/quantidade menor divide e o resto fica preservado sem selecionar.','Aceitar e aplicar'))return;
   const {error}=await sb.rpc('decide_package_suggestion',{p_suggestion_id:id,p_accept:!!aceitar});
   if(error)return toast(/decide_package_suggestion|function|schema cache/i.test(error.message||'')
@@ -5208,16 +5252,17 @@ function desenharCortesFuturos(){
       const w=semanasTodas.find(x=>x.id===c.week_id);
       const ps=pacotesTodas.filter(p=>p.cut_id===c.id);
       const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0),tot=ps.reduce((a,p)=>a+p.qty,0);
-      return `<div class="corte-futuro"><h3>${esc(c.title)} ${seloStatus(c)}</h3>
+      return `<div class="corte-futuro"><h3>${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</h3>${htmlAvisoTravaPago(c)}
         <div>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}${w.locked?' · travada':''}</div>
         <div class="pequeno-txt">${sel.toLocaleString('pt-BR')} selecionadas de ${tot.toLocaleString('pt-BR')} peças · ${ps.length} pacote(s)</div>
-        <div class="acoes"><button class="btn verde" type="button" onclick="trazerCorteParaSemanaAtual('${c.id}')">Trazer para a semana atual</button>
-        <button class="btn sec" type="button" onclick="editarCorte('${c.id}')">Editar corte</button></div></div>`;
+        <div class="acoes"><button class="btn verde" type="button" ${corteTravadoPago(c)?'disabled':''} onclick="trazerCorteParaSemanaAtual('${c.id}')">${corteTravadoPago(c)?'🔒 Pago/travado':'Trazer para a semana atual'}</button>
+        <button class="btn sec" type="button" ${corteTravadoPago(c)?'disabled':''} onclick="editarCorte('${c.id}')">${corteTravadoPago(c)?'🔒 Pago/travado':'Editar corte'}</button></div></div>`;
     }).join('')+'</div></div>';
 }
 window.trazerCorteParaSemanaAtual=async id=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.');
   const c=cortesTodas.find(x=>x.id===id);if(!c)return;
+  if(bloqueioCortePago(c,'Mover de semana'))return;
   const origem=semanasTodas.find(w=>w.id===c.week_id);
   if(((origem&&origem.locked)||semana.locked)&&!ehDono())
     return bloqueioPop('Semana travada: só o João (administrador) move corte dela ou para ela. Obrigado.');
@@ -5264,6 +5309,8 @@ window.editarCorte=async id=>{
   if(!ehGerente())return bloqueioPop(ehPatroes()
     ?'Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.'
     :'Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const corteLocal=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id);
+  if(corteLocal&&bloqueioCortePago(corteLocal,'Editar nome e pacotes'))return;
   modal('<h2>Editar corte</h2><p style="margin-top:8px">Carregando corte e pacotes…</p>');
   const [rc,rp]=await Promise.all([
     sb.from('cuts').select('id,week_id,title,status').eq('id',id).maybeSingle(),
@@ -5275,7 +5322,7 @@ window.editarCorte=async id=>{
     fecharModal();
     return bloqueioPop('Semana travada: só o João (administrador) edita corte nela. Obrigado.');
   }
-  modal(`<h2>Editar corte</h2>
+  modal(`<h2>Editar corte</h2>${corteLocal?htmlAvisoTravaPago(corteLocal):''}
     <p class="pequeno-txt" style="margin-top:6px">${semanaCorte?'Semana '+semanaCorte.week_no+' '+MESES[semanaCorte.month-1]+' '+semanaCorte.year+' · ':''}${ROTULO_STATUS[statusDoCorte(corte)]}. Desmarcar a caixinha não apaga o pacote; ele só vira resto.</p>
     <label for="editarTitulo">Nome ou código do corte</label>
     <input type="text" id="editarTitulo" maxlength="120" value="${esc(corte.title)}" placeholder="Ex.: bermuda">
@@ -5336,33 +5383,33 @@ function desenharCortes(){
       const dividido=ps.some(p=>p.selected&&(!c.size_min||p.size===c.size_min))&&naFaixa!==c.target_qty&&naFaixa>0;
       if(dividido)meta+='<div class="aviso">⚠ Atenção: pacote dividido para fechar a meta. Confira as peças separadas.</div>';
     }
-    const bCorte=bonus[c.id];
+    const bCorte=bonus[c.id];const travadoPago=corteTravadoPago(c);
     const dataCorte=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');
     return `<details class="corte-card" data-corte-id="${c.id}"><summary><div class="corte-resumo">
       <div class="nome">${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</div>
       <div class="sub">${dataCorte}${bCorte&&Number(bCorte.bonus_per_piece)>0?' · bônus '+dinheiro(bCorte.bonus_per_piece)+' por peça':''}</div></div>
       <div class="corte-total"><div class="num">${sel.toLocaleString('pt-BR')}</div><div class="un">peças</div></div>
       <span class="corte-seta">⌄</span></summary><div class="corte-detalhe">
-      ${ehGerente()?`<div class="ordem-corte"><span class="pos">${i+1}º na fila</span>
-        <button type="button" class="btn sec pequeno" ${i===0?'disabled':''} onclick="moverCorte('${c.id}',-1)">↑ Subir</button>
-        <button type="button" class="btn sec pequeno" ${i===cortes.length-1?'disabled':''} onclick="moverCorte('${c.id}',1)">↓ Descer</button></div>`:''}
+      ${htmlAvisoTravaPago(c)}${ehGerente()?`<div class="ordem-corte"><span class="pos">${i+1}º na fila</span>
+        <button type="button" class="btn sec pequeno" ${i===0?'disabled':''} onclick="moverCorte('${c.id}',-1)" ${travadoPago?'disabled':''}>↑ Subir</button>
+        <button type="button" class="btn sec pequeno" ${i===cortes.length-1?'disabled':''} onclick="moverCorte('${c.id}',1)" ${travadoPago?'disabled':''}>↓ Descer</button></div>`:''}
       ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
-        `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
+        `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" ${travadoPago?'disabled':''} onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
       ${c.cut_date?`<div class="sub">Data da notinha: ${c.cut_date.split('-').reverse().join('/')}</div>`:''}
       ${c.tem_foto?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto da notinha</button>`:''}
       ${c.tem_foto_pronto?`<button class="btn sec" style="margin-top:10px" onclick="verFotoCortePronto('${c.id}')">✅ Ver foto do corte pronto</button>`:''}
-      ${ehGerente()&&statusDoCorte(c)!=='finalizado'?`<button class="btn verde" style="margin-top:10px" onclick="iniciarCortePronto('${c.id}')">📷 Corte pronto</button>`:''}
+      ${ehGerente()&&statusDoCorte(c)!=='finalizado'?`<button class="btn verde" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="iniciarCortePronto('${c.id}')">${travadoPago?'🔒 Pago/travado':'📷 Corte pronto'}</button>`:''}
       ${meta}
-      ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
+      ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()&&!travadoPago?'':'disabled'}
         onchange="alternarPacote('${p.id}',this.checked)">
         <span class="tam">Tam. ${p.size}</span><span>${p.qty} peças</span>
-        ${ehGerente()?`<button type="button" class="btn pequeno perigo" onclick="event.preventDefault();apagarPacote('${p.id}')">Apagar pacote</button>`:''}</label>`).join('')}
-      ${ehGerente()?`<button class="btn sec pequeno" onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
+        ${ehGerente()?`<button type="button" class="btn pequeno perigo" ${travadoPago?'disabled':''} onclick="event.preventDefault();apagarPacote('${p.id}')">Apagar pacote</button>`:''}</label>`).join('')}
+      ${ehGerente()?`<button class="btn sec pequeno" ${travadoPago?'disabled':''} onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
       <div class="linha"><span>Selecionado</span><b>${sel} peças</b></div>
       <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
-      ${ehGerente()?`<button class="btn sec pequeno" style="margin-top:10px" onclick="editarCorte('${c.id}')">✏️ Editar corte</button>`:''}
-      ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" onclick="passarResto('${c.id}')">Passar resto</button>`:''}
-      ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" onclick="removerCorte('${c.id}')">Remover corte</button>`
+      ${ehGerente()?`<button class="btn sec pequeno" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="editarCorte('${c.id}')">${travadoPago?'🔒 Pago/travado':'✏️ Editar corte'}</button>`:''}
+      ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="passarResto('${c.id}')">${travadoPago?'🔒 Pago/travado':'Passar resto'}</button>`:''}
+      ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" ${cortePago(c)?'disabled':''} onclick="removerCorte('${c.id}')">${cortePago(c)?'🔒 Pago: desfazer antes de remover':'Remover corte'}</button>`
         :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div></details>`;}).join('');
 }
@@ -5372,6 +5419,7 @@ function desenharCortes(){
 let _corteProntoId=null,_fotoCortePronto=null,_resumoCortePronto='';
 window.iniciarCortePronto=id=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const cortePronto=cortes.find(x=>x.id===id);if(cortePronto&&bloqueioCortePago(cortePronto,'Concluir corte'))return;
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) conclui corte nela, ou destrave a semana. Obrigado.');
   _corteProntoId=id;_fotoCortePronto=null;_resumoCortePronto='';
   const input=$('fotoCortePronto');input.value='';input.click();
@@ -5426,6 +5474,7 @@ $('fotoCortePronto').addEventListener('change',async e=>{
 });
 async function confirmarCortePronto(id){
   const corte=cortes.find(x=>x.id===id);if(!corte||!_fotoCortePronto)return;
+  if(bloqueioCortePago(corte,'Concluir corte'))return;
   const btn=$('mCorteProntoConfirmar');if(btn){btn.disabled=true;btn.textContent='Concluindo…';}
   const dados={status:'finalizado',finished_photo_data:_fotoCortePronto,
     finished_photo_at:new Date().toISOString(),finished_by:eu.id,
@@ -5440,8 +5489,8 @@ async function confirmarCortePronto(id){
   if(!data||!data.length)return bloqueioPop('Não concluiu: sem permissão nesse corte/semana. Obrigado.');
   Object.assign(corte,dados,{tem_foto_pronto:true});
   // Próximo da fila passa automaticamente para Em andamento.
-  const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo');
-  let textoProx='Não tinha próximo da fila.';
+  const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo'&&!corteTravadoPago(x));
+  let textoProx='Não tinha próximo da fila liberado.';
   if(prox){
     const r=await sb.from('cuts').update({status:'andamento'}).eq('id',prox.id).select();
     if(!r.error&&r.data&&r.data.length){prox.status='andamento';
@@ -5477,6 +5526,7 @@ window.verFotoCortePronto=async id=>{
 window.mudarStatusCorte=async(id,novo)=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const c=cortes.find(x=>x.id===id);if(!c||statusDoCorte(c)===novo)return;
+  if(bloqueioCortePago(c,'Mudar status'))return;
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda o status nela, ou destrave a semana. Obrigado.');
   const {data,error}=await sb.from('cuts').update({status:novo}).eq('id',id).select();
   if(error){
@@ -5489,7 +5539,7 @@ window.mudarStatusCorte=async(id,novo)=>{
   toast(`“${c.title}” agora está: ${ROTULO_STATUS[novo]}.`);
   // Finalizou um: oferece passar o próximo da fila para Em andamento.
   if(novo==='finalizado'){
-    const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo');
+    const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo'&&!corteTravadoPago(x));
     if(prox)modal(`<h2>Corte finalizado</h2>
       <p style="margin-top:8px">Passar “${esc(prox.title)}”, o próximo da fila, para Em andamento?</p>
       <div class="acoes"><button class="btn sec" onclick="fecharModal()">Agora não</button>
@@ -5504,6 +5554,7 @@ window.moverCorte=async(id,direcao)=>{
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda a ordem nela, ou destrave a semana. Obrigado.');
   const i=cortes.findIndex(x=>x.id===id),j=i+direcao;
   if(i<0||j<0||j>=cortes.length)return;
+  if(bloqueioCortePago(cortes[i],'Mudar a ordem')||bloqueioCortePago(cortes[j],'Mudar a ordem'))return;
   // Normaliza ordens antigas/iguais para a troca ser exata e salva no banco.
   const novas=cortes.map((c,k)=>({c,ordem:Number.isFinite(ordemDoCorte(c))?ordemDoCorte(c):(k+1)*1000}));
   if(new Set(novas.map(x=>x.ordem)).size!==novas.length)
@@ -5550,9 +5601,9 @@ window.verFoto=async id=>{
       <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
   }
 };
-window.alternarPacote=async(id,sel)=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
+window.alternarPacote=async(id,sel)=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const pacote=pacotes.find(x=>x.id===id);const cortePacote=pacote&&cortes.find(x=>x.id===pacote.cut_id);if(cortePacote&&bloqueioCortePago(cortePacote,'Marcar ou desmarcar pacote')){carregarTudo(true);return;}const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
   if(error)toast(traduzErro(error.message));carregarTudo(true);};
-window.selecionarTodos=async id=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
+window.selecionarTodos=async id=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const corteSel=cortes.find(x=>x.id===id);if(corteSel&&bloqueioCortePago(corteSel,'Selecionar pacotes'))return;await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
 function infoProximaSemana(s){
   if(s.week_no<4)return{year:s.year,month:s.month,week_no:s.week_no+1};
   if(s.month<12)return{year:s.year,month:s.month+1,week_no:1};
@@ -5574,6 +5625,7 @@ function titulosParte(titulo){
 window.passarResto=async id=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const c=cortes.find(x=>x.id===id);if(!c)return;
+  if(bloqueioCortePago(c,'Passar resto'))return;
   const naoSel=pacotesDoCorte(id).filter(p=>!p.selected);
   const restoPecas=naoSel.reduce((s,p)=>s+p.qty,0),selPecas=pecasSelecionadas(id);
   if(!naoSel.length||!restoPecas)return toast('Não há resto: todos os pacotes já estão selecionados.');
@@ -5644,6 +5696,7 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
   }
 }
 async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
+  if(cortePago(c)){bloqueioPop('🔒 Corte pago não pode ser apagado. Patrões ou o administrador precisam desfazer o pagamento antes. Obrigado.');return false;}
   // Administrador e gerente apagam corte de qualquer pessoa. Semana travada: só o administrador
   // (o banco também barra o gerente em semana travada).
   if(!ehGerente()){bloqueioPop('Só o administrador e o gerente de produção apagam corte. Obrigado.');return false;}
@@ -5686,6 +5739,7 @@ window.apagarPacote=async id=>{
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) apaga nela, ou destrave a semana. Obrigado.');
   const p=pacotes.find(x=>x.id===id);if(!p)return;
   const c=cortes.find(x=>x.id===p.cut_id);
+  if(c&&bloqueioCortePago(c,'Apagar pacote'))return;
   if(!await confirmar('Apagar pacote',
     `Apagar o pacote tamanho ${p.size}, ${p.qty} peças${c?` do corte “${c.title}”`:''}? Some para todo mundo e a meta e o quadro recalculam.`,'Apagar pacote'))return;
   const {data,error}=await sb.from('packages').delete().eq('id',id).select();
@@ -5723,7 +5777,7 @@ window.verCortesSemana=async weekId=>{
       return `<div class="linha"><span>${esc(c.title)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span></span>
         <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
         ${c.finished_photo_at?`<button class="btn pequeno sec" onclick="verFotoCortePronto('${c.id}')">✅ Foto pronto</button>`:''}
-        <button class="btn pequeno perigo" onclick="apagarCorteOutraSemana('${c.id}')">Apagar</button></span></div>`;}).join('')
+        <button class="btn pequeno perigo" ${cortePago(c)?'disabled':''} onclick="apagarCorteOutraSemana('${c.id}')">${cortePago(c)?'🔒 Pago':'Apagar'}</button></span></div>`;}).join('')
       :'<p style="margin-top:8px">Nenhum corte nesta semana.</p>'}
     <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
 };
@@ -5805,10 +5859,7 @@ function desenharQuadro(){
     +`<div class="linha total"><span>Total</span><span>${total.toLocaleString('pt-BR')} peças</span></div>`
     +(resumoPag.porCorte?`<div class="linha"><span>Meu recebido dos cortes</span><b>${dinheiro(resumoPag.recebido)}</b></div>
       <div class="linha"><span>Meu falta receber dos cortes</span><b>${dinheiro(resumoPag.falta)}</b></div>`:'')
-    +(ehDono()?`<div class="linha"><span>Pagamento e salários da equipe</span><button class="btn pequeno sec" type="button" onclick="irParaAba('patrao')">Funções do patrão</button></div>`:'')
-    +(ehPatroes()?`<div class="linha"><span>Total da equipe nos cortes</span><b>${dinheiro(totalEquipeSemana)}</b></div>
-      <div class="linha"><span>Equipe já paga</span><b>${dinheiro(pagoEquipeSemana)}</b></div>
-      <div class="linha"><span>Falta pagar à equipe</span><b>${dinheiro(Math.max(0,totalEquipeSemana-pagoEquipeSemana))}</b></div>`:'');
+    +(podePatroes()?`<div class="linha"><span>Pagamento e salários da equipe</span><button class="btn pequeno sec" type="button" onclick="irParaAba('patrao')">Funções do patrão</button></div>`:'');
   const zr=$('zapRotulo');if(zr)zr.textContent=ehPatroes()
     ?'Incluir total da equipe a pagar ('+dinheiro(totalEquipeSemana)+')'
     :ehAuxiliar()?'Incluir quanto vou receber'
@@ -6030,8 +6081,8 @@ function htmlPagamentoCortes(){
   const diaria=folhaPatroes?Number(folhaPatroes.diaria_semana_total||0):0;
   return `<div class="card pagamento-card"><h2>${comTotal?'Pagamento dos cortes · Patrões':'Organizar pagamento dos cortes'}</h2>
     <p class="pequeno-txt">${comTotal
-      ?'Selecione um, dois, vários ou todos os cortes que vão pagar agora. O total é da equipe inteira. Confirmar marca Pago com data e quem confirmou; o que ficar de fora continua A receber.'
-      :'Você organiza, corrige ou desfaz a marcação de pago. Salário e total da equipe continuam só com Patrões e o administrador.'}</p>
+      ?'Selecione um, dois, vários ou todos os cortes que vão pagar agora. O total é da equipe inteira. Confirmar marca Pago com data e quem confirmou e 🔒 trava só os cortes selecionados; o que ficar de fora continua A receber e editável.'
+      :'Você pode organizar e marcar pago; ao confirmar, o corte trava. Gerente não desbloqueia, não reconfirma e não desfaz pagamento: isso é só Patrões ou administrador. Salário e total da equipe continuam só com Patrões e o administrador.'}</p>
     <div class="acoes">
       <button class="btn sec" type="button" onclick="selecionarPagamentos(true)">Selecionar todos a receber</button>
       <button class="btn sec" type="button" onclick="selecionarPagamentos(false)">Limpar seleção</button>
@@ -6047,8 +6098,10 @@ function htmlPagamentoCortes(){
         <div class="detalhe">${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças selecionadas
           ${comTotal?' · total da equipe <b>'+dinheiro(total||0)+'</b>':''}
           <br>${esc(textoPagamentoCorte(c))}</div>
-        ${pago?`<button class="btn pequeno sec" type="button" style="margin-top:8px"
-          onclick="desfazerPagamentoCorte('${c.id}')">Desfazer / corrigir pagamento</button>`:''}
+        ${pago?htmlAvisoTravaPago(c):''}
+        ${pago&&podePatroes()?`<button class="btn pequeno sec" type="button" style="margin-top:8px"
+          onclick="desfazerPagamentoCorte('${c.id}')">Desfazer pagamento e destravar</button>`:''}
+        ${pago&&!podePatroes()?'<div class="detalhe" style="margin-top:8px">Desbloquear, reconfirmar ou desfazer: só Patrões ou o administrador.</div>':''}
         </div></div>`;}).join('')
       :'<p>Nenhum corte nesta semana ainda.</p>'}</div>
     ${comTotal?`<div class="pagamento-totais">
@@ -6067,7 +6120,7 @@ function htmlPagamentoCortes(){
 window.selecionarPagamentos=todos=>{
   cortesSelecionadosPagamento=todos
     ?new Set(cortes.filter(c=>!cortePago(c)).map(c=>c.id)):new Set();
-  desenharCostureiro();
+  if(podePatroes())desenharPatrao();else desenharCostureiro();
 };
 window.alternarSelecaoPagamento=(id,marcado)=>{
   if(marcado)cortesSelecionadosPagamento.add(id);
@@ -6087,7 +6140,7 @@ async function enviarPagamentoCortes(ids,pago){
     {p_cut_ids:ids,p_paid:!!pago});
   if(error){
     toast(/set_cut_payments|function|schema cache/i.test(error.message||'')
-      ?'Pagamento ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 74.'
+      ?'Pagamento ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 82.'
       :traduzErro(error.message));
     return false;
   }
@@ -6141,7 +6194,7 @@ function htmlConferenciaPagamento(selecionados){
     <ul class="conferencia-cortes">${cortesHtml}</ul>
     <div class="conferencia-lista">${pessoasHtml||'<p>Folha da equipe ainda não carregou. Atualize e tente de novo.</p>'}</div>
     <div class="linha total"><span>Total da equipe neste pagamento</span><span>${dinheiro(total)}</span></div>
-    <p class="pequeno-txt">Corte que não estiver selecionado continua <b>A receber</b>. Diária/semana fica separada. Dá para desfazer depois se marcar errado.</p>
+    <p class="pequeno-txt">Ao confirmar, só os cortes selecionados ficam <b>🔒 Pago/travado</b>. Corte fora da seleção continua <b>A receber</b> e editável. Diária/semana fica separada. Para editar depois, Patrões ou o administrador desbloqueiam; desfazer pagamento também é só deles.</p>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Voltar sem pagar</button>
     <button class="btn verde" id="mConfirmarPagamento">Confirmar pago ✓</button></div>`;
 }
@@ -6159,7 +6212,7 @@ window.confirmarPagamentoSelecionado=async()=>{
   else modal(`<h2>Confirmar pagamento</h2>
     <p style="margin-top:8px">Marcar como <b>Pago</b> agora, com data e seu nome:</p>
     <ul>${lista}</ul>
-    <p class="pequeno-txt">Salário e total da equipe continuam só com Patrões e o administrador. Corte que não estiver selecionado continua <b>A receber</b>. Dá para desfazer depois se marcar errado.</p>
+    <p class="pequeno-txt">Salário e total da equipe continuam só com Patrões e o administrador. Ao confirmar, só os selecionados ficam <b>🔒 Pago/travado</b>; fora da seleção continua <b>A receber</b>. Gerente não desbloqueia nem desfaz depois.</p>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button>
     <button class="btn verde" id="mConfirmarPagamento">Confirmar pago ✓</button></div>`);
   $('mConfirmarPagamento').onclick=async()=>{
@@ -6169,20 +6222,51 @@ window.confirmarPagamentoSelecionado=async()=>{
     }
     cortesSelecionadosPagamento=new Set();
     fecharModal();
-    toast(selecionados.length===1?'Corte marcado como pago ✓'
-      :selecionados.length+' cortes marcados como pagos ✓');
+    toast(selecionados.length===1?'Corte marcado como pago e travado 🔒'
+      :selecionados.length+' cortes marcados como pagos e travados 🔒');
     carregarTudo(true);
   };
 };
+window.desbloquearCortePago=async id=>{
+  if(!podePatroes())
+    return bloqueioPop('Só Patrões ou o administrador desbloqueiam corte pago. Gerente não desbloqueia. Obrigado.');
+  const c=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id);if(!c)return;
+  if(!await confirmar('Desbloquear corte pago',
+    'Desbloquear “'+c.title+'” para edição? O pagamento continua registrado. Se mexer em pacote, bônus, falta ou valor, fica ⚠ conferir diferença até você reconfirmar e travar, ou desfazer o pagamento. A equipe é avisada e fica no histórico.',
+    'Desbloquear corte'))return;
+  const {data,error}=await sb.rpc('unlock_cut_payment',{p_cut_id:id});
+  if(error)return toast(/unlock_cut_payment|function|schema cache/i.test(error.message||'')
+    ?'Desbloquear ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 82.'
+    :traduzErro(error.message));
+  fecharModal();
+  toast(data===false?'Este corte já estava desbloqueado.':'Corte desbloqueado 🔓 Pagamento continua registrado.');
+  carregarTudo(true);
+};
+window.reconfirmarPagamentoCorte=async id=>{
+  if(!podePatroes())
+    return bloqueioPop('Só Patrões ou o administrador reconfirmam pagamento de corte. Obrigado.');
+  const c=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id);if(!c)return;
+  if(!await confirmar('Reconfirmar pagamento',
+    'Você conferiu “'+c.title+'” depois da edição? Reconfirmar mantém Pago, limpa o ⚠ conferir diferença e 🔒 trava o corte de novo. A equipe é avisada e fica no histórico.',
+    'Reconfirmar e travar'))return;
+  const {data,error}=await sb.rpc('reconfirm_cut_payment',{p_cut_id:id});
+  if(error)return toast(/reconfirm_cut_payment|function|schema cache/i.test(error.message||'')
+    ?'Reconfirmar ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 82.'
+    :traduzErro(error.message));
+  fecharModal();
+  toast(data===false?'Pagamento já estava reconfirmado e travado.':'Pagamento reconfirmado e corte travado 🔒');
+  carregarTudo(true);
+};
 window.desfazerPagamentoCorte=async id=>{
-  if(!podePatroes()&&!ehGerente())
-    return bloqueioPop('Só Patrões, administrador ou gerente de produção mexem no pagamento. Obrigado.');
-  const c=cortes.find(x=>x.id===id);if(!c)return;
+  if(!podePatroes())
+    return bloqueioPop('Só Patrões ou o administrador desfazem pagamento de corte pago. Gerente não desbloqueia nem desfaz. Obrigado.');
+  const c=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id);if(!c)return;
   if(!await confirmar('Desfazer pagamento',
-    'Voltar “'+c.title+'” para A receber? A equipe vai ver a correção e fica registrado no histórico do administrador.',
+    'Voltar “'+c.title+'” para A receber e destravar? A equipe vai ver a correção e fica registrado no histórico do administrador.',
     'Desfazer pagamento'))return;
   if(await enviarPagamentoCortes([id],false)){
-    toast('Pagamento desfeito. Corte voltou para A receber.');
+    fecharModal();
+    toast('Pagamento desfeito. Corte voltou para A receber e destravou.');
     carregarTudo(true);
   }
 };
@@ -6260,7 +6344,7 @@ window.salvarSalarioPatroes=async userId=>{
     ?folhaPatroes.people.find(x=>x.user_id===userId):null;
   const nome=pessoa?pessoa.full_name:'esta pessoa';
   if(!await confirmar('Editar valores',
-    'Salvar os valores de '+nome+'? A pessoa recebe aviso no sininho e na aba Costureiro com valor anterior, valor atual, quem editou e quando.',
+    'Salvar os valores de '+nome+'? A pessoa recebe aviso no sininho e na aba Costureiro com valor anterior, valor atual, quem editou e quando.'+(cortes.some(cortePago)?' Como há corte pago nesta semana, mudar valor por peça marca ⚠ conferir diferença até reconfirmar ou desfazer o pagamento.':''),
     'Salvar valores'))return;
   const {data,error}=await sb.rpc('patroes_edit_salary',{
     p_user_id:userId,p_piece_value:peca,
@@ -6282,44 +6366,45 @@ function htmlBonusPatroes(){
     <div class="escolha pessoas-padrao">${[1,2,3,4,5,6,7,8,9,10].map(n=>
       `<button data-n="${n}" class="${bonusPadrao.pessoas===n?'sel':''}">${n}</button>`).join('')}</div>
     <button class="btn bloco" type="button" onclick="salvarBonusPadrao(false)">Salvar bônus padrão</button>
-    <button class="btn bloco sec" type="button" onclick="salvarBonusPadrao(true)">Salvar e aplicar a todos os cortes da semana</button>
+    <button class="btn bloco sec" type="button" onclick="salvarBonusPadrao(true)">Salvar e aplicar aos cortes liberados da semana</button>
+    <p class="pequeno-txt">Aplicar a todos pula corte 🔒 pago/travado. Corte pago desbloqueado que receber bônus novo fica ⚠ conferir diferença.</p>
     ${cortes.map(c=>{const b=bonus[c.id]||{bonus_per_piece:0,people:6};
-      return `<div class="salario-pessoa"><div class="nome">${esc(c.title)} ${seloPagamento(c)}</div>
+      return `<div class="salario-pessoa"><div class="nome">${esc(c.title)} ${seloPagamento(c)}</div>${htmlAvisoTravaPago(c)}
       <label>Bônus por peça neste corte</label>
-      <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}">
+      <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${corteTravadoPago(c)?'disabled':''}>
       <label>Total da equipe neste corte</label>
       <div class="escolha pessoas" data-corte="${c.id}">${[1,2,3,4,5,6,7,8,9,10].map(n=>
-        `<button data-n="${n}" class="${b.people===n?'sel':''}">${n}</button>`).join('')}</div>
-      <button class="btn bloco" type="button" style="margin-top:10px"
-        onclick="salvarBonus('${c.id}')">Salvar bônus deste corte</button></div>`;}).join('')}
+        `<button data-n="${n}" class="${b.people===n?'sel':''}" ${corteTravadoPago(c)?'disabled':''}>${n}</button>`).join('')}</div>
+      <button class="btn bloco" type="button" style="margin-top:10px" ${corteTravadoPago(c)?'disabled':''}
+        onclick="salvarBonus('${c.id}')">${corteTravadoPago(c)?'🔒 Corte pago/travado':'Salvar bônus deste corte'}</button></div>`;}).join('')}
   </div>`;
 }
 
-// ---------- Funções do patrão (v80, só João Administrador) ----------
+// ---------- Funções do patrão (v81, João Administrador e cargo Patrões) ----------
 function desenharPatrao(){
   const el=$('patraoArea');if(!el)return;
-  if(!ehDono()){
+  if(!podePatroes()){
     el.innerHTML=`<h2 class="titulo-pagina">Funções do patrão</h2>
       <div class="card"><div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div>
-      <div class="borrado-msg">Essa aba é só da conta do administrador. Muito obrigado.</div></div></div>`;
+      <div class="borrado-msg">Essa aba é só do administrador e de quem tem o cargo Patrões. Muito obrigado.</div></div></div>`;
     const sp=$('sugestoesPacotesPatrao');if(sp)sp.innerHTML='';
     return;
   }
   const pendPacotes=sugestoesPacotes.filter(x=>x.status==='pending').length;
   const recadosPrioridade=recados.filter(r=>recadoPrioridadePatroes(r)).length;
-  const sugPrioridade=sugestoes.filter(sg=>{const u=usuarios.find(x=>x.id===sg.user_id);
-    return u&&u.category==='patroes';}).length;
+  const sugPrioridade=ehDono()?sugestoes.filter(sg=>{const u=usuarios.find(x=>x.id===sg.user_id);
+    return u&&u.category==='patroes';}).length:0;
   el.innerHTML=`<h2 class="titulo-pagina">👑 Funções do patrão</h2>
-    <p class="sub-pagina">Tudo dos Patrões reunido só aqui, na sua conta: pagamento, conferência, salários, bônus, Pix e prioridade. Nas outras abas não fica duplicado.</p>
+    <p class="sub-pagina">Tudo dos Patrões reunido só aqui: pagamento, conferência, salários, bônus, Pix e prioridade. Nas outras abas não fica duplicado.</p>
     <div class="card prioridade-patroes"><h2>⭐ Prioridade dos Patrões</h2>
       <div class="patrao-resumo">
         <div><b>${pendPacotes}</b>sugestões de pacotes aguardando</div>
         <div><b>${recadosPrioridade}</b>recados com prioridade</div>
-        <div><b>${sugPrioridade}</b>sugestões dos Patrões</div>
+        ${ehDono()?`<div><b>${sugPrioridade}</b>sugestões dos Patrões</div>`:`<div><b>${pendPacotes}</b>suas sugestões aguardando</div>`}
       </div>
       <button class="btn bloco verde" id="btnCorteCaminhoPatrao" type="button">🚚 O corte já está a caminho</button>
       <button class="btn bloco sec" type="button" style="margin-top:10px" onclick="irParaAba('recado')">Ver recados com prioridade</button>
-      <p class="pequeno-txt">Sugestões de pacotes e sugestões recebidas ficam logo abaixo nesta aba. Recado continua na aba Recado para conversar com a equipe.</p>
+      <p class="pequeno-txt">Sugestões de pacotes ficam logo abaixo nesta aba.${ehDono()?' Sugestões recebidas também, só para o administrador.':''} Recado continua na aba Recado para conversar com a equipe.</p>
     </div>
     ${htmlPagamentoCortes()}
     ${htmlSalariosPatroes()}
@@ -6340,9 +6425,9 @@ function desenharCostureiro(){
     const pecasMes=mesAtual.reduce((a,w)=>a+w.pecas,0);
     el.innerHTML=`<h2 class="titulo-pagina">Costureiro · Patrões</h2>
       ${avisoValorEditadoHTML()}
-      ${htmlPagamentoCortes()}
-      ${htmlSalariosPatroes()}
-      ${htmlBonusPatroes()}
+      <div class="card patrao-atalho"><h2>👑 Pagamento e salários</h2>
+      <p class="pequeno-txt">Pagamento dos cortes, conferência, salários da equipe, bônus dos Patrões e Pix ficam reunidos na aba Funções do patrão.</p>
+      <button class="btn bloco" type="button" onclick="irParaAba('patrao')">Abrir Funções do patrão</button></div>
       <div class="card"><h2>Produção da semana</h2>
       <div class="linha total"><span>Peças selecionadas na semana</span><span>${totalSemana().toLocaleString('pt-BR')}</span></div>
       <div class="linha"><span>Contando para a meta</span><b>${totalMetaSemana().toLocaleString('pt-BR')} peças</b></div>
@@ -6351,7 +6436,6 @@ function desenharCostureiro(){
         const ps=pacotesDoCorte(c.id);
         return `<div class="card"><div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</div>
         <div class="linha"><span>Pagamento</span><b>${esc(textoPagamentoCorte(c))}</b></div>
-        <div class="linha"><span>Total da equipe</span><b>${dinheiro(totalEquipeDoCorte(c)||0)}</b></div>
         <div class="linha"><span>Selecionado</span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>
         <div class="linha"><span>Total do corte</span><b>${pecasTotais(c.id).toLocaleString('pt-BR')} peças</b></div>
         ${ps.map(p=>`<div class="linha"><span>Tam. ${p.size}</span><b>${p.qty.toLocaleString('pt-BR')} peças ${p.selected?'· selecionado':'· resto'}</b></div>`).join('')}
@@ -6383,7 +6467,7 @@ function desenharCostureiro(){
   let html=`<h2 class="titulo-pagina">Quanto vou receber</h2>
     ${avisoValorEditadoHTML()}
     ${ehDono()?`<div class="card patrao-atalho"><h2>👑 Pagamento e salários</h2>
-      <p class="pequeno-txt">Pagamento dos cortes, conferência, salários da equipe, bônus dos Patrões e Pix ficam reunidos na aba Funções do patrão, só na sua conta.</p>
+      <p class="pequeno-txt">Pagamento dos cortes, conferência, salários da equipe, bônus dos Patrões e Pix ficam reunidos na aba Funções do patrão.</p>
       <button class="btn bloco" type="button" onclick="irParaAba('patrao')">Abrir Funções do patrão</button></div>`
       :htmlPagamentoCortes()}
     <div class="card"><h2>Você é costureiro por peça ou por diária?</h2>
@@ -6416,12 +6500,12 @@ function desenharCostureiro(){
       <button class="btn bloco sec" onclick="salvarBonusPadrao(true)">Salvar e aplicar a todos os cortes da semana</button></div>`:'';
     html+=`<div class="pilulas-filtro"><button type="button" class="sel">Esta semana</button><button type="button" onclick="toast('Os cortes de outras semanas ficam no histórico, na aba Gráfico.')">Todos os cortes</button></div>`;
     html+=cortes.map(c=>{const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
-      const dataC=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');
+      const dataC=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');const travadoPago=corteTravadoPago(c);
       return `<div class="card">
       <div class="corte-cab"><div class="esq">
         <div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)} ${seloPagamento(c)}</div>
         <div style="color:#5a6a7a;font-size:15px">${esc(textoPagamentoCorte(c))}${porPeca?' · meu valor neste corte: <b>'+dinheiro(g.preTotal)+'</b> '+(cortePago(c)?'(recebido)':'(falta receber)'):''}</div>
-        <div style="color:#5a6a7a;font-size:16px">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças</div>
+        <div style="color:#5a6a7a;font-size:16px">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças</div>${htmlAvisoTravaPago(c)}
       </div>${porPeca?`<div class="dir"><div class="rot">Pré-total deste corte</div><div class="val">${dinheiro(g.preTotal)}</div></div>`:''}</div>
       ${porPeca?`<div class="formula">${g.euFaltei?'Você não participou deste corte: R$ 0,00':`${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)} + bônus dividido ${dinheiro(g.bonusDividido)}${g.extraFalta>0?' + extra de quem faltou '+dinheiro(g.extraFalta):''}`}</div>`:''}
       <div class="bonus-caixa"><h3>✂ Valor do bônus por peça</h3>
@@ -6429,20 +6513,20 @@ function desenharCostureiro(){
       <button class="btn bloco sec" type="button" onclick="irParaAba('patrao')">Editar bônus em Funções do patrão</button>`
       :`<label>Bônus por peça — ${esc(c.title)} ${ehGerente()?'':'(só gerente, Patrões ou administrador mudam)'}</label>
       <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
-      <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()?'':'disabled'} style="flex:1"></div>
+      <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()&&!travadoPago?'':'disabled'} style="flex:1"></div>
       <p class="pequeno-txt">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças · ex.: 1,40. Deixe R$ 0,00 se este corte não tiver bônus.</p>
       <label>Total da equipe neste corte (antes de tirar quem faltou)</label>
       <div class="escolha pessoas" data-corte="${c.id}">${[1,2,3,4,5,6,7,8,9,10].map(n=>
-        `<button data-n="${n}" class="${b.people===n?'sel':''}" ${ehGerente()?'':'disabled'}>${n}</button>`).join('')}</div>
-      ${ehGerente()?`<button class="btn bloco" onclick="salvarBonus('${c.id}')">Salvar bônus</button>`:''}`}
+        `<button data-n="${n}" class="${b.people===n?'sel':''}" ${ehGerente()&&!travadoPago?'':'disabled'}>${n}</button>`).join('')}</div>
+      ${ehGerente()?`<button class="btn bloco" ${travadoPago?'disabled':''} onclick="salvarBonus('${c.id}')">${travadoPago?'🔒 Corte pago/travado':'Salvar bônus'}</button>`:''}`}
       ${porPeca?`<div class="pre-total">Pré-total deste corte: ${dinheiro(g.preTotal)}</div>`:''}
       <div class="formula" style="background:#f7e8d5;border-radius:14px;padding:12px;margin-top:14px">Bônus: ${g.pecas.toLocaleString('pt-BR')} peças × ${dinheiro(b.bonus_per_piece)} = <b>${dinheiro(g.pecas*Number(b.bonus_per_piece||0))}</b>, dividido por ${g.participantes} participantes = <b>${dinheiro(g.bonusDividido)} para você</b>${g.extraFalta>0?`<br>Extra de quem faltou: ${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(g.valorFaltaTotal)} ÷ ${g.participantes} = <b>${dinheiro(g.extraFalta)}</b>`:''}</div>
       </div>
       ${htmlFaltouCostureiro(c,'costureiro')}
       ${porPeca?`<label>Meu valor por peça neste corte (só eu vejo; o padrão entra sozinho)</label>
       <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
-      <input type="number" step="0.01" min="0" id="valorPeca-${c.id}" value="${valorPecaDoCorte(c).toFixed(2)}" style="flex:1"></div>
-      <button class="btn bloco sec" onclick="mudarValorPecaCorte('${c.id}')">Usar este valor neste corte</button>`:''}
+      <input type="number" step="0.01" min="0" id="valorPeca-${c.id}" value="${valorPecaDoCorte(c).toFixed(2)}" ${travadoPago?'disabled':''} style="flex:1"></div>
+      <button class="btn bloco sec" ${travadoPago?'disabled':''} onclick="mudarValorPecaCorte('${c.id}')">${travadoPago?'🔒 Corte pago/travado':'Usar este valor neste corte'}</button>`:''}
       </div>`;}).join('');
     if(porPeca){
       const somaBase=cortes.reduce((a,c)=>a+ganhoDoCorte(c).base,0);
@@ -6486,6 +6570,7 @@ async function salvarAjustes(){
   if(error)toast(traduzErro(error.message));else if(Number(ajustes.piece_value)>0)valorPecaSalvo=true;
 }
 window.mudarValorPecaCorte=async id=>{
+  const corteValor=cortes.find(x=>x.id===id);if(corteValor&&bloqueioCortePago(corteValor,'Editar valor por peça deste corte'))return;
   const novo=+$('valorPeca-'+id).value;
   if(!(novo>=0))return toast('Escreva o valor por peça deste corte.');
   const c=cortes.find(x=>x.id===id);
@@ -6513,13 +6598,14 @@ window.salvarBonusPadrao=async aplicarTodos=>{
   bonusPadrao={valor,pessoas};
   const campo=$('bonusPadraoValor');if(campo)delete campo.dataset.editando;
   if(aplicarTodos&&cortes.length){
-    for(const c of cortes){
+    const pulados=cortes.filter(corteTravadoPago).length;
+    for(const c of cortes.filter(x=>!corteTravadoPago(x))){
       let r=await sb.rpc('edit_cut_bonus',{p_cut_id:c.id,p_bonus:valor,p_people:pessoas});
       if(r.error&&ehGerente()&&!ehPatroes()&&/edit_cut_bonus|function|schema cache/i.test(r.error.message||''))
         r=await sb.from('cut_bonus').upsert({cut_id:c.id,bonus_per_piece:valor,people:pessoas,updated_at:new Date().toISOString()});
       if(r.error)return toast(traduzErro(r.error.message));
     }
-    toast('Bônus padrão aplicado a todos os cortes: '+dinheiro(valor)+' ÷ '+pessoas+'.');
+    toast('Bônus padrão aplicado aos cortes liberados: '+dinheiro(valor)+' ÷ '+pessoas+(pulados?'. Pulou '+pulados+' corte(s) 🔒 pago/travado.':'.'));
   }else toast('Bônus padrão salvo: '+dinheiro(valor)+' por peça, dividido por '+pessoas+'. Corte novo já entra com ele.');
   carregarTudo(true);
 };
@@ -6534,13 +6620,14 @@ async function mudarValorPeca(){
   ajustes.piece_value=novo;desenharCostureiro();desenharQuadro();
   if(novo===antigo){await salvarAjustes();return;}
   modal(`<h2>Novo padrão?</h2><p style="margin-top:8px">Você quer que esse seja o novo padrão?</p>
-    <p class="pequeno-txt">${dinheiro(novo)} por peça em todos os cortes.</p>
+    <p class="pequeno-txt">${dinheiro(novo)} por peça em todos os cortes.${cortes.some(cortePago)?' Há corte pago: mudar o valor marca ⚠ conferir diferença para Patrões/administrador.':''}</p>
     <div class="acoes"><button class="btn sec" id="mPadNao">Não, só agora</button><button class="btn" id="mPadSim">Sim</button></div>`);
   $('mPadSim').onclick=async()=>{await salvarAjustes();fecharModal();toast('Novo padrão salvo.');};
   $('mPadNao').onclick=()=>{fecharModal();toast('Valor usado agora, padrão continua '+dinheiro(antigo)+'.');};
 }
 window.salvarBonus=async id=>{
   if(!ehGerente()&&!podePatroes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const corteBonus=cortes.find(x=>x.id===id);if(corteBonus&&bloqueioCortePago(corteBonus,'Editar bônus'))return;
   const valor=+$('bonus-'+id).value||0;
   const sel=document.querySelector(`.pessoas[data-corte="${id}"] button.sel`);
   const pessoas=sel?+sel.dataset.n:6;
@@ -6680,6 +6767,9 @@ const ROTULO_ACAO_AUDITORIA={
   falta_corte_removida:'Removeu falta de corte',
   corte_pago:'Confirmou pagamento de corte',
   corte_pagamento_desfeito:'Desfez pagamento de corte',
+  corte_pago_desbloqueado:'Desbloqueou corte pago',
+  corte_pago_reconfirmado:'Reconfirmou pagamento de corte',
+  corte_pago_conferir:'Corte pago ficou para conferir diferença',
   salario_editado_patroes:'Editou valores da equipe'
 };
 const ROTULO_CAMPO_AUDITORIA={
@@ -6694,7 +6784,9 @@ const ROTULO_CAMPO_AUDITORIA={
   quem_faltou:'Quem faltou',valor_por_peca_informado:'Valor por peça informado',
   valor_por_peca:'Valor por peça',valor_diaria:'Valor da diária',
   valor_semana:'Valor da semana',tipo_pagamento:'Forma de pagamento',
-  pagamento:'Pagamento',confirmado_por:'Confirmado por',editado_por:'Editado por'
+  pagamento:'Pagamento',confirmado_por:'Confirmado por',editado_por:'Editado por',
+  travado:'Corte travado',conferir_diferenca:'Conferir diferença',motivo:'Motivo',
+  desbloqueado_por:'Desbloqueado por',reconfirmado_por:'Reconfirmado por'
 };
 function valorAuditoriaHumano(chave,valor){
   if(valor===null||valor===undefined||valor==='')return '';
@@ -6702,7 +6794,8 @@ function valorAuditoriaHumano(chave,valor){
   if(typeof valor==='boolean'){
     if(chave==='termos_aceitos')return valor?'aceitos':'ainda não aceitos';
     if(chave==='selecionado')return valor?'sim, vai fazer':'não, ficou no resto';
-    if(chave==='travada')return valor?'sim':'não';
+    if(chave==='travada'||chave==='travado')return valor?'sim, travado':'não, liberado';
+    if(chave==='conferir_diferenca')return valor?'sim, precisa conferir':'não';
     if(chave==='encerrada')return valor?'sim':'não';
     return valor?'sim':'não';
   }
@@ -7357,13 +7450,13 @@ const ACEITES_ACEITOS=['2026-12-30','2026-12-31-v72','2026-12-31-v74','2026-12-3
 const termosAceitos=()=>!!(perfil&&ACEITES_ACEITOS.includes(perfil.consent_version));
 function textoPrivacidadeHTML(){
   return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
-  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho, e, se você permitir, o endereço de notificação deste aparelho (para o aviso chegar na barra do celular; pode desativar na Conta), sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago ou A receber, data e quem confirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, se você cadastrar, sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
+  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho, e, se você permitir, o endereço de notificação deste aparelho (para o aviso chegar na barra do celular; pode desativar na Conta), sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, se você cadastrar, sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Seu Pix CNPJ só você, os Patrões e o administrador veem, para copiarem e pagarem você; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Coloque o Pix CNPJ antes do dia 4 de janeiro de 2027: depois disso o pagamento não será feito por CPF e o cadastro do Pix CNPJ passa a ser obrigatório para continuar usando o aplicativo (o administrador continua entrando para administrar e recuperar).</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
   <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha e foto do perfil não são enviados. Ganho de outra pessoa só entra no resumo da Smart Jeans quando quem pergunta é Patrões ou o administrador, porque eles já veem salários para pagar; para os outros, não entra. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site e envia a notificação para a barra do celular quando você permite (o aviso não leva salário nem Pix; recado selecionado só vai para quem foi marcado); Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao administrador; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
-  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta, mandam recado com prioridade, sugerem pacotes sem editar corte, confirmam pagamento dos cortes e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
+  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta, mandam recado com prioridade, sugerem pacotes sem editar corte, confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
   <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>
   </div>`;

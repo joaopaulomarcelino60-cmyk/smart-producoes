@@ -5115,3 +5115,620 @@ end $$;
 revoke all on function public.notify_my_goal(uuid,text) from public, anon;
 grant execute on function public.notify_my_goal(uuid,text) to authenticated;
 -- Fim da seção da versão 79.
+
+
+-- ---------- Versão 82: corte pago travado; desbloquear só Patrões/administrador ----------
+-- RODAR ESTA SEÇÃO INTEIRA, do marcador acima até o fim do arquivo, no
+-- SQL Editor do Supabase, ANTES de publicar o index.html versão 82.
+-- Idempotente, não apaga dados e sem novo aceite de termos.
+-- Regra do João: marcou Pago, o corte trava. Para editar nome, pacotes,
+-- status, bônus, faltas, passar resto ou apagar, Patrões ou o
+-- administrador precisam desbloquear. Desbloquear NÃO apaga o pagamento.
+-- Se depois mexer em dado que afeta valor, fica "conferir diferença" até
+-- Patrões/administrador reconfirmarem (trava de novo) ou desfazerem o
+-- pagamento. Gerente não desbloqueia, não reconfirma e não desfaz pago.
+-- Pagamento parcial: só os cortes selecionados e pagos travam.
+
+alter table public.cut_payments
+  add column if not exists locked boolean not null default false,
+  add column if not exists needs_review boolean not null default false,
+  add column if not exists unlocked_at timestamptz,
+  add column if not exists unlocked_by uuid references public.profiles(id),
+  add column if not exists reconfirmed_at timestamptz,
+  add column if not exists reconfirmed_by uuid references public.profiles(id),
+  add column if not exists review_at timestamptz,
+  add column if not exists review_by uuid references public.profiles(id),
+  add column if not exists review_reason text;
+-- Corte já pago antes da v82 nasce travado. unlocked_at impede rodar o
+-- SQL de novo e travar outra vez um corte que os Patrões desbloquearam.
+update public.cut_payments
+   set locked = true
+ where paid and not locked and unlocked_at is null;
+update public.cut_payments
+   set locked = false, needs_review = false
+ where not paid and (locked or needs_review);
+alter table public.cut_payments
+  drop constraint if exists cut_payments_locked_paid_check;
+alter table public.cut_payments
+  add constraint cut_payments_locked_paid_check
+  check ((not locked or paid) and (not needs_review or paid));
+create index if not exists idx_cut_payments_locked_review
+  on public.cut_payments (paid, locked, needs_review);
+
+-- Sininho aceita as abas atuais, inclusive Funções do patrão.
+alter table public.notifications
+  drop constraint if exists notifications_target_tab_check;
+alter table public.notifications
+  add constraint notifications_target_tab_check
+  check (target_tab in ('quadro','grafico','notinha','recado','costureiro',
+    'patrao','sugestao','conta','usuarios'));
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check
+  check (kind in ('corte_novo','corte_concluido','corte_andamento','recado',
+    'corte_caminho','sugestao_pacotes','resposta_recado','meta_batida',
+    'meta_200','semana_encerrando','semana_encerrada','sugestao','conta',
+    'pagamento_corte','valor_editado'));
+
+-- Aviso sem valores para gerente/Patrões/administrador. Quem fez recebe
+-- cópia só se for o administrador, como nos avisos gerais.
+create or replace function public.notify_cut_payment_roles(
+  p_actor uuid, p_title text, p_body text, p_cut_id uuid, p_dedupe text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.notifications
+    (user_id,kind,title,body,target_tab,target_id,dedupe_key)
+  select p.id,'pagamento_corte',left(p_title,160),left(p_body,700),
+         'quadro',p_cut_id,left(p_dedupe,240)
+  from public.profiles p
+  where (lower(p.email)='joaopaulomarcelino60@gmail.com'
+         or (p.status='approved' and p.category in ('gerente','patroes')))
+    and (p_actor is null or p.id<>p_actor
+         or lower(p.email)='joaopaulomarcelino60@gmail.com')
+  on conflict (user_id,dedupe_key) do nothing;
+end $$;
+revoke all on function public.notify_cut_payment_roles(uuid,text,text,uuid,text)
+  from public, anon, authenticated;
+
+-- Marca "conferir diferença" uma vez, com histórico e aviso sem valores.
+create or replace function public.mark_cut_payment_review(
+  p_cut_id uuid, p_reason text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_cut record; v_actor uuid := auth.uid(); v_actor_name text;
+begin
+  update public.cut_payments
+     set needs_review = true,
+         review_at = now(),
+         review_by = v_actor,
+         review_reason = left(coalesce(p_reason,'edição depois do pagamento'),240),
+         updated_by = coalesce(v_actor,updated_by),
+         updated_at = now()
+   where cut_id = p_cut_id and paid and not needs_review
+   returning cut_id into v_cut;
+  if v_cut.cut_id is null then return false; end if;
+  select c.title, c.week_id into v_cut from public.cuts c where c.id = p_cut_id;
+  select full_name into v_actor_name from public.profiles where id = v_actor;
+  perform public.audit_event(v_actor,null,'corte_pago_conferir',
+    'pagamento_corte',p_cut_id::text,
+    'Editou dado que afeta o valor do corte pago "'||coalesce(v_cut.title,'corte')||
+    '"; pagamento ficou para conferir diferença',
+    jsonb_build_object('corte',v_cut.title,
+      'semana',public.audit_week_label(v_cut.week_id),
+      'pagamento','pago','conferir_diferenca',false),
+    jsonb_build_object('corte',v_cut.title,
+      'semana',public.audit_week_label(v_cut.week_id),
+      'pagamento','pago','conferir_diferenca',true,
+      'motivo',left(coalesce(p_reason,'edição depois do pagamento'),240),
+      'editado_por',v_actor_name));
+  perform public.notify_cut_payment_roles(v_actor,
+    '⚠ Corte pago: conferir diferença',
+    'O corte "'||coalesce(v_cut.title,'corte')||'" já estava pago e teve edição que pode mudar o valor. Patrões ou o administrador precisam conferir e reconfirmar, ou desfazer o pagamento.',
+    p_cut_id,
+    'pagamento-conferir:'||p_cut_id::text||':'||
+      extract(epoch from now())::bigint::text);
+  return true;
+end $$;
+revoke all on function public.mark_cut_payment_review(uuid,text)
+  from public, anon, authenticated;
+
+-- Trava central usada pelos gatilhos: vale para tela, RPC e API direta.
+create or replace function public.assert_cut_editable(
+  p_cut_id uuid, p_value_change boolean default false,
+  p_reason text default 'edição depois do pagamento')
+returns void language plpgsql security definer set search_path = public as $$
+declare v_pay record; v_title text;
+begin
+  if p_cut_id is null then return; end if;
+  select cp.paid, cp.locked, cp.needs_review into v_pay
+  from public.cut_payments cp where cp.cut_id = p_cut_id
+  for update;
+  if not found or not coalesce(v_pay.paid,false) then return; end if;
+  if coalesce(v_pay.locked,false) then
+    select title into v_title from public.cuts where id = p_cut_id;
+    raise exception '🔒 Corte pago e travado: "%" não pode ser editado. Patrões ou o administrador precisam desbloquear o corte em Funções do patrão.',
+      coalesce(v_title,'corte');
+  end if;
+  if coalesce(p_value_change,false) then
+    perform public.mark_cut_payment_review(p_cut_id,p_reason);
+  end if;
+end $$;
+revoke all on function public.assert_cut_editable(uuid,boolean,text)
+  from public, anon, authenticated;
+
+-- Corte: nome/status/fila/foto/semana etc. travam; mudar de semana afeta
+-- a folha e marca conferir. Apagar corte pago exige desfazer pagamento.
+create or replace function public.cut_paid_lock_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_pay record;
+begin
+  if tg_op = 'DELETE' then
+    select paid, locked into v_pay from public.cut_payments
+     where cut_id = old.id;
+    if coalesce(v_pay.paid,false) then
+      raise exception '🔒 Corte pago não pode ser apagado: "%" continua pago. Patrões ou o administrador precisam desfazer o pagamento antes de apagar.',
+        old.title;
+    end if;
+    return old;
+  end if;
+  if new.week_id is distinct from old.week_id
+     or new.title is distinct from old.title
+     or new.photo_data is distinct from old.photo_data
+     or new.photos_data is distinct from old.photos_data
+     or new.cut_date is distinct from old.cut_date
+     or new.target_qty is distinct from old.target_qty
+     or new.size_min is distinct from old.size_min
+     or new.size_max is distinct from old.size_max
+     or new.status is distinct from old.status
+     or new.ordem is distinct from old.ordem
+     or new.finished_photo_data is distinct from old.finished_photo_data
+     or new.finished_photo_at is distinct from old.finished_photo_at
+     or new.finished_by is distinct from old.finished_by
+     or new.finished_ai_summary is distinct from old.finished_ai_summary then
+    perform public.assert_cut_editable(old.id,
+      new.week_id is distinct from old.week_id,
+      'corte mudou de semana depois do pagamento');
+  end if;
+  return new;
+end $$;
+revoke all on function public.cut_paid_lock_guard()
+  from public, anon, authenticated;
+drop trigger if exists cut_paid_lock_guard_trg on public.cuts;
+create trigger cut_paid_lock_guard_trg
+  before update or delete on public.cuts
+  for each row execute function public.cut_paid_lock_guard();
+
+-- Pacotes: selecionar/desmarcar, quantidade, tamanho, mover de corte
+-- (passar resto), adicionar e apagar afetam valor.
+create or replace function public.package_paid_lock_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.assert_cut_editable(new.cut_id,true,
+      'pacote adicionado depois do pagamento');
+    return new;
+  elsif tg_op = 'DELETE' then
+    perform public.assert_cut_editable(old.cut_id,true,
+      'pacote apagado depois do pagamento');
+    return old;
+  end if;
+  if new.cut_id is distinct from old.cut_id
+     or new.size is distinct from old.size
+     or new.qty is distinct from old.qty
+     or new.selected is distinct from old.selected then
+    perform public.assert_cut_editable(old.cut_id,true,
+      'pacotes editados depois do pagamento');
+    if new.cut_id is distinct from old.cut_id then
+      perform public.assert_cut_editable(new.cut_id,true,
+        'pacote movido para corte pago');
+    end if;
+  end if;
+  return new;
+end $$;
+revoke all on function public.package_paid_lock_guard()
+  from public, anon, authenticated;
+drop trigger if exists package_paid_lock_guard_trg on public.packages;
+create trigger package_paid_lock_guard_trg
+  before insert or update or delete on public.packages
+  for each row execute function public.package_paid_lock_guard();
+
+-- Bônus do corte afeta valor.
+create or replace function public.cut_bonus_paid_lock_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.assert_cut_editable(new.cut_id,true,
+      'bônus definido depois do pagamento');
+    return new;
+  elsif tg_op = 'DELETE' then
+    perform public.assert_cut_editable(old.cut_id,true,
+      'bônus apagado depois do pagamento');
+    return old;
+  end if;
+  if new.bonus_per_piece is distinct from old.bonus_per_piece
+     or new.people is distinct from old.people then
+    perform public.assert_cut_editable(old.cut_id,true,
+      'bônus editado depois do pagamento');
+  end if;
+  return new;
+end $$;
+revoke all on function public.cut_bonus_paid_lock_guard()
+  from public, anon, authenticated;
+drop trigger if exists cut_bonus_paid_lock_guard_trg on public.cut_bonus;
+create trigger cut_bonus_paid_lock_guard_trg
+  before insert or update or delete on public.cut_bonus
+  for each row execute function public.cut_bonus_paid_lock_guard();
+
+-- Faltas afetam divisão do bônus e extra.
+create or replace function public.cut_absence_paid_lock_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.assert_cut_editable(new.cut_id,true,
+      'falta registrada depois do pagamento');
+    return new;
+  elsif tg_op = 'DELETE' then
+    perform public.assert_cut_editable(old.cut_id,true,
+      'falta removida depois do pagamento');
+    return old;
+  end if;
+  if new.cut_id is distinct from old.cut_id
+     or new.user_id is distinct from old.user_id
+     or new.piece_value is distinct from old.piece_value then
+    perform public.assert_cut_editable(old.cut_id,true,
+      'falta editada depois do pagamento');
+    if new.cut_id is distinct from old.cut_id then
+      perform public.assert_cut_editable(new.cut_id,true,
+        'falta movida para corte pago');
+    end if;
+  end if;
+  return new;
+end $$;
+revoke all on function public.cut_absence_paid_lock_guard()
+  from public, anon, authenticated;
+drop trigger if exists cut_absence_paid_lock_guard_trg on public.cut_absences;
+create trigger cut_absence_paid_lock_guard_trg
+  before insert or update or delete on public.cut_absences
+  for each row execute function public.cut_absence_paid_lock_guard();
+
+-- Valor por peça global/específico também muda conta de corte pago.
+-- Não trava salário futuro: marca conferir nos cortes pagos de semanas
+-- não travadas. Diária/semana separadas não marcam corte.
+create or replace function public.private_settings_paid_review() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_cut record; v_global boolean; v_keys text[];
+begin
+  if tg_op <> 'UPDATE' then return new; end if;
+  if old.pay_type is distinct from new.pay_type
+     and (old.pay_type = 'peca' or new.pay_type = 'peca') then
+    v_global := true;
+  else
+    v_global := old.piece_value is distinct from new.piece_value
+      and (old.pay_type = 'peca' or new.pay_type = 'peca');
+  end if;
+  select array_agg(k) into v_keys
+  from (
+    select key as k from jsonb_each(coalesce(old.piece_values,'{}'::jsonb))
+    union
+    select key as k from jsonb_each(coalesce(new.piece_values,'{}'::jsonb))
+  ) chaves
+  where coalesce(old.piece_values,'{}'::jsonb) -> k
+        is distinct from coalesce(new.piece_values,'{}'::jsonb) -> k;
+  if not coalesce(v_global,false) and coalesce(cardinality(v_keys),0) = 0 then
+    return new;
+  end if;
+  for v_cut in
+    select c.id
+    from public.cuts c
+    join public.weeks w on w.id = c.week_id
+    join public.cut_payments cp on cp.cut_id = c.id and cp.paid
+    where not w.locked
+      and (v_global or c.id::text = any(v_keys))
+  loop
+    perform public.mark_cut_payment_review(v_cut.id,
+      'valor por peça editado depois do pagamento');
+  end loop;
+  return new;
+end $$;
+revoke all on function public.private_settings_paid_review()
+  from public, anon, authenticated;
+drop trigger if exists private_settings_paid_review_trg
+  on public.private_settings;
+create trigger private_settings_paid_review_trg
+  after update on public.private_settings
+  for each row execute function public.private_settings_paid_review();
+
+-- Desbloquear: só Patrões/administrador; pagamento continua registrado.
+create or replace function public.unlock_cut_payment(p_cut_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_actor uuid := auth.uid(); v_actor_name text; v_cut record;
+begin
+  if v_actor is null or not public.is_patroes() then
+    raise exception 'só Patrões ou o administrador desbloqueiam corte pago; gerente não desbloqueia';
+  end if;
+  select c.id, c.title, c.week_id, cp.paid, cp.locked, cp.needs_review
+    into v_cut
+  from public.cuts c
+  left join public.cut_payments cp on cp.cut_id = c.id
+  where c.id = p_cut_id
+  for update of c;
+  if v_cut.id is null then raise exception 'corte não encontrado'; end if;
+  if not coalesce(v_cut.paid,false) then
+    raise exception 'este corte ainda está a receber; não está travado por pagamento';
+  end if;
+  if not coalesce(v_cut.locked,false) then return false; end if;
+  update public.cut_payments
+     set locked = false, unlocked_at = now(), unlocked_by = v_actor,
+         updated_by = v_actor, updated_at = now()
+   where cut_id = p_cut_id;
+  select full_name into v_actor_name from public.profiles where id = v_actor;
+  perform public.audit_event(v_actor,null,'corte_pago_desbloqueado',
+    'pagamento_corte',p_cut_id::text,
+    'Desbloqueou o corte pago "'||v_cut.title||'" para edição; pagamento continua registrado',
+    jsonb_build_object('corte',v_cut.title,
+      'semana',public.audit_week_label(v_cut.week_id),
+      'pagamento','pago','travado',true,
+      'conferir_diferenca',coalesce(v_cut.needs_review,false)),
+    jsonb_build_object('corte',v_cut.title,
+      'semana',public.audit_week_label(v_cut.week_id),
+      'pagamento','pago','travado',false,
+      'conferir_diferenca',coalesce(v_cut.needs_review,false),
+      'desbloqueado_por',v_actor_name));
+  perform public.notify_approved(v_actor,'pagamento_corte',
+    '🔓 Corte pago desbloqueado',
+    'O corte "'||v_cut.title||'" foi desbloqueado por '||
+      coalesce(v_actor_name,'Patrões')||
+      ' para edição. O pagamento continua registrado; se mexer em pacote, bônus, falta ou valor, Patrões ou o administrador precisam conferir a diferença.',
+    'quadro',p_cut_id,
+    'pagamento-desbloqueado:'||p_cut_id::text||':'||
+      extract(epoch from now())::bigint::text);
+  return true;
+end $$;
+revoke all on function public.unlock_cut_payment(uuid) from public, anon;
+grant execute on function public.unlock_cut_payment(uuid) to authenticated;
+
+-- Reconfirmar depois de conferir: trava de novo e limpa conferir.
+create or replace function public.reconfirm_cut_payment(p_cut_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_actor uuid := auth.uid(); v_actor_name text; v_cut record;
+begin
+  if v_actor is null or not public.is_patroes() then
+    raise exception 'só Patrões ou o administrador reconfirmam pagamento de corte';
+  end if;
+  select c.id, c.title, c.week_id, cp.paid, cp.locked, cp.needs_review
+    into v_cut
+  from public.cuts c
+  left join public.cut_payments cp on cp.cut_id = c.id
+  where c.id = p_cut_id
+  for update of c;
+  if v_cut.id is null then raise exception 'corte não encontrado'; end if;
+  if not coalesce(v_cut.paid,false) then
+    raise exception 'este corte está a receber; confirme o pagamento antes de travar';
+  end if;
+  if coalesce(v_cut.locked,false) and not coalesce(v_cut.needs_review,false) then
+    return false;
+  end if;
+  update public.cut_payments
+     set locked = true, needs_review = false,
+         reconfirmed_at = now(), reconfirmed_by = v_actor,
+         review_at = null, review_by = null, review_reason = null,
+         updated_by = v_actor, updated_at = now()
+   where cut_id = p_cut_id;
+  select full_name into v_actor_name from public.profiles where id = v_actor;
+  perform public.audit_event(v_actor,null,'corte_pago_reconfirmado',
+    'pagamento_corte',p_cut_id::text,
+    'Conferiu e reconfirmou o pagamento do corte "'||v_cut.title||'"; corte travado de novo',
+    jsonb_build_object('corte',v_cut.title,
+      'semana',public.audit_week_label(v_cut.week_id),
+      'pagamento','pago','travado',coalesce(v_cut.locked,false),
+      'conferir_diferenca',coalesce(v_cut.needs_review,false)),
+    jsonb_build_object('corte',v_cut.title,
+      'semana',public.audit_week_label(v_cut.week_id),
+      'pagamento','pago','travado',true,'conferir_diferenca',false,
+      'reconfirmado_por',v_actor_name));
+  perform public.notify_approved(v_actor,'pagamento_corte',
+    '🔒 Pagamento reconfirmado',
+    'O pagamento do corte "'||v_cut.title||'" foi conferido e reconfirmado por '||
+      coalesce(v_actor_name,'Patrões')||'. O corte travou de novo.',
+    'quadro',p_cut_id,
+    'pagamento-reconfirmado:'||p_cut_id::text||':'||
+      extract(epoch from now())::bigint::text);
+  return true;
+end $$;
+revoke all on function public.reconfirm_cut_payment(uuid) from public, anon;
+grant execute on function public.reconfirm_cut_payment(uuid) to authenticated;
+
+-- Confirmar/desfazer: confirmar trava só selecionados. Desfazer pago só
+-- Patrões/administrador e destrava. Gerente pode marcar pago organizando,
+-- mas não desbloqueia, não reconfirma e não desfaz.
+create or replace function public.set_cut_payments(
+  p_cut_ids uuid[], p_paid boolean)
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  v_actor uuid := auth.uid(); v_actor_name text;
+  v_ids uuid[]; v_cut record; v_changed int := 0;
+begin
+  if v_actor is null or not (public.is_patroes() or public.is_manager()) then
+    raise exception 'só Patrões, administrador ou gerente de produção mexem no pagamento dos cortes';
+  end if;
+  if not coalesce(p_paid,false) and not public.is_patroes() then
+    raise exception 'só Patrões ou o administrador desfazem pagamento de corte pago; gerente não desbloqueia nem desfaz';
+  end if;
+  if p_cut_ids is null or cardinality(p_cut_ids) not between 1 and 100 then
+    raise exception 'selecione pelo menos um corte';
+  end if;
+  select array_agg(distinct x) into v_ids from unnest(p_cut_ids) x;
+  if exists (select 1 from unnest(v_ids) x
+             left join public.cuts c on c.id = x where c.id is null) then
+    raise exception 'corte não encontrado';
+  end if;
+  if not public.is_patroes() and exists (
+    select 1 from public.cuts c
+    join public.weeks w on w.id = c.week_id
+    where c.id = any(v_ids) and w.locked) then
+    raise exception 'semana travada: só Patrões ou o administrador corrigem o pagamento nela';
+  end if;
+  select full_name into v_actor_name from public.profiles where id = v_actor;
+  for v_cut in
+    select c.id, c.title, c.week_id,
+           coalesce(cp.paid,false) as paid_before,
+           coalesce(cp.locked,false) as locked_before,
+           coalesce(cp.needs_review,false) as review_before
+    from public.cuts c
+    left join public.cut_payments cp on cp.cut_id = c.id
+    where c.id = any(v_ids)
+    order by c.created_at
+    for update of c
+  loop
+    if coalesce(p_paid,false) and v_cut.paid_before
+       and (not v_cut.locked_before or v_cut.review_before) then
+      if not public.is_patroes() then
+        raise exception 'corte pago desbloqueado ou para conferir: só Patrões ou o administrador reconfirmam e travam de novo';
+      end if;
+      perform public.reconfirm_cut_payment(v_cut.id);
+      v_changed := v_changed + 1;
+    elsif v_cut.paid_before is distinct from coalesce(p_paid,false) then
+      insert into public.cut_payments
+        (cut_id,paid,paid_at,paid_by,locked,needs_review,
+         unlocked_at,unlocked_by,reconfirmed_at,reconfirmed_by,
+         review_at,review_by,review_reason,updated_by,updated_at)
+      values (v_cut.id, coalesce(p_paid,false),
+              case when p_paid then now() else null end,
+              case when p_paid then v_actor else null end,
+              coalesce(p_paid,false), false,
+              null,null,null,null,null,null,null,
+              v_actor, now())
+      on conflict (cut_id) do update set
+        paid = excluded.paid,
+        paid_at = excluded.paid_at,
+        paid_by = excluded.paid_by,
+        locked = excluded.locked,
+        needs_review = false,
+        unlocked_at = null,
+        unlocked_by = null,
+        reconfirmed_at = null,
+        reconfirmed_by = null,
+        review_at = null,
+        review_by = null,
+        review_reason = null,
+        updated_by = excluded.updated_by,
+        updated_at = excluded.updated_at;
+      v_changed := v_changed + 1;
+      perform public.audit_event(v_actor,null,
+        case when p_paid then 'corte_pago' else 'corte_pagamento_desfeito' end,
+        'pagamento_corte',v_cut.id::text,
+        case when p_paid
+             then 'Confirmou pagamento do corte "'||v_cut.title||'"; corte travado'
+             else 'Desfez pagamento do corte "'||v_cut.title||
+                  '": voltou para a receber e destravou' end,
+        jsonb_build_object('corte',v_cut.title,
+          'semana',public.audit_week_label(v_cut.week_id),
+          'pagamento',case when v_cut.paid_before then 'pago'
+                           else 'a receber' end,
+          'travado',v_cut.locked_before,
+          'conferir_diferenca',v_cut.review_before),
+        jsonb_build_object('corte',v_cut.title,
+          'semana',public.audit_week_label(v_cut.week_id),
+          'pagamento',case when p_paid then 'pago' else 'a receber' end,
+          'travado',coalesce(p_paid,false),
+          'conferir_diferenca',false,
+          'confirmado_por',v_actor_name));
+      perform public.notify_approved(v_actor,'pagamento_corte',
+        case when p_paid then '🔒 Corte pago e travado'
+             else 'Pagamento desfeito' end,
+        case when p_paid
+             then 'O corte "'||v_cut.title||'" foi marcado como pago e travado por '||
+                  coalesce(v_actor_name,'Patrões')||
+                  '. Para editar, Patrões ou o administrador precisam desbloquear.'
+             else 'O pagamento do corte "'||v_cut.title||
+                  '" foi desfeito por '||coalesce(v_actor_name,'Patrões')||
+                  ', voltou para a receber e destravou.' end,
+        'costureiro',v_cut.id,
+        'pagamento:'||v_cut.id::text||':'||
+          case when p_paid then 'pago-travado' else 'a-receber' end||':'||
+          extract(epoch from now())::bigint::text);
+    end if;
+  end loop;
+  return v_changed;
+end $$;
+revoke all on function public.set_cut_payments(uuid[],boolean)
+  from public, anon;
+grant execute on function public.set_cut_payments(uuid[],boolean)
+  to authenticated;
+
+-- Bônus por RPC também passa pela trava antes de gravar/avisar.
+create or replace function public.edit_cut_bonus(
+  p_cut_id uuid, p_bonus numeric, p_people int)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare
+  v_actor uuid := auth.uid(); v_actor_name text; v_cut record;
+  v_before record; v_notice uuid; v_person record;
+begin
+  if v_actor is null
+     or not (public.is_manager() or public.is_patroes()) then
+    raise exception 'só gerente, Patrões ou administrador editam o bônus';
+  end if;
+  if p_bonus is null or p_bonus < 0 or p_bonus > 100
+     or p_people is null or p_people not between 1 and 10 then
+    raise exception 'confira o bônus e o total da equipe';
+  end if;
+  select c.id, c.title, c.week_id, w.locked into v_cut
+  from public.cuts c join public.weeks w on w.id = c.week_id
+  where c.id = p_cut_id;
+  if v_cut.id is null then raise exception 'corte não encontrado'; end if;
+  if v_cut.locked and not public.is_patroes() then
+    raise exception 'semana travada: só Patrões ou o administrador editam o bônus nela';
+  end if;
+  select coalesce(b.bonus_per_piece,0) as bonus_per_piece,
+         coalesce(b.people,6) as people into v_before
+  from (select 1) um
+  left join public.cut_bonus b on b.cut_id = p_cut_id;
+  if v_before.bonus_per_piece = p_bonus and v_before.people = p_people then
+    return false;
+  end if;
+  perform public.assert_cut_editable(p_cut_id,true,
+    'bônus editado depois do pagamento');
+  insert into public.cut_bonus (cut_id,bonus_per_piece,people,updated_at)
+  values (p_cut_id,p_bonus,p_people,now())
+  on conflict (cut_id) do update set
+    bonus_per_piece = excluded.bonus_per_piece,
+    people = excluded.people,
+    updated_at = excluded.updated_at;
+  if public.is_patroes() then
+    select full_name into v_actor_name from public.profiles
+     where id = v_actor;
+    for v_person in
+      select p.id from public.profiles p
+      where (p.status='approved'
+             or lower(p.email)='joaopaulomarcelino60@gmail.com')
+        and coalesce(p.category,'gerente') in ('gerente','costureiro')
+    loop
+      insert into public.salary_edit_notices
+        (user_id,actor_id,actor_name,kind,cut_id,summary,
+         before_data,after_data)
+      values (v_person.id,v_actor,coalesce(v_actor_name,'Patrões'),
+        'bonus_corte',p_cut_id,
+        'Valor do bônus editado pelos patrões no corte "'||v_cut.title||
+        '": '||public.brl(v_before.bonus_per_piece)||' → '||
+        public.brl(p_bonus)||' por peça; equipe '||v_before.people||
+        ' → '||p_people||' pessoas.',
+        jsonb_build_object('corte',v_cut.title,
+          'bonus_por_peca',v_before.bonus_per_piece,
+          'pessoas',v_before.people),
+        jsonb_build_object('corte',v_cut.title,
+          'bonus_por_peca',p_bonus,'pessoas',p_people,
+          'editado_por',v_actor_name))
+      returning id into v_notice;
+      perform public.notify_insert(v_person.id,'valor_editado',
+        'Valor do bônus editado pelos patrões',
+        'Corte "'||v_cut.title||'": bônus '||
+        public.brl(v_before.bonus_per_piece)||' → '||public.brl(p_bonus)||
+        ' por peça. Editado por '||coalesce(v_actor_name,'Patrões')||'.',
+        'costureiro',v_notice,'valor-editado:'||v_notice::text);
+    end loop;
+  end if;
+  return true;
+end $$;
+revoke all on function public.edit_cut_bonus(uuid,numeric,int)
+  from public, anon;
+grant execute on function public.edit_cut_bonus(uuid,numeric,int)
+  to authenticated;
+-- Fim da seção da versão 82.

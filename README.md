@@ -561,3 +561,39 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
   inalteradas; gerente sem salário/total/conferência.
 - Sem SQL novo e sem novo aceite de termos. Publicar só `index.html`
   (+ README/testes fora do site). Versão de tela 2026-12-30-80.
+
+## Versão 81 — aba Funções do patrão também para o cargo Patrões (local)
+
+- Correção da v80: **👑 Funções do patrão** aparece para o João
+  Administrador **e** para quem ele colocar no cargo **Patrões**.
+  Gerente, costureiro e auxiliar não veem a aba.
+- Para João e Patrões, pagamento/conferência, salários, bônus, Pix,
+  corte a caminho e sugestões de pacotes ficam só nessa aba; nas
+  outras (Costureiro, Quadro, Recado) ficam atalhos, sem duplicar.
+- Sugestões recebidas e Usuários continuam só do João. Permissões do
+  servidor inalteradas; gerente organiza pagamento sem salário, total
+  da equipe nem conferência.
+- Sem SQL novo e sem novo aceite de termos. Publicar só `index.html`
+  (+ README/testes fora do site). Versão de tela 2026-12-30-81.
+
+## Versão 82 — corte pago travado (local)
+
+- Confirmar pagamento trava **só os cortes selecionados** como
+  **🔒 Pago/travado**. Corte fora da seleção continua A receber e
+  editável; não trava a semana inteira.
+- Corte travado não edita nome, pacotes, status/fila, bônus, faltas,
+  passar resto nem apaga — na tela, nas funções do servidor e por API
+  direta (gatilhos no banco).
+- **Desbloquear, reconfirmar e desfazer pagamento: só Patrões ou João
+  Administrador**, na aba Funções do patrão. Gerente pode marcar pago
+  organizando, mas não desbloqueia, não reconfirma e não desfaz.
+- Desbloquear **não apaga o pagamento**: fica 🔓 Pago desbloqueado.
+  Editar pacote, bônus, falta, semana ou valor por peça depois disso
+  marca **⚠ Pago · conferir diferença** até Patrões/João reconfirmarem
+  e travarem de novo, ou desfazerem o pagamento. Apagar corte pago
+  exige desfazer o pagamento antes.
+- Desbloquear, reconfirmar, desfazer e conferir diferença avisam no
+  sininho sem valores e ficam no histórico do administrador.
+- SQL v82 idempotente no fim do `schema.sql`, sem novo aceite de
+  termos. Publicar depois: rodar só a seção v82 no Supabase e subir
+  `index.html` (+ README). Versão de tela 2026-12-30-82.

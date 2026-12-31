@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-47">
+<meta name="app-version" content="2026-12-30-48">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -760,6 +760,20 @@ details.corte-card[open ] .corte-detalhe{animation:menuNasce .24s ease both;tran
  .card,.meta-topo,details.corte-card,.hist-linha,.btn{transform:none!important}
 }
 
+
+/* Aviso pequeno de corte novo: não bloqueia a tela e leva ao detalhe */
+#avisoCorteNovo{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:90;
+ max-width:520px;margin:0 auto;background:#fff;color:#2c3542;border:2px solid #e0a05c;border-radius:22px;
+ padding:15px 16px;box-shadow:0 14px 34px rgba(20,40,70,.38);animation:menuNasce .26s cubic-bezier(.34,1.45,.5,1) both}
+#avisoCorteNovo .aviso-corte-titulo{color:#a64b00;font-size:19px;font-weight:800;line-height:1.25;overflow-wrap:break-word}
+#avisoCorteNovo .aviso-corte-texto{color:#3d4756;font-size:16px;line-height:1.45;margin:5px 0 12px}
+#avisoCorteNovo .aviso-corte-acoes{display:flex;gap:9px}
+#avisoCorteNovo .aviso-corte-acoes .btn{flex:1;min-height:50px}
+.detalhe-corte-novo .numero-fazer{background:#fdf6ec;border:2px dashed #e8c9a8;border-radius:18px;
+ padding:14px;margin:12px 0;color:#3d4756;line-height:1.5}
+.detalhe-corte-novo .numero-fazer b{color:#a64b00;font-size:24px}
+.detalhe-corte-novo ul{margin:8px 0 12px;padding-left:22px;line-height:1.55}
+
 /* Botão flutuante da IA + balão de conversa */
 #btnIAFlutuante{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9000;
  width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:linear-gradient(145deg,#b35c14,#8a3d05);
@@ -1319,6 +1333,14 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
     <button class="btn sec pequeno oculto" id="btnOuvirPlim" type="button">Toque para ouvir o plim</button>
   </div>
 </div>
+<div id="avisoCorteNovo" class="oculto" role="alert" aria-live="polite">
+  <div class="aviso-corte-titulo" id="avisoCorteNovoTitulo">🧾 Corte novo</div>
+  <div class="aviso-corte-texto" id="avisoCorteNovoTexto"></div>
+  <div class="aviso-corte-acoes">
+    <button class="btn" id="btnAbrirCorteNovo" type="button">Abrir</button>
+    <button class="btn sec" id="btnFecharCorteNovo" type="button">Fechar</button>
+  </div>
+</div>
 <div id="bloqueioFundo" role="alertdialog" aria-modal="true"><div class="bloqueio-caixa">
   <p id="bloqueioTexto"></p>
   <button class="btn bloco" id="btnBloqueioOk" type="button">Entendi</button>
@@ -1459,6 +1481,143 @@ function avisarRecadoNovo(recado){
 $('btnFecharAvisoRecado').onclick=()=>$('avisoRecado').classList.add('oculto');
 $('btnOuvirPlim').onclick=()=>{prepararAudioPlim();setTimeout(tocarPlim,60);};
 
+
+// ---------- Aviso pequeno de corte novo de outra pessoa ----------
+// Não avisa quem lançou, não repete o mesmo corte e não mostra bônus/ganho.
+// O botão Abrir busca de novo corte/pacotes (respeitando as permissões do
+// banco) e mostra o que vai fazer, o resto e o destino da Parte 2.
+const cortesAvisados=new Set();
+const filaAvisosCorte=[];
+let avisoCorteAtual=null;
+let cortesConhecidos=null;
+const esperarAvisoCorte=ms=>new Promise(res=>setTimeout(res,ms));
+function rotuloSemanaCorte(w){
+  return w?`Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}`:'semana do corte';
+}
+async function buscarDadosCorteNovo(id){
+  const rc=await sb.from('cuts')
+    .select('id,week_id,title,status,created_at,cut_date,created_by')
+    .eq('id',id).maybeSingle();
+  if(rc.error||!rc.data)return null;
+  let pacotesCorte=[];
+  // No lançamento, o corte entra antes dos pacotes; na Parte 2, os pacotes
+  // são movidos logo depois. Espera um pouco para o total não vir zerado.
+  for(let tentativa=0;tentativa<7;tentativa++){
+    const rp=await sb.from('packages').select('size,qty,selected')
+      .eq('cut_id',id).order('size');
+    if(!rp.error)pacotesCorte=rp.data||[];
+    if(pacotesCorte.length)break;
+    if(tentativa<6)await esperarAvisoCorte(700);
+  }
+  let semanaCorte=semanasTodas.find(w=>w.id===rc.data.week_id)||null;
+  if(!semanaCorte){
+    const rw=await sb.from('weeks').select('*').eq('id',rc.data.week_id).maybeSingle();
+    if(!rw.error)semanaCorte=rw.data||null;
+  }
+  return{corte:rc.data,pacotes:pacotesCorte,semanaCorte};
+}
+function destinoRestoCorte(item){
+  const {corte,pacotes:pacs,semanaCorte}=item;
+  const resto=pacs.filter(p=>!p.selected).reduce((soma,p)=>soma+Number(p.qty||0),0);
+  const m=String(corte.title||'').match(/Parte\s+(\d+)\s+do corte(?:\s*·\s*para\s+(\d{2}\/\d{2}))?/i);
+  if(m&&m[2])return `Este corte é a Parte ${m[1]}: o resto ficou para outro dia, ${m[2]}, nesta semana.`;
+  if(m&&semana&&corte.week_id!==semana.id)
+    return `Este corte é a Parte ${m[1]}: o resto ficou para outra semana, ${rotuloSemanaCorte(semanaCorte)}.`;
+  if(m)return `Este corte é a Parte ${m[1]}, em ${rotuloSemanaCorte(semanaCorte)}.`;
+  if(resto>0)return `O resto de ${resto.toLocaleString('pt-BR')} peças ainda está neste corte, sem selecionar.`;
+  return 'Não ficou resto: todos os pacotes estão selecionados.';
+}
+function mostrarProximoAvisoCorte(){
+  if(avisoCorteAtual||!filaAvisosCorte.length)return;
+  avisoCorteAtual=filaAvisosCorte.shift();
+  const {corte,pacotes:pacs}=avisoCorteAtual;
+  const total=pacs.reduce((soma,p)=>soma+Number(p.qty||0),0);
+  const selecionadas=pacs.filter(p=>p.selected).reduce((soma,p)=>soma+Number(p.qty||0),0);
+  $('avisoCorteNovoTitulo').textContent='🧾 Corte novo: '+corte.title;
+  $('avisoCorteNovoTexto').textContent=
+    `${total.toLocaleString('pt-BR')} peças no total`+
+    (selecionadas!==total?` · ${selecionadas.toLocaleString('pt-BR')} selecionadas para fazer`:'')+
+    ` · ${ROTULO_STATUS[statusDoCorte(corte)]}`;
+  $('avisoCorteNovo').classList.remove('oculto');
+}
+function fecharAvisoCorteNovo(){
+  avisoCorteAtual=null;
+  $('avisoCorteNovo').classList.add('oculto');
+  mostrarProximoAvisoCorte();
+}
+async function considerarCorteNovo(corteBruto){
+  if(!corteBruto||!corteBruto.id||!eu||!perfil||perfil.status!=='approved')return;
+  if(corteBruto.created_by===eu.id)return;
+  if(cortesAvisados.has(corteBruto.id))return;
+  cortesAvisados.add(corteBruto.id);
+  const item=await buscarDadosCorteNovo(corteBruto.id);
+  // Se o banco não devolveu, a pessoa não tem permissão de ver: não avisa.
+  if(!item||item.corte.created_by===eu.id)return;
+  filaAvisosCorte.push(item);
+  mostrarProximoAvisoCorte();
+}
+function detectarCortesNovos(){
+  const atuais=cortesTodas||[];
+  if(cortesConhecidos===null){
+    cortesConhecidos=new Set(atuais.map(c=>c.id));
+    return;
+  }
+  for(const c of atuais){
+    if(cortesConhecidos.has(c.id))continue;
+    cortesConhecidos.add(c.id);
+    if(c.created_by!==eu.id)considerarCorteNovo(c);
+  }
+}
+function listaPacotesPorTamanho(pacs){
+  const porTamanho={};
+  pacs.forEach(p=>{porTamanho[p.size]=(porTamanho[p.size]||0)+Number(p.qty||0);});
+  const tamanhos=Object.keys(porTamanho).map(Number).sort((a,b)=>a-b);
+  if(!tamanhos.length)return '<p>Nenhum pacote neste grupo.</p>';
+  return '<ul>'+tamanhos.map(t=>
+    `<li>Tam. ${t}: <b>${porTamanho[t].toLocaleString('pt-BR')} peças</b></li>`).join('')+'</ul>';
+}
+async function abrirDetalheCorteNovo(){
+  if(!avisoCorteAtual)return;
+  const id=avisoCorteAtual.corte.id;
+  avisoCorteAtual=null;
+  $('avisoCorteNovo').classList.add('oculto');
+  const item=await buscarDadosCorteNovo(id);
+  if(!item)return toast('Não consegui abrir esse corte agora. Veja na aba Notinha.');
+  const {corte,pacotes:pacs,semanaCorte}=item;
+  const selecionados=pacs.filter(p=>p.selected);
+  const restoPacs=pacs.filter(p=>!p.selected);
+  const total=pacs.reduce((soma,p)=>soma+Number(p.qty||0),0);
+  const fazer=selecionados.reduce((soma,p)=>soma+Number(p.qty||0),0);
+  const resto=restoPacs.reduce((soma,p)=>soma+Number(p.qty||0),0);
+  const nestaSemana=semana&&corte.week_id===semana.id;
+  modal(`<div class="detalhe-corte-novo">
+    <h2>${esc(corte.title)} ${seloStatus(corte)}</h2>
+    <p style="margin-top:8px">${esc(rotuloSemanaCorte(semanaCorte))} · ${total.toLocaleString('pt-BR')} peças no total</p>
+    <div class="numero-fazer">Número que vai fazer:<br><b>${fazer.toLocaleString('pt-BR')} peças</b></div>
+    <h3>Pacotes selecionados</h3>
+    ${listaPacotesPorTamanho(selecionados)}
+    <h3>Resto</h3>
+    <p><b>${resto.toLocaleString('pt-BR')} peças</b> sem selecionar.</p>
+    ${resto?listaPacotesPorTamanho(restoPacs):''}
+    <div class="aviso">${esc(destinoRestoCorte(item))}</div>
+    <div class="acoes">
+      ${nestaSemana?'<button class="btn sec" id="mVerCorteNaLista" type="button">Ver na Notinha</button>':''}
+      <button class="btn" onclick="fecharModal()" type="button">Fechar</button>
+    </div></div>`);
+  const btnLista=$('mVerCorteNaLista');
+  if(btnLista)btnLista.onclick=()=>{
+    fecharModal();
+    const aba=document.querySelector('nav#abas button[data-pag="notinha"]');
+    if(aba)aba.click();
+    requestAnimationFrame(()=>{
+      const card=document.querySelector(`details.corte-card[data-corte-id="${CSS.escape(id)}"]`);
+      if(card){card.open=true;card.scrollIntoView({behavior:'smooth',block:'start'});}
+    });
+  };
+}
+$('btnAbrirCorteNovo').onclick=abrirDetalheCorteNovo;
+$('btnFecharCorteNovo').onclick=fecharAvisoCorteNovo;
+
 function popAviso(titulo,texto){
   if(estaEditando()||$('modalFundo').style.display==='flex')return toast(titulo+': '+texto);
   modal(`<h2>${esc(titulo)}</h2><p style="margin-top:8px;font-size:17px">${esc(texto)}</p>
@@ -1469,7 +1628,8 @@ let modalObrigatorio=false,recusarModalObrigatorio=null;
 function modal(html,obrigatorio=false){modalObrigatorio=!!obrigatorio;$('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;}
 function fecharModal(forcado=false){
   if(modalObrigatorio&&forcado!==true){if(recusarModalObrigatorio)recusarModalObrigatorio();return;}
-  modalObrigatorio=false;recusarModalObrigatorio=null;$('modalFundo').style.display='none';}
+  modalObrigatorio=false;recusarModalObrigatorio=null;$('modalFundo').style.display='none';
+  if(typeof mostrarProximoAvisoCorte==='function')mostrarProximoAvisoCorte();}
 $('modalFundo').addEventListener('click',e=>{if(e.target.id==='modalFundo')fecharModal();});
 function confirmar(titulo,texto,rotulo='Confirmar'){return new Promise(res=>{
   modal(`<h2>${esc(titulo)}</h2><p style="margin-top:8px">${esc(texto)}</p>
@@ -2331,7 +2491,7 @@ async function carregarTudo(silencioso){
     const [c,p,ct,b,r,aj,sw]=await Promise.all([
       sb.from('cuts').select('*').eq('week_id',semana.id).order('created_at'),
       sb.from('packages').select('*').order('size'),
-      sb.from('cuts').select('id,week_id,title,status,created_at,cut_date'),
+      sb.from('cuts').select('id,week_id,title,status,created_at,cut_date,created_by'),
       ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('*'),
       sb.from('messages').select('*').order('created_at',{ascending:false}).limit(20),
       sb.from('private_settings').select('*').eq('user_id',eu.id).maybeSingle(),
@@ -2381,7 +2541,7 @@ async function carregarTudo(silencioso){
       }else usuarios=u.data||[];
       sugestoes=sg.data||[];
     }
-    desenharTudo();_ultimaCarga=Date.now();
+    desenharTudo();detectarCortesNovos();_ultimaCarga=Date.now();
     const _ms=performance.now()-_inicio;
     if(_ms>1000&&Date.now()-_ultimoAvisoLento>60000){_ultimoAvisoLento=Date.now();
       console.warn('[Smart Produções] resposta lenta:',Math.round(_ms)+'ms');
@@ -2395,7 +2555,7 @@ function ligarRealtime(){
   if(canal)return;
   canal=sb.channel('smart-producoes')
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'cuts'},payload=>{
-      if(payload.new.created_by!==eu.id)popAviso('🧾 Corte novo','Chegou corte novo: '+payload.new.title);
+      if(payload.new.created_by!==eu.id)considerarCorteNovo(payload.new);
       carregarTudo(true);})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'cuts'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>carregarTudo(true))
@@ -2749,7 +2909,7 @@ function desenharCortes(){
     }
     const bCorte=bonus[c.id];
     const dataCorte=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');
-    return `<details class="corte-card"><summary><div class="corte-resumo">
+    return `<details class="corte-card" data-corte-id="${c.id}"><summary><div class="corte-resumo">
       <div class="nome">${esc(c.title)} ${seloStatus(c)}</div>
       <div class="sub">${dataCorte}${bCorte&&Number(bCorte.bonus_per_piece)>0?' · bônus '+dinheiro(bCorte.bonus_per_piece)+' por peça':''}</div></div>
       <div class="corte-total"><div class="num">${sel.toLocaleString('pt-BR')}</div><div class="un">peças</div></div>

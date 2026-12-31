@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-49">
+<meta name="app-version" content="2026-12-30-50">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1125,7 +1125,7 @@ body{background-color:#6486ab;background-image:
       <form id="formEntrar">
         <label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="email" placeholder="seu@email.com" required>
         <label for="loginSenha">Senha</label><div class="senha-wrap"><input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha" required><button class="btn-olho" type="button" data-olho="loginSenha" aria-label="Mostrar senha">👁️</button></div>
-        <label class="lembrar" for="lembrarConta"><input type="checkbox" id="lembrarConta" checked>
+        <label class="lembrar"><input type="checkbox" id="lembrarConta" checked>
           <span><strong>Lembrar de mim / manter conectado</strong>
           <small>Entre uma vez e continue logado neste aparelho. Você só sai da conta quando quiser.</small></span></label>
         <button class="btn bloco" type="submit">Entrar</button>
@@ -1143,14 +1143,14 @@ body{background-color:#6486ab;background-image:
         <label for="cadEmail">Email</label><input type="email" id="cadEmail" autocomplete="email" placeholder="seu@email.com" required>
         <div id="cadSenhaBloco"><label for="cadSenha">Criar senha</label><div class="senha-wrap"><input type="password" id="cadSenha" autocomplete="new-password" minlength="6" placeholder="Pelo menos 6 caracteres" required><button class="btn-olho" type="button" data-olho="cadSenha" aria-label="Mostrar senha">👁️</button></div></div>
         <p class="pequeno-txt" id="cadAviso">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
-        <label class="lembrar" for="cadAceite"><input type="checkbox" id="cadAceite">
+        <label class="lembrar"><input type="checkbox" id="cadAceite">
           <span><strong>Li e aceito o aviso de privacidade e as regras de uso</strong>
           <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro e sua pergunta para a IA do Google ler e responder.</small></span></label>
         <button class="btn bloco sec" id="btnPrivacidadeCadastro" type="button">Ler privacidade e regras de uso</button>
         <div id="cadCaptcha" style="margin:10px 0"></div>
         <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
       </form>
-      <div id="authMsg" role="status"></div>
+      <div id="authMsg" role="status"></div><p class="pequeno-txt oculto" id="avisoNavegadorInterno">Se abriu pelo Messenger/Instagram, toque nos três pontos e abra no Chrome ou Samsung Internet. Dentro desses aplicativos, o celular pode apagar o login ao fechar.</p>
     </div>
     <p class="auth-rodape">Cada pessoa entra com o próprio email e senha.<br>O João aprova e escolhe a categoria de cada um.<br><button class="link-sair" id="btnPrivacidadeAuth" type="button">Privacidade e regras de uso</button></p>
   </section>
@@ -1388,23 +1388,86 @@ const OWNER_EMAIL='joaopaulomarcelino60@gmail.com';
 // “Lembrar de mim”: guarda só a sessão do Supabase neste aparelho, nunca a senha.
 // Marcado = localStorage (continua logado ao fechar); desmarcado = sessionStorage (não fica salvo ao fechar).
 const CHAVE_LEMBRAR='smart-producoes-lembrar-de-mim';
-let lembrarDeMim=true;
-try{lembrarDeMim=localStorage.getItem(CHAVE_LEMBRAR)!=='0';}catch(e){}
+const CHAVE_SESSAO='smart-producoes-auth-v1';
+const CHAVE_SESSAO_ANTIGA='sb-tkkkufntamjtixppxhxi-auth-token';
+let lembrarDeMim=true, armazenamentoDuravel=true;
+try{lembrarDeMim=localStorage.getItem(CHAVE_LEMBRAR)!=='0';}catch(e){armazenamentoDuravel=false;}
+function lerArmazenamento(area,chave){try{return area.getItem(chave);}catch(e){return null;}}
+function gravarArmazenamento(area,chave,valor){try{area.setItem(chave,valor);return area.getItem(chave)===valor;}catch(e){return false;}}
+function apagarArmazenamento(area,chave){try{area.removeItem(chave);}catch(e){}}
+function sessaoGuardada(){
+  // Procura nos dois lugares e na chave antiga do Supabase. Antes, se a
+  // preferência e a sessão caíssem em lugares diferentes, parecia deslogado.
+  for(const chave of [CHAVE_SESSAO,CHAVE_SESSAO_ANTIGA]){
+    const local=lerArmazenamento(localStorage,chave);
+    if(local)return local;
+    const sessao=lerArmazenamento(sessionStorage,chave);
+    if(sessao)return sessao;
+  }
+  return null;
+}
 const armazenamentoSessao={
-  getItem(chave){try{return (lembrarDeMim?localStorage:sessionStorage).getItem(chave);}catch(e){return null;}},
-  setItem(chave,valor){try{
-    (lembrarDeMim?localStorage:sessionStorage).setItem(chave,valor);
-    (lembrarDeMim?sessionStorage:localStorage).removeItem(chave);
-  }catch(e){}},
-  removeItem(chave){try{localStorage.removeItem(chave);sessionStorage.removeItem(chave);}catch(e){}}
+  getItem(chave){
+    if(chave!==CHAVE_SESSAO&&chave!==CHAVE_SESSAO_ANTIGA)
+      return lerArmazenamento(lembrarDeMim?localStorage:sessionStorage,chave)
+        ||lerArmazenamento(lembrarDeMim?sessionStorage:localStorage,chave);
+    const valor=sessaoGuardada();
+    if(valor&&lembrarDeMim){
+      // Migra sessão antiga/temporária para o aparelho e mantém após fechar.
+      if(gravarArmazenamento(localStorage,CHAVE_SESSAO,valor)){
+        apagarArmazenamento(sessionStorage,CHAVE_SESSAO);
+        apagarArmazenamento(sessionStorage,CHAVE_SESSAO_ANTIGA);
+        apagarArmazenamento(localStorage,CHAVE_SESSAO_ANTIGA);
+      }
+    }
+    return valor;
+  },
+  setItem(chave,valor){
+    if(chave!==CHAVE_SESSAO&&chave!==CHAVE_SESSAO_ANTIGA){
+      gravarArmazenamento(lembrarDeMim?localStorage:sessionStorage,chave,valor);return;
+    }
+    if(lembrarDeMim){
+      armazenamentoDuravel=gravarArmazenamento(localStorage,CHAVE_SESSAO,valor);
+      if(armazenamentoDuravel){
+        apagarArmazenamento(sessionStorage,CHAVE_SESSAO);
+        apagarArmazenamento(sessionStorage,CHAVE_SESSAO_ANTIGA);
+        apagarArmazenamento(localStorage,CHAVE_SESSAO_ANTIGA);
+      }else{
+        // Navegador interno/privado pode barrar localStorage: usa a sessão
+        // atual e avisa na tela, sem fingir que vai continuar logado.
+        gravarArmazenamento(sessionStorage,CHAVE_SESSAO,valor);
+      }
+    }else{
+      gravarArmazenamento(sessionStorage,CHAVE_SESSAO,valor);
+      apagarArmazenamento(localStorage,CHAVE_SESSAO);
+      apagarArmazenamento(localStorage,CHAVE_SESSAO_ANTIGA);
+    }
+  },
+  removeItem(chave){
+    if(chave!==CHAVE_SESSAO&&chave!==CHAVE_SESSAO_ANTIGA){
+      apagarArmazenamento(localStorage,chave);apagarArmazenamento(sessionStorage,chave);return;
+    }
+    // Só o Supabase chama isto em sair/expirar de verdade; atualização de
+    // versão nunca apaga estas chaves.
+    apagarArmazenamento(localStorage,CHAVE_SESSAO);
+    apagarArmazenamento(sessionStorage,CHAVE_SESSAO);
+    apagarArmazenamento(localStorage,CHAVE_SESSAO_ANTIGA);
+    apagarArmazenamento(sessionStorage,CHAVE_SESSAO_ANTIGA);
+  }
 };
 function definirLembrarDeMim(valor){
   lembrarDeMim=!!valor;
-  try{localStorage.setItem(CHAVE_LEMBRAR,lembrarDeMim?'1':'0');}catch(e){}
+  try{localStorage.setItem(CHAVE_LEMBRAR,lembrarDeMim?'1':'0');}catch(e){armazenamentoDuravel=false;}
+  const atual=sessaoGuardada();
+  if(atual)armazenamentoSessao.setItem(CHAVE_SESSAO,atual);
+  if(lembrarDeMim&&navigator.storage&&navigator.storage.persist)
+    navigator.storage.persist().catch(()=>{});
 }
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-  auth:{storage:armazenamentoSessao,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  auth:{storage:armazenamentoSessao,storageKey:CHAVE_SESSAO,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 });
+if(lembrarDeMim&&navigator.storage&&navigator.storage.persist)
+  navigator.storage.persist().catch(()=>{});
 const $=id=>document.getElementById(id);
 const TAMANHOS=[34,36,38,40,42,44,46,48];
 const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
@@ -1802,6 +1865,7 @@ async function lerNotinhaIA(arquivos,progresso){
 let completandoCadastro=false;
 let intervaloPolling=null;
 $('lembrarConta').checked=lembrarDeMim;
+if(/FBAN|FBAV|Messenger|Instagram/i.test(navigator.userAgent)||!armazenamentoDuravel)$('avisoNavegadorInterno').classList.remove('oculto');
 $('lembrarConta').addEventListener('change',e=>definirLembrarDeMim(e.target.checked));
 document.querySelectorAll('[data-olho]').forEach(b=>{b.onclick=()=>{
   const campo=$(b.dataset.olho);const mostrar=campo.type==='password';
@@ -2445,8 +2509,23 @@ function traduzErro(m){
   return 'Não consegui concluir agora. Confira os dados e tente de novo; se continuar, avise o João.';
 }
 
+let iniciando=false;
 async function iniciar(){
-  const {data:{user}}=await sb.auth.getUser();eu=user;
+  if(iniciando)return;iniciando=true;
+  try{
+  // Primeiro restaura a sessão guardada no aparelho. getUser sozinho pode
+  // falhar por internet/renovação e mostrar login mesmo com sessão válida.
+  let {data:{session}}=await sb.auth.getSession();
+  if(session&&session.expires_at&&session.expires_at*1000<Date.now()+30000){
+    const r=await sb.auth.refreshSession().catch(()=>({data:{}}));
+    if(r&&r.data&&r.data.session)session=r.data.session;
+  }
+  eu=session?session.user:null;
+  if(eu){
+    const r=await sb.auth.getUser().catch(()=>({data:{}}));
+    if(r&&r.data&&r.data.user)eu=r.data.user;
+    // Falha de rede na conferência não desloga: mantém a sessão restaurada.
+  }
   $('telaAuth').classList.add('oculto');$('telaEspera').classList.add('oculto');
   if(!eu){$('telaAuth').classList.remove('oculto');return;}
   let {data:p,error:erroPerfil}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at,consent_version,consent_at').eq('id',eu.id).maybeSingle();
@@ -2505,6 +2584,7 @@ async function iniciar(){
   ligarRealtime();
   if(!intervaloPolling)intervaloPolling=setInterval(()=>{if(!document.hidden)carregarTudo(true);},60000);
   perguntaSexta();
+  }finally{iniciando=false;}
 }
 
 // ---------- Dados ----------
@@ -4436,6 +4516,10 @@ $('btnInstalar').onclick=async()=>{
   $('instalarAjuda').textContent='Neste navegador, use o menu (⋮ ou compartilhar) e toque em “Adicionar à tela inicial”. Se abriu pelo Messenger, abra o link no navegador do celular primeiro.';
 };
 
+sb.auth.onAuthStateChange((evento,session)=>{
+  if(evento==='SIGNED_IN'||evento==='TOKEN_REFRESHED'){if(session&&!eu)iniciar();}
+  // SIGNED_OUT manual já recarrega pela função sairDaConta; não apaga nada aqui.
+});
 iniciar();
 </script>
 

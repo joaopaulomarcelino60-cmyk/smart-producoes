@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-84">
+<meta name="app-version" content="2026-12-30-85">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-84">
+<link rel="manifest" href="manifest.json?v=2026-12-30-85">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1667,6 +1667,50 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
  body.botoes-entrando #btnMenuPopup,body.botoes-entrando #btnIAFlutuante,
  body.botoes-entrando #btnSininho{animation:none}
  #btnSininho{transition:none}}
+
+/* v85: 12 regras de animação (@_produteco) — explica, não enfeita.
+   <1s; acelera e freia; entra freando (ease-out), sai acelerando
+   (ease-in) e mais curto, pelo mesmo lado/origem; lista em cascata;
+   recua antes de ir; menu vira X; onda no toque; spinner só se demorar. */
+:root{--entra:cubic-bezier(.22,1,.36,1);--sai:cubic-bezier(.55,0,.85,.36);--volta:cubic-bezier(.28,1.18,.38,1)}
+#btnMenuPopup{transition:transform .32s var(--entra),box-shadow .2s ease}
+#btnMenuPopup span{transition:transform .3s var(--entra),opacity .16s ease}
+body.painel-ativo #menuLateral{transition:transform .22s var(--sai),opacity .18s ease-in,visibility 0s linear .22s}
+body.painel-ativo #menuLateral.aberto{transition:transform .32s var(--entra),opacity .22s ease,visibility 0s}
+#menuLateral.aberto nav#abas button{animation:cascataItem .3s var(--entra) both}
+#menuLateral.aberto nav#abas button:nth-child(2){animation-delay:.03s}
+#menuLateral.aberto nav#abas button:nth-child(3){animation-delay:.06s}
+#menuLateral.aberto nav#abas button:nth-child(4){animation-delay:.09s}
+#menuLateral.aberto nav#abas button:nth-child(5){animation-delay:.12s}
+#menuLateral.aberto nav#abas button:nth-child(6){animation-delay:.15s}
+#menuLateral.aberto nav#abas button:nth-child(n+7){animation-delay:.18s}
+@keyframes cascataItem{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pagina.ativa .card,.pagina.ativa .meta-topo,.pagina.ativa details.corte-card{animation:conteudoEntra .3s var(--entra) both}
+.pagina.ativa>:nth-child(2){animation-delay:.03s}.pagina.ativa>:nth-child(3){animation-delay:.06s}
+.pagina.ativa>:nth-child(4){animation-delay:.09s}.pagina.ativa>:nth-child(n+5){animation-delay:.12s}
+.notif-lista .notif-swipe{animation:cascataItem .28s var(--entra) both}
+.notif-lista .notif-swipe:nth-child(2){animation-delay:.03s}.notif-lista .notif-swipe:nth-child(3){animation-delay:.06s}
+.notif-lista .notif-swipe:nth-child(4){animation-delay:.09s}.notif-lista .notif-swipe:nth-child(n+5){animation-delay:.12s}
+.modal.nascendo{animation:menuNasce .26s var(--entra) both}
+.modal.saindo{animation:modalSai .18s var(--sai) both}
+@keyframes modalSai{to{opacity:0;transform:scale(.94) translateY(10px)}}
+.modal-fundo.notif-tela-cheia .modal{animation:notifTelaCheia .3s var(--entra) both}
+.modal-fundo.notif-tela-cheia .modal.saindo{animation:notifSai .2s var(--sai) both}
+@keyframes notifSai{to{opacity:.4;transform:translateY(100%)}}
+#toast{transition:transform .26s var(--entra),opacity .22s ease}
+#toast.toast-entrando{transform:translateY(18px);opacity:0}
+#toast.toast-saindo{transition:transform .18s var(--sai),opacity .16s ease-in;transform:translateY(18px);opacity:0}
+button:not(#btnMenuPopup):not(#btnIAFlutuante):not(#btnSininho),.btn,.btn-lancar-foto,summary{position:relative;overflow:hidden;transition:transform .16s var(--entra),box-shadow .16s ease,filter .16s ease,background-color .16s ease}
+button:active,.btn:active,.btn-lancar-foto:active{transform:scale(.96)}
+.onda-toque{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,178,94,.55) 0,rgba(255,178,94,.25) 45%,transparent 70%);transform:scale(0);animation:ondaToque .45s var(--entra) forwards}
+@keyframes ondaToque{to{transform:scale(1);opacity:0}}
+#spinnerCarga{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));z-index:9800;width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,217,173,.45);border-top-color:#e07b1f;background:rgba(18,38,63,.72);box-shadow:0 8px 22px rgba(8,20,38,.4);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,visibility 0s linear .18s}
+#spinnerCarga.visivel{opacity:1;visibility:visible;transition:opacity .18s ease;animation:giraSpinner .7s linear infinite}
+@keyframes giraSpinner{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+ #menuLateral.aberto nav#abas button,.pagina.ativa .card,.notif-lista .notif-swipe,.modal.saindo,#toast{animation:none!important;transition:none!important}
+ .onda-toque{display:none}#spinnerCarga.visivel{animation:none}
+}
 </style>
 </head>
 <body class="abertura-ativa entrada-pendente">
@@ -2039,6 +2083,7 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
 <div id="confetesMeta" aria-hidden="true"></div>
 <div id="avisoLento" class="oculto" role="status" aria-live="polite"></div>
 <div id="toast"></div>
+<div id="spinnerCarga" role="status" aria-label="Carregando"></div>
 <div id="avisoRecado" class="oculto" role="alert" style="position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#b91c1c;color:#fff;border:3px dashed #ffd93d;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:17px">
   <b>📣 Recado novo do gerente</b>
   <div id="avisoRecadoTexto" style="margin:6px 0 10px"></div>
@@ -2993,21 +3038,23 @@ function toast(txt,opcoes={}){
   const erro=opcoes.tipo==='erro'||/^(não|sem conexão|escreva|marque|confira|máximo|este navegador não|falta|status ainda|ordem ainda|erro)/i.test(texto);
   const sucesso=!erro&&(opcoes.tipo==='sucesso'||/✓|\b(salvo|salva|enviado|enviada|apagado|apagada|restaurado|ativada|aplicada|aceita|recusada|atualizando)\b/i.test(texto));
   t.className=erro?'toast-erro':(sucesso?'toast-sucesso':'');
-  t.textContent=texto;t.style.display='block';clearTimeout(t._h);
+  t.textContent=texto;t.style.display='block';clearTimeout(t._h);clearTimeout(t._sai);if(t.classList){t.classList.remove('toast-saindo');t.classList.add('toast-entrando');requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList&&t.classList.remove('toast-entrando')));}
   // Mensagem comum some rápido; erro fica mais tempo para dar para ler.
   // Desfazer continua nos cartões próprios, sem ser encurtado aqui.
   const duracao=Number(opcoes.duracao)||(erro?4500:2000);
-  t._h=setTimeout(()=>t.style.display='none',duracao);
+  t._h=setTimeout(()=>{if(t.classList)t.classList.add('toast-saindo');t._sai=setTimeout(()=>{t.style.display='none';if(t.classList)t.classList.remove('toast-saindo');},190);},duracao);
 }
 let modalObrigatorio=false,recusarModalObrigatorio=null;
-function modal(html,obrigatorio=false,classe=''){modalObrigatorio=!!obrigatorio;
+let _fecharModalTimer=null;function modal(html,obrigatorio=false,classe=''){clearTimeout(_fecharModalTimer);modalObrigatorio=!!obrigatorio;
   $('modalFundo').className='modal-fundo'+(classe?' '+classe:'');
   document.body.classList.add('modal-aberta');document.body.classList.toggle('notif-tela-aberta',classe==='notif-tela-cheia');
-  $('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;}
+  $('modalCaixa').innerHTML=html;$('modalCaixa').classList.remove('saindo');$('modalCaixa').classList.add('nascendo');$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;setTimeout(()=>$('modalCaixa').classList.remove('nascendo'),300);}
 function fecharModal(forcado=false,peloHistorico=false){
   if(modalObrigatorio&&forcado!==true){if(recusarModalObrigatorio)recusarModalObrigatorio();return;}
-  modalObrigatorio=false;recusarModalObrigatorio=null;$('modalFundo').style.display='none';
-  $('modalFundo').className='modal-fundo';document.body.classList.remove('modal-aberta','notif-tela-aberta');
+  modalObrigatorio=false;recusarModalObrigatorio=null;
+  const _caixa=$('modalCaixa');_caixa.classList.remove('nascendo');_caixa.classList.add('saindo');
+  clearTimeout(_fecharModalTimer);_fecharModalTimer=setTimeout(()=>{if($('modalFundo').style.display!=='none'&&_caixa.classList.contains('saindo')){$('modalFundo').style.display='none';$('modalFundo').className='modal-fundo';_caixa.classList.remove('saindo');}},210);
+  document.body.classList.remove('modal-aberta','notif-tela-aberta');
   if(typeof notifTelaAberta!=='undefined'&&notifTelaAberta){
     notifTelaAberta=false;
     if(notifHistorico&&!peloHistorico){notifHistorico=false;try{history.back();}catch(e){}}
@@ -4132,7 +4179,7 @@ async function carregarTudo(silencioso){
   if(_cargaEmAndamento){_cargaPendente=true;return _cargaEmAndamento;}
   if(silencioso&&Date.now()-_ultimaCarga<5000)return;
   _cargaEmAndamento=(async()=>{
-  const _inicio=performance.now();let _tConsultas=0,_tComplementos=0,_tRender=0;
+  const _inicio=performance.now();const _spinTimer=silencioso?null:setTimeout(()=>{const sp=$('spinnerCarga');if(sp)sp.classList.add('visivel');},300);let _tConsultas=0,_tComplementos=0,_tRender=0;
   try{
     const sAtual=semanaAtual();
     let semanaCacheId=null;
@@ -4264,6 +4311,7 @@ async function carregarTudo(silencioso){
     }
   }catch(err){if(!silencioso)toast('Sem conexão agora. Tentando de novo…');}
   finally{
+    clearTimeout(_spinTimer);const _sp=$('spinnerCarga');if(_sp)_sp.classList.remove('visivel');
     _cargaEmAndamento=null;
     if(_cargaPendente){_cargaPendente=false;setTimeout(()=>carregarTudo(true),350);}
   }
@@ -7724,6 +7772,19 @@ if(metaTexto&&!semMovimento){
   }).observe(metaTexto,{childList:true,characterData:true,subtree:true});
 }
 })();
+</script>
+<script>
+/* v85 onda do toque: nasce onde o dedo tocou, no laranja do tema. */
+document.addEventListener('pointerdown',function(e){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var b=e.target.closest&&e.target.closest('button,.btn,.btn-lancar-foto,summary');
+  if(!b||b.disabled)return;
+  var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2;
+  var o=document.createElement('span');o.className='onda-toque';
+  o.style.width=o.style.height=d+'px';
+  o.style.left=(e.clientX-r.left-d/2)+'px';o.style.top=(e.clientY-r.top-d/2)+'px';
+  b.appendChild(o);setTimeout(function(){o.remove();},480);
+},{passive:true});
 </script>
 </body>
 </html>

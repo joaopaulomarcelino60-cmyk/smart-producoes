@@ -623,4 +623,6 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
   acelera a subida. Movimento reduzido mantém vinheta curta, sem
   deslocamento. Botões flutuantes só entram depois da revelação.
 - Sem SQL novo e sem novo aceite de termos. Publicar só `index.html`
-  (+ README/testes fora do site). Versão de tela 2026-12-30-84.
+  (+ README/testes fora do site). Versão de tela 2026-12-30-85.
+
+- v85 (local): 12 regras de animação — entra freando, sai acelerando e mais curto pelo mesmo lado, cascata em listas/menu, recuo no toque, onda laranja, spinner só após 300ms; splash logo para cima preservada. Sem SQL/termos.

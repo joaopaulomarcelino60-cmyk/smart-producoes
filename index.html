@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-41">
+<meta name="app-version" content="2026-12-30-42">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1197,7 +1197,7 @@ body.chat-ia-aberto{overflow:hidden}
         <button class="btn bloco" id="btnSugestao">Enviar sugestão</button>
       </div>
       <div class="card"><h2>Perguntar para a Smart Jeans</h2>
-        <p class="pequeno-txt">Pergunte sobre produção, meta, cortes e bônus. A Smart Jeans usa só os dados que você já vê aqui, sem ganho de outra pessoa.</p>
+        <p class="pequeno-txt">Pergunte do seu jeito: produção, meta, ganho, contas ou dúvida geral. Nos seus dados, ela usa só o que você já vê aqui, sem ganho de outra pessoa.</p>
         <label>Sua pergunta</label><textarea id="iaPergunta" placeholder="Ex.: quanto falta para a meta? Qual corte faço primeiro?"></textarea>
         <button class="btn bloco" id="btnIAAjuda" type="button">Perguntar para a Smart Jeans</button>
         <div class="leitura oculto" id="iaResposta"></div></div>
@@ -1433,12 +1433,39 @@ function contextoIA(){
       pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
       resto:pecasTotais(c.id)-pecasSelecionadas(c.id),
       pacotes:pacotesDoCorte(c.id).map(p=>({tamanho:p.size,pecas:p.qty,selecionado:!!p.selected}))}))};
+  ctx.total_pecas_cortes=cortes.reduce((s,c)=>s+pecasTotais(c.id),0);
+  ctx.resto_pecas=ctx.total_pecas_cortes-total;
+  // Só o pagamento da própria pessoa. Auxiliar recebe apenas diária/semana
+  // dele: nunca bônus, valor por peça ou ganho de costureiro.
+  if(ajustes){
+    ctx.meu_tipo_pagamento=ajustes.pay_type;
+    if(ajustes.pay_type==='diaria')ctx.meu_valor_diaria=Number(ajustes.daily_value||0);
+    if(ajustes.pay_type==='semana')ctx.meu_valor_semana=Number(ajustes.weekly_value||0);
+    if(ehAuxiliar()){
+      ctx.meu_ganho_semana=ajustes.pay_type==='diaria'?Number((Number(ajustes.daily_value||0)*6).toFixed(2))
+        :ajustes.pay_type==='semana'?Number(Number(ajustes.weekly_value||0).toFixed(2)):null;
+    }else{
+      ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
+      if(ajustes.pay_type==='peca'){
+        ctx.meu_valor_por_peca=valorPecaSalvo?Number(ajustes.piece_value||0):null;
+        ctx.valor_peca_salvo=!!valorPecaSalvo;
+      }
+    }
+  }
   if(!ehAuxiliar()){
-    ctx.bonus_por_corte=cortes.map(c=>{const b=bonus[c.id]||{};
-      return{titulo:c.title,bonus_por_peca:Number(b.bonus_per_piece||0),pessoas:b.people||6};});
-    ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
-    if(ajustes){ctx.meu_tipo_pagamento=ajustes.pay_type;
-      if(ajustes.pay_type==='peca')ctx.meu_valor_por_peca=Number(ajustes.piece_value||0);}
+    ctx.bonus_por_corte=cortes.map(c=>{const b=bonus[c.id]||{};const g=ganhoDoCorte(c);
+      return{titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
+        bonus_por_peca:Number(b.bonus_per_piece||0),pessoas:b.people||6,
+        meu_valor_por_peca_neste_corte:Number(valorPecaDoCorte(c).toFixed(2)),
+        pecas_selecionadas:g.pecas,ganho_base:Number(g.base.toFixed(2)),
+        meu_bonus_dividido:Number(g.bonusDividido.toFixed(2)),
+        meu_pre_total:Number(g.preTotal.toFixed(2))};});
+  }
+  const caixaChat=$('chatIAMensagens');
+  if(caixaChat){
+    ctx.conversa_recente=[...caixaChat.querySelectorAll('.bolha-ia:not(.digitando)')]
+      .slice(-6).map(d=>({quem:d.classList.contains('minha')?'pessoa':'smart_jeans',
+        texto:String(d.textContent||'').trim().slice(0,300)})).filter(x=>x.texto);
   }
   return ctx;
 }
@@ -3369,6 +3396,9 @@ $('btnIAAjuda').onclick=async()=>{
   const el=$('iaResposta');el.classList.remove('oculto');
   if(!pergunta){el.innerHTML='<div class="aviso">Escreva a pergunta primeiro.</div>';return;}
   $('btnIAAjuda').disabled=true;el.innerHTML='<div class="aviso">✨ Smart Jeans está pensando…</div>';
+  const local=respostaLocalIA(pergunta);
+  if(local){el.innerHTML=`<div class="ok">✨ ${esc(local).replace(/\n/g,'<br>')}</div>`;
+    $('btnIAAjuda').disabled=false;return;}
   try{const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
     el.innerHTML=`<div class="ok">✨ ${esc(r.resposta||'')}</div>`;}
   catch(e){el.innerHTML=`<div class="aviso">${esc(e.message||'A Smart Jeans não respondeu agora.')}</div>`;}
@@ -3439,7 +3469,7 @@ function abrirChatIA(){
   rolarChatIA();
   if(!chatIAAbertoUmaVez){chatIAAbertoUmaVez=true;
     const nome=(perfil&&perfil.full_name||'').split(' ')[0];
-    bolhaIA('Oi'+(nome?', '+nome:'')+'! Sou a Smart Jeans ✨\nPergunte da meta, do seu ganho ou dos pacotes.');
+    bolhaIA('Oi'+(nome?', '+nome:'')+'! Sou a Smart Jeans ✨\nPergunte do seu jeito: meta, ganho, “se eu fizer mais 354 peças?”, contas ou dúvida geral. Eu explico e calculo com os seus dados.');
     if(!ehAuxiliar()&&ajustes&&ajustes.pay_type==='peca'&&!valorPecaSalvo){
       aguardandoValorPeca=true;
       bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
@@ -3499,29 +3529,119 @@ function pedirConfirmacaoValorPeca(valor){
   linha.appendChild(sim);linha.appendChild(nao);d.appendChild(linha);
   rolarChatIA();
 }
+function textoSemAcentoIA(txt){
+  return String(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function numeroInteiroIA(txt){
+  const n=Number(String(txt||'').replace(/\./g,'').replace(',','.'));
+  return Number.isFinite(n)?Math.round(n):null;
+}
+function simulacaoPecasIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  const total=totalSemana(),meta=semana?(semana.goal||0):0;
+  let extra=null,alvo=null;
+  let m=t.match(/(?:chegar|atingir|fechar|fizer|fazer|produzir)[^0-9]{0,24}?(\d[\d.]*)\s*pecas?\s*(?:no total|ao todo|na semana|essa semana|esta semana)/)
+    ||t.match(/(?:total de|chegar a|atingir)\s*(\d[\d.]*)\s*pecas?/);
+  if(m){alvo=numeroInteiroIA(m[1]);if(alvo!==null)extra=alvo-total;}
+  if(extra===null){
+    m=t.match(/(?:mais|adicional|extra|alem(?: de)?)\s*(?:de\s*)?(\d[\d.]*)\s*(?:pecas?)?/)
+      ||t.match(/(\d[\d.]*)\s*pecas?\s*(?:a mais|extras?|adicionais?)/)
+      ||t.match(/(?:fizer|fazer|produzir|fechar|entregar)\s+mais\s+(\d[\d.]*)/);
+    if(m)extra=numeroInteiroIA(m[1]);
+  }
+  if(extra===null){
+    m=t.match(/(?:menos|tirar|reduzir)\s*(?:de\s*)?(\d[\d.]*)\s*(?:pecas?)?/)
+      ||t.match(/(\d[\d.]*)\s*pecas?\s*(?:a menos)/);
+    if(m){const n=numeroInteiroIA(m[1]);if(n!==null)extra=-n;}
+  }
+  // "Se eu fizer 354 peças" sem dizer total: trata como peças a mais.
+  if(extra===null&&/\bse\b/.test(t)){
+    m=t.match(/(?:fizer|fazer|produzir|fechar|entregar)\s+(\d[\d.]*)\s*pecas?/);
+    if(m)extra=numeroInteiroIA(m[1]);
+  }
+  if(extra===null||extra===0||Math.abs(extra)>1000000)return null;
+  const novoTotal=Math.max(0,total+extra);
+  const fmt=n=>Number(n).toLocaleString('pt-BR');
+  const linhas=[];
+  if(alvo!==null)linhas.push('Se chegar a '+fmt(alvo)+' peças:');
+  else linhas.push(extra>0?'Se você fizer mais '+fmt(extra)+' peças:':'Se forem '+fmt(Math.abs(extra))+' peças a menos:');
+  linhas.push('• Total: '+fmt(total)+' '+(extra>0?'+':'−')+' '+fmt(Math.abs(extra))+' = '+fmt(novoTotal)+' peças.');
+  if(meta){
+    const dif=meta-novoTotal;
+    linhas.push(dif>0?'• Meta de '+fmt(meta)+': ainda faltam '+fmt(dif)+' peças.'
+      :dif<0?'• Meta de '+fmt(meta)+': passa '+fmt(Math.abs(dif))+' peças. 🎉'
+      :'• Meta de '+fmt(meta)+': bate a meta certinha. 🎉');
+  }else linhas.push('• Ainda não tem meta definida nesta semana.');
+  if(ehAuxiliar()){
+    const proprio=ajustes&&ajustes.pay_type==='diaria'?Number(ajustes.daily_value||0)*6
+      :ajustes&&ajustes.pay_type==='semana'?Number(ajustes.weekly_value||0):0;
+    if(proprio>0)linhas.push('• Seu ganho de diária/semana continua '+dinheiro(proprio)+'; peça a mais não muda esse valor.');
+    return linhas.join('\n');
+  }
+  if(!ajustes)return linhas.join('\n');
+  const ganhoAtual=meuGanhoSemana();
+  if(ajustes.pay_type==='diaria'||ajustes.pay_type==='semana'){
+    linhas.push('• Seu ganho continua '+dinheiro(ganhoAtual)+', porque seu pagamento é por '+(ajustes.pay_type==='diaria'?'diária':'semana')+', não por peça.');
+    return linhas.join('\n');
+  }
+  if(!valorPecaSalvo){
+    aguardandoValorPeca=true;
+    linhas.push('Para estimar o ganho dessas peças, qual é o valor da sua peça? Escreva, por exemplo, 0,50. Salvo na sua conta e não pergunto de novo.');
+    return linhas.join('\n');
+  }
+  const valorPeca=Number(ajustes.piece_value||0);
+  const baseExtra=extra*valorPeca;
+  // Bônus da simulação: corte em andamento; sem ele, média do bônus
+  // dividido que já existe nas peças selecionadas. A conta é mostrada.
+  const corteAtivo=cortes.find(c=>statusDoCorte(c)==='andamento'&&Number((bonus[c.id]||{}).bonus_per_piece||0)>0);
+  let bonusExtra=0,contaBonus='';
+  if(corteAtivo){
+    const b=bonus[corteAtivo.id]||{},pessoas=Math.max(1,b.people||6);
+    bonusExtra=extra*Number(b.bonus_per_piece||0)/pessoas;
+    contaBonus='bônus do corte “'+corteAtivo.title+'” em andamento: '+fmt(Math.abs(extra))+' × '+dinheiro(b.bonus_per_piece)+' ÷ '+pessoas+' pessoas = '+dinheiro(Math.abs(bonusExtra));
+  }else if(total>0){
+    const bonusAtual=cortes.reduce((s,c)=>s+ganhoDoCorte(c).bonusDividido,0);
+    if(bonusAtual>0){
+      bonusExtra=extra*(bonusAtual/total);
+      contaBonus='bônus estimado pela média atual: '+dinheiro(Math.abs(bonusExtra));
+    }
+  }
+  const ganhoExtra=baseExtra+bonusExtra;
+  linhas.push('• Ganho estimado: '+dinheiro(ganhoAtual)+' '+(ganhoExtra>=0?'+':'−')+' '+dinheiro(Math.abs(ganhoExtra))+' = '+dinheiro(ganhoAtual+ganhoExtra)+'.');
+  linhas.push('Conta: '+fmt(Math.abs(extra))+' × '+dinheiro(valorPeca)+' = '+dinheiro(Math.abs(baseExtra))+(contaBonus?'; '+contaBonus:'; sem bônus nessas peças')+'.');
+  return linhas.join('\n');
+}
 function respostaLocalIA(pergunta){
-  const t=pergunta.toLowerCase();const total=totalSemana();const meta=semana?(semana.goal||0):0;
-  if(/meta|falta/.test(t)){
+  const t=textoSemAcentoIA(pergunta);const total=totalSemana();const meta=semana?(semana.goal||0):0;
+  // Simulação vem antes dos atalhos: "mais 354 peças" não é lista de pacotes.
+  const simulacao=simulacaoPecasIA(pergunta);
+  if(simulacao)return simulacao;
+  // Só pergunta simples/pronta responde na tela. Pergunta livre ou com
+  // condição ("se...", "qual corte...", "por que...") vai para a IA ajuda.
+  const livre=/\b(se|qual|por ?que|como|quando|onde|devo|vale a pena|melhor|primeiro|depois|amanha|hoje)\b/.test(t);
+  if(!livre&&(/^(quanto falta|falta quanto|falta pra|falta para|meta|bateu a meta|passou da meta)/.test(t)
+      ||/^quanto falta para a meta\??$/.test(t))){
     if(!meta)return 'Ainda não tem meta definida nesta semana. Já tem '+total.toLocaleString('pt-BR')+' peças selecionadas.';
     const dif=meta-total;
     return dif>0?('Faltam '+dif.toLocaleString('pt-BR')+' peças para a meta de '+meta.toLocaleString('pt-BR')+'. Já tem '+total.toLocaleString('pt-BR')+' peças.')
       :('🎉 Meta batida! Tem '+total.toLocaleString('pt-BR')+' peças, '+(total-meta).toLocaleString('pt-BR')+' acima da meta de '+meta.toLocaleString('pt-BR')+'.');
   }
-  if(/ganhar|receber|sal[aá]rio|quanto vou|meu valor/.test(t)){
+  if(!livre&&/(quanto (eu )?vou (ganhar|receber)|meu ganho|quanto ganho|quanto recebo|meu salario)/.test(t)){
     if(ehAuxiliar()){
-      const v=meuGanhoSemana();
+      const v=ajustes&&ajustes.pay_type==='diaria'?Number(ajustes.daily_value||0)*6
+        :ajustes&&ajustes.pay_type==='semana'?Number(ajustes.weekly_value||0):0;
       return v>0?('Pelo seu valor de diária/semana salvo, você recebe '+dinheiro(v)+' nesta semana. Só você vê esse valor.')
         :'Você ainda não salvou seu valor de diária/semana. Coloque na aba Costureiro que eu passo a responder aqui.';
     }
-    if(ajustes.pay_type==='peca'&&!valorPecaSalvo){aguardandoValorPeca=true;
+    if(ajustes&&ajustes.pay_type==='peca'&&!valorPecaSalvo){aguardandoValorPeca=true;
       return 'Para calcular, qual é o valor da sua peça? Escreva aqui, por exemplo 0,50. Salvo na sua conta e não pergunto de novo.';}
     const g=meuGanhoSemana();
     const detalhe=cortes.map(c=>{const x=ganhoDoCorte(c);
       return '• '+c.title+': '+x.pecas.toLocaleString('pt-BR')+' peças = '+dinheiro(x.preTotal);}).join('\n');
     return 'Você vai ganhar '+dinheiro(g)+' nesta semana.'+(detalhe?'\n'+detalhe:'')+
-      (ajustes.pay_type==='peca'?'\nSeu valor salvo: '+dinheiro(ajustes.piece_value)+' por peça, mais o bônus dividido.':'');
+      (ajustes&&ajustes.pay_type==='peca'?'\nSeu valor salvo: '+dinheiro(ajustes.piece_value)+' por peça, mais o bônus dividido.':'');
   }
-  if(/pacote|pe[cç]a|corte|tamanho/.test(t)){
+  if(!livre&&/(quantas pecas|quantos pacotes|pecas e pacotes|lista.*(corte|pacote)|quais pacotes)/.test(t)){
     if(!cortes.length)return 'Ainda não tem corte lançado nesta semana.';
     return cortes.map((c,i)=>{const ps=pacotesDoCorte(c.id);
       return (i+1)+'º '+c.title+' ('+ROTULO_STATUS[statusDoCorte(c)]+'): '+
@@ -3545,7 +3665,7 @@ async function enviarChatIA(){
   if(local){await new Promise(r=>setTimeout(r,480));virarRespostaIA(pensando,local);return;}
   try{const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
     virarRespostaIA(pensando,r.resposta||'Não consegui responder isso agora. Tente de outro jeito.');}
-  catch(e){virarRespostaIA(pensando,'Não consegui responder agora. Mas posso falar da meta, do seu ganho e dos pacotes.');}
+  catch(e){virarRespostaIA(pensando,'Não consegui responder essa pergunta livre agora. Tente de novo em instantes. Também consigo calcular na hora: escreva, por exemplo, “se eu fizer mais 354 peças”.');}
 }
 
 // ---------- Instalar na tela inicial (só pela Sugestão, sem pop-up) ----------

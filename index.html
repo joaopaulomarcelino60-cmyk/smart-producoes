@@ -2,11 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-40">
+<meta name="app-version" content="2026-12-30-41">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -882,8 +882,8 @@ nav#abas button .ic{font-size:23px}
 
 /* ===== Smart Jeans em tela cheia, como chat mesmo ===== */
 body.chat-ia-aberto{overflow:hidden}
-#chatIA{position:fixed;inset:0;right:0;left:0;bottom:0;top:0;z-index:9500;
- width:100%;height:100dvh;max-width:none;margin:0;border:none;border-radius:0;
+#chatIA{position:fixed;right:0;left:0;bottom:auto;top:0;z-index:9500;
+ width:100%;height:100dvh;height:var(--chat-altura,100dvh);max-width:none;margin:0;border:none;border-radius:0;
  display:flex;flex-direction:column;overflow:hidden;transform-origin:bottom center;
  background:linear-gradient(180deg,#fdf6ec,#f6e8d5)!important;
  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
@@ -912,6 +912,17 @@ body.chat-ia-aberto{overflow:hidden}
 .chat-ia-envio input{flex:1;min-width:0;min-height:58px!important;font-size:17.5px!important;
  border:2px solid #e8b57e!important;box-shadow:0 6px 18px rgba(110,60,10,.14)}
 .chat-ia-envio button{width:58px;height:58px;font-size:24px}
+/* Teclado aberto: chat encolhe acima dele (visualViewport), topo compacto,
+   atalhos somem para sobrar conversa e o campo de enviar fica visível. */
+#chatIA.teclado-aberto .chat-ia-topo{padding-top:8px;padding-bottom:8px}
+#chatIA.teclado-aberto .chat-ia-avatar{width:38px;height:38px;font-size:20px}
+#chatIA.teclado-aberto .chat-ia-titulo b{font-size:18px}
+#chatIA.teclado-aberto .chat-ia-titulo small{display:none}
+#chatIA.teclado-aberto .chat-ia-topo .chat-ia-voltar,
+#chatIA.teclado-aberto .chat-ia-topo #btnFecharChatIA{height:40px}
+#chatIA.teclado-aberto .chat-ia-atalhos{display:none}
+#chatIA.teclado-aberto .chat-ia-envio{padding-bottom:10px}
+#chatIA.teclado-aberto #chatIAMensagens{padding-top:12px}
 @media (max-width:520px){
  .chat-ia-topo{padding-left:10px;padding-right:10px;gap:8px}
  .chat-ia-topo .chat-ia-voltar{padding:0 12px;font-size:15px}
@@ -3381,8 +3392,32 @@ $('btnIAOrganizar').onclick=async()=>{
 
 // ---------- Botão flutuante ✨: conversa com a IA em qualquer aba ----------
 let chatIAAbertoUmaVez=false, aguardandoValorPeca=false;
-function rolarChatIA(){const caixa=$('chatIAMensagens');
+function rolarChatIA(instantaneo){const caixa=$('chatIAMensagens');
+  if(instantaneo){caixa.scrollTop=caixa.scrollHeight;return;}
   caixa.scrollTo({top:caixa.scrollHeight,behavior:'smooth'});}
+/* Teclado do celular: o chat acompanha a área visível (visualViewport) e
+   encolhe acima do teclado, em vez de ficar tampado atrás dele. */
+function ajustarChatIAViewport(forcarFim){
+  const chat=$('chatIA');if(chat.classList.contains('oculto'))return;
+  const caixa=$('chatIAMensagens');
+  const estavaNoFim=caixa.scrollHeight-caixa.scrollTop-caixa.clientHeight<140;
+  const vv=window.visualViewport;
+  if(vv){
+    chat.style.setProperty('--chat-altura',vv.height+'px');
+    chat.style.top=vv.offsetTop+'px';
+    chat.style.left=vv.offsetLeft+'px';
+    chat.style.width=vv.width+'px';
+    chat.classList.toggle('teclado-aberto',window.innerHeight-vv.height>120||
+      (window.innerWidth<=900&&document.activeElement===$('chatIAEntrada')));
+  }
+  if(forcarFim||estavaNoFim)requestAnimationFrame(()=>rolarChatIA(true));
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',()=>ajustarChatIAViewport(false));
+  window.visualViewport.addEventListener('scroll',()=>ajustarChatIAViewport(false));
+}
+window.addEventListener('resize',()=>ajustarChatIAViewport(false));
+window.addEventListener('orientationchange',()=>setTimeout(()=>ajustarChatIAViewport(true),250));
 function bolhaIA(texto,minha){
   const caixa=$('chatIAMensagens');const d=document.createElement('div');
   d.className='bolha-ia '+(minha?'minha':'dela');d.textContent=texto;
@@ -3410,10 +3445,16 @@ function abrirChatIA(){
       bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
     }
   }
-  setTimeout(()=>$('chatIAEntrada').focus(),80);
+  ajustarChatIAViewport(true);
+  setTimeout(()=>ajustarChatIAViewport(true),350);
 }
 function fecharChatIA(peloHistorico){
-  $('chatIA').classList.add('oculto');document.body.classList.remove('chat-ia-aberto');
+  const chat=$('chatIA');const entrada=$('chatIAEntrada');
+  if(document.activeElement===entrada)entrada.blur();
+  chat.classList.add('oculto');chat.classList.remove('teclado-aberto');
+  chat.style.removeProperty('--chat-altura');
+  chat.style.top='';chat.style.left='';chat.style.width='';
+  document.body.classList.remove('chat-ia-aberto');
   if(chatIAHistorico&&!peloHistorico){chatIAHistorico=false;try{history.back();}catch(e){}}
   else if(peloHistorico)chatIAHistorico=false;
 }
@@ -3430,6 +3471,10 @@ document.querySelectorAll('.chat-ia-atalhos button').forEach(b=>b.onclick=()=>{
   $('chatIAEntrada').value=b.dataset.pergunta;enviarChatIA();});
 $('btnEnviarChatIA').onclick=()=>enviarChatIA();
 $('chatIAEntrada').addEventListener('keydown',e=>{if(e.key==='Enter')enviarChatIA();});
+$('chatIAEntrada').addEventListener('focus',()=>{
+  [60,300,600].forEach(ms=>setTimeout(()=>ajustarChatIAViewport(true),ms));});
+$('chatIAEntrada').addEventListener('blur',()=>{
+  [60,300].forEach(ms=>setTimeout(()=>ajustarChatIAViewport(false),ms));});
 
 function extrairValorPeca(txt){
   const t=txt.toLowerCase().replace(/\./g,'').replace(',','.');

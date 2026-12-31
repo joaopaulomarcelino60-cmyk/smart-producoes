@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-61">
+<meta name="app-version" content="2026-12-30-62">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1282,6 +1282,39 @@ body.menu-lateral-aberto #btnIAFlutuante,body.menu-lateral-aberto #avisoLento{
  .btn-menu-lateral,.btn-menu-lateral span,#fundoMenuLateral,#menuLateral,
  nav#abas button,#pilulaAbas,#btnIAFlutuante{transition:none}
 }
+
+/* v62: Gráfico em aba própria; Quadro limpo com meta, agora e próximo.
+   Histórico/recorde saem do Quadro. Ferramentas antigas continuam no
+   Quadro, recolhidas, sem mudar permissão nem ganho privado. */
+.quadro-limpo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 16px}
+.quadro-limpo-card{min-width:0;background:linear-gradient(180deg,#fff,#fff7ec);
+ border:2px solid #e0a05c;border-radius:24px;padding:17px;box-shadow:0 8px 22px rgba(20,40,70,.22)}
+.quadro-limpo-meta{grid-column:1/-1}
+.quadro-limpo-rotulo{color:#a64b00;font-size:14px;font-weight:900;letter-spacing:.4px;text-transform:uppercase}
+.quadro-limpo-numero{color:#2c3542;font-size:34px;font-weight:900;line-height:1.12;margin-top:5px;overflow-wrap:anywhere}
+.quadro-limpo-nome{color:#2c3542;font-size:21px;font-weight:900;line-height:1.25;margin-top:6px;overflow-wrap:anywhere}
+.quadro-limpo-sub{color:#5a6a7a;font-size:15px;line-height:1.45;margin-top:5px;overflow-wrap:anywhere}
+.quadro-limpo-barra{height:14px;margin-top:12px;border-radius:999px;overflow:hidden;
+ background:#f3e3cf;border:1px solid #e8c9a8}
+.quadro-limpo-barra i{display:block;height:100%;border-radius:inherit;
+ background:linear-gradient(90deg,#ffb25e,#e8821e,#a64b00)}
+details.quadro-ferramentas{margin-top:18px}
+details.quadro-ferramentas>summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+ justify-content:space-between;gap:14px;color:#a64b00;font-size:20px;font-weight:900}
+details.quadro-ferramentas>summary::-webkit-details-marker{display:none}
+details.quadro-ferramentas .quadro-ferramentas-seta{flex:none;font-size:24px;transition:transform .18s ease}
+details.quadro-ferramentas[open] .quadro-ferramentas-seta{transform:rotate(180deg)}
+.quadro-ferramentas-corpo{margin-top:16px}
+.quadro-ferramentas-corpo>.card{box-shadow:none}
+.quadro-ferramentas .nota-quadro{color:#5a6a7a;text-shadow:none}
+#pag-grafico .sub-pagina{color:#eef4fb;text-shadow:0 1px 5px rgba(20,40,70,.5)}
+@media (max-width:380px){
+ .quadro-limpo{gap:10px}.quadro-limpo-card{padding:15px;border-radius:21px}
+ .quadro-limpo-numero{font-size:29px}.quadro-limpo-nome{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){
+ details.quadro-ferramentas .quadro-ferramentas-seta{transition:none}
+}
 </style>
 </head>
 <body>
@@ -1506,11 +1539,15 @@ body.menu-lateral-aberto #btnIAFlutuante,body.menu-lateral-aberto #avisoLento{
     <!-- QUADRO -->
     <section class="pagina ativa" id="pag-quadro">
       <h2 class="titulo-pagina">Quadro de produção</h2>
+      <div id="quadroLimpo"></div>
       <div class="pilulas-filtro" id="filtroQuadro">
         <button type="button" data-f="semana" class="sel">Esta semana</button>
         <button type="button" data-f="todos">Todos os cortes</button>
       </div>
       <div id="quadroArea"></div>
+      <details class="card quadro-ferramentas">
+        <summary><span>Resumo, meta e ferramentas</span><span class="quadro-ferramentas-seta" aria-hidden="true">⌄</span></summary>
+        <div class="quadro-ferramentas-corpo">
       <div class="card">
         <h2>Resumo da semana</h2>
         <div id="resumoSemana"></div>
@@ -1541,7 +1578,15 @@ body.menu-lateral-aberto #btnIAFlutuante,body.menu-lateral-aberto #avisoLento{
         <p class="pequeno-txt">A Smart Jeans sugere a ordem dos cortes, quem fica em andamento e o que falta para a meta. É só sugestão: nada muda sozinho, você confere e decide.</p>
         <button class="btn bloco" id="btnIAOrganizar" type="button">Sugerir organização com a Smart Jeans</button>
         <div class="leitura oculto" id="iaOrganizacao"></div></div>
-      <h2 class="titulo-pagina">Histórico por semana e mês</h2><div id="graficoHistorico"></div><div id="historicoSemanas"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- GRÁFICO -->
+    <section class="pagina" id="pag-grafico">
+      <h2 class="titulo-pagina">Gráfico</h2>
+      <p class="sub-pagina">Produção por semana e por mês, histórico completo e recorde da equipe.</p>
+      <div id="graficoHistorico"></div><div id="historicoSemanas"></div>
     </section>
 
     <!-- COSTUREIRO -->
@@ -1620,6 +1665,7 @@ body.menu-lateral-aberto #btnIAFlutuante,body.menu-lateral-aberto #avisoLento{
   </div>
 <nav id="abas" class="oculto" aria-label="Abas do aplicativo">
   <button data-pag="quadro" class="sel"><span class="ic">🖥️</span>Quadro</button>
+  <button data-pag="grafico"><span class="ic">📊</span>Gráfico</button>
   <button data-pag="notinha"><span class="ic">🗒️</span>Notinha</button>
   <button data-pag="recado"><span class="ic">📣</span>Recado</button>
   <button data-pag="costureiro"><span class="ic">✂</span>Costureiro</button>
@@ -2093,6 +2139,7 @@ async function abrirDestinoNotificacao(id){
   fecharModal();
   if((n.kind==='corte_novo'||n.kind==='corte_concluido'||n.kind==='corte_andamento')&&n.target_id){await abrirDetalheCorteNovo(n.target_id);return;}
   if(n.kind==='sugestao_pacotes'){irParaAba('recado');return;}
+  if(n.kind==='semana_encerrada'){irParaAba('grafico');return;}
   irParaAba(n.target_tab||'quadro');
 }
 window.abrirDestinoNotificacao=abrirDestinoNotificacao;
@@ -3564,7 +3611,8 @@ function desenharTudo(){
 }
 const _abasDesenhadas=new Set();
 function desenharAba(nome){
-  if(nome==='quadro'){desenharQuadro();desenharHistorico();}
+  if(nome==='quadro'){desenharQuadro();}
+  else if(nome==='grafico'){desenharHistorico();}
   else if(nome==='notinha'){desenharCortes();}
   else if(nome==='recado'){desenharRecado();}
   else if(nome==='costureiro'){desenharCostureiro();}
@@ -4585,6 +4633,36 @@ window.apagarCorteOutraSemana=async id=>{
 };
 
 // ---------- Quadro ----------
+function desenharQuadroLimpo(){
+  const el=$('quadroLimpo');if(!el)return;
+  const meta=Number(semana&&semana.goal||0),total=totalMetaSemana();
+  const pct=meta?Math.min(100,Math.round(total/meta*100)):0;
+  const dif=meta-total;
+  const metaSub=!meta?'Meta ainda não definida para esta semana.'
+    :dif>0?'Faltam '+dif.toLocaleString('pt-BR')+' peças para bater a meta.'
+    :'Meta batida! Passou '+Math.abs(dif).toLocaleString('pt-BR')+' peças.';
+  const agora=cortes.filter(c=>statusDoCorte(c)==='andamento');
+  const proximos=cortes.filter(c=>statusDoCorte(c)==='proximo');
+  const blocoCorte=(rotulo,lista,vazio)=>{
+    if(!lista.length)return `<div class="quadro-limpo-card"><div class="quadro-limpo-rotulo">${rotulo}</div>
+      <div class="quadro-limpo-nome">${vazio}</div></div>`;
+    const c=lista[0],pecas=pecasSelecionadas(c.id);
+    const mais=lista.length>1?` · mais ${lista.length-1} corte${lista.length===2?'':'s'}`:'';
+    return `<div class="quadro-limpo-card"><div class="quadro-limpo-rotulo">${rotulo}</div>
+      <div class="quadro-limpo-nome">${esc(c.title)}</div>
+      <div class="quadro-limpo-sub">${pecas.toLocaleString('pt-BR')} peças selecionadas${mais}</div></div>`;
+  };
+  el.innerHTML=`<div class="quadro-limpo">
+    <div class="quadro-limpo-card quadro-limpo-meta">
+      <div class="quadro-limpo-rotulo">🎯 Meta da semana</div>
+      <div class="quadro-limpo-numero">${total.toLocaleString('pt-BR')}${meta?' de '+meta.toLocaleString('pt-BR'):''} peças</div>
+      <div class="quadro-limpo-barra" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <div class="quadro-limpo-sub">${metaSub} Só conta corte em andamento ou finalizado.</div>
+    </div>
+    ${blocoCorte('▶️ Agora',agora,'Nenhum corte em andamento')}
+    ${blocoCorte('⏭️ Próximo',proximos,'Nenhum corte na fila')}
+  </div>`;
+}
 function desenharQuadro(){
   const total=totalSemana();
   let centro='',linhas='';
@@ -4618,6 +4696,7 @@ function desenharQuadro(){
   }
   const pt=(ehAuxiliar()||ehPatroes())?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
     <span><span class="t-verde">T</span> <span class="t-verde">${total.toLocaleString('pt-BR')}</span></span></div>`;
+  desenharQuadroLimpo();
   $('quadroArea').innerHTML=`<div class="quadro">${centro}${linhas}${pt}</div>`;
   $('resumoSemana').innerHTML=`<p class="resumo-txt">${total.toLocaleString('pt-BR')} peças em ${cortes.length} corte${cortes.length===1?'':'s'} nesta semana. Mande o resumo para quem você quiser no WhatsApp.</p>`
     +cortes.map((c,i)=>`<div class="linha"><span>${i+1}º · ${esc(c.title)} ${seloStatus(c)}</span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
@@ -4823,7 +4902,7 @@ function desenharCostureiro(){
       <div class="escolha pessoas-padrao">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" class="${bonusPadrao.pessoas===n?'sel':''}">${n}</button>`).join('')}</div>
       <button class="btn bloco" onclick="salvarBonusPadrao(false)">Salvar bônus padrão</button>
       <button class="btn bloco sec" onclick="salvarBonusPadrao(true)">Salvar e aplicar a todos os cortes da semana</button></div>`:'';
-    html+=`<div class="pilulas-filtro"><button type="button" class="sel">Esta semana</button><button type="button" onclick="toast('Os cortes de outras semanas ficam no Histórico por semana, na aba Quadro.')">Todos os cortes</button></div>`;
+    html+=`<div class="pilulas-filtro"><button type="button" class="sel">Esta semana</button><button type="button" onclick="toast('Os cortes de outras semanas ficam no histórico, na aba Gráfico.')">Todos os cortes</button></div>`;
     html+=cortes.map(c=>{const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
       const dataC=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');
       return `<div class="card">

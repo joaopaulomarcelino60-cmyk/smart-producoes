@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-36">
+<meta name="app-version" content="2026-12-30-37">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -867,6 +867,10 @@ label{margin-top:16px}
 .chat-ia-envio button{width:54px;height:54px;border-radius:50%;
  background:linear-gradient(135deg,#c96a1b,#8a3d05);box-shadow:0 9px 22px rgba(138,61,5,.34)}
 .chat-ia-confirma button{border-radius:999px;padding:12px}
+/* Seis abas: Quadro, Notinha, Recado, Costureiro, Sugestão, Usuários */
+nav#abas button{min-width:0;font-size:12.5px;padding-left:1px;padding-right:1px;white-space:nowrap}
+nav#abas button .ic{font-size:23px}
+@media (max-width:380px){nav#abas button{font-size:11.5px}nav#abas button .ic{font-size:21px}}
 </style>
 </head>
 <body>
@@ -991,32 +995,6 @@ label{margin-top:16px}
   <div id="app" class="oculto">
     <!-- NOTINHA -->
     <section class="pagina" id="pag-notinha">
-      <div class="card" id="cardRecado">
-        <h2>Recado para a equipe</h2>
-        <div id="recadoTopo"></div>
-        <div id="recadoForm" class="oculto">
-          <label for="recadoTexto">Escrever recado</label>
-          <textarea id="recadoTexto" maxlength="500" placeholder="Ex.: Amanhã a gente começa às 7h. Quem terminar o corte avisa aqui."></textarea>
-          <div class="contador-recado" id="recadoContador">0/500</div>
-          <div class="recado-destinatarios">
-            <label>Para quem vai este recado?</label>
-            <div class="escolha" id="recadoModo">
-              <button type="button" data-modo="todos" class="sel">Todos</button>
-              <button type="button" data-modo="selecionar">Selecionar pessoas</button>
-            </div>
-            <div id="recadoSelecao" class="oculto">
-              <div class="acoes-dest">
-                <button class="btn sec pequeno" id="btnRecadoTodos" type="button">Todos</button>
-                <button class="btn sec pequeno" id="btnRecadoLimpar" type="button">Limpar</button>
-              </div>
-              <p class="pequeno-txt" id="recadoSelecaoResumo">Marque uma ou várias pessoas. Para mandar para todos menos um, toque em Todos e desmarque essa pessoa.</p>
-              <div id="listaDestinatariosRecado"></div>
-            </div>
-          </div>
-          <button class="btn bloco" id="btnRecado">➤ Enviar recado para todos</button>
-          <p class="pequeno-txt" style="margin-top:12px">Só o gerente de produção e o dono enviam recado. Em Todos, todo mundo aprovado vê. Em Selecionar pessoas, só quem foi marcado vê e recebe o plim; quem não foi marcado não vê o recado.</p>
-        </div>
-      </div>
       <div class="card oculto" id="cardPerfil">
         <div class="perfil-card">
           <img id="fotoTopo" alt="Sua foto">
@@ -1073,6 +1051,37 @@ label{margin-top:16px}
       </div>
       <h2 class="titulo-pagina">Cortes lançados</h2>
       <div id="listaCortes"></div>
+    </section>
+
+    <!-- RECADO -->
+    <section class="pagina" id="pag-recado">
+      <h2 class="titulo-pagina">Recado para a equipe</h2>
+      <div class="card" id="cardRecado">
+        <h2>Recado atual</h2>
+        <div id="recadoTopo"></div>
+        <div id="recadoForm" class="oculto">
+          <label for="recadoTexto">Escrever recado</label>
+          <textarea id="recadoTexto" maxlength="500" placeholder="Ex.: Amanhã a gente começa às 7h. Quem terminar o corte avisa aqui."></textarea>
+          <div class="contador-recado" id="recadoContador">0/500</div>
+          <div class="recado-destinatarios">
+            <label>Para quem vai este recado?</label>
+            <div class="escolha" id="recadoModo">
+              <button type="button" data-modo="todos" class="sel">Todos</button>
+              <button type="button" data-modo="selecionar">Selecionar pessoas</button>
+            </div>
+            <div id="recadoSelecao" class="oculto">
+              <div class="acoes-dest">
+                <button class="btn sec pequeno" id="btnRecadoTodos" type="button">Todos</button>
+                <button class="btn sec pequeno" id="btnRecadoLimpar" type="button">Limpar</button>
+              </div>
+              <p class="pequeno-txt" id="recadoSelecaoResumo">Marque uma ou várias pessoas. Para mandar para todos menos um, toque em Todos e desmarque essa pessoa.</p>
+              <div id="listaDestinatariosRecado"></div>
+            </div>
+          </div>
+          <button class="btn bloco" id="btnRecado">➤ Enviar recado para todos</button>
+          <p class="pequeno-txt" style="margin-top:12px">Só o gerente de produção e o dono enviam recado. Em Todos, todo mundo aprovado vê. Em Selecionar pessoas, só quem foi marcado vê e recebe o plim; quem não foi marcado não vê o recado.</p>
+        </div>
+      </div>
     </section>
 
     <!-- QUADRO -->
@@ -1148,6 +1157,7 @@ label{margin-top:16px}
 <nav id="abas" class="oculto">
   <button data-pag="quadro" class="sel"><span class="ic">🖥️</span>Quadro</button>
   <button data-pag="notinha"><span class="ic">🗒️</span>Notinha</button>
+  <button data-pag="recado"><span class="ic">📣</span>Recado</button>
   <button data-pag="costureiro"><span class="ic">✂</span>Costureiro</button>
   <button data-pag="sugestao"><span class="ic">💡</span>Sugestão</button>
   <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👤👤</span>Usuários</button>
@@ -1282,7 +1292,7 @@ function recadoEhParaMim(recado){
 function avisarRecadoNovo(recado){
   if(!recado||recado.author_id===eu.id||!recadoEhParaMim(recado))return;
   if(recado.id){if(recadosAvisados.has(recado.id))return;recadosAvisados.add(recado.id);}
-  $('avisoRecadoTexto').textContent=recado.text||'Chegou um recado novo. Veja no topo da aba Notinha.';
+  $('avisoRecadoTexto').textContent=recado.text||'Chegou um recado novo. Veja na aba Recado.';
   $('avisoRecado').classList.remove('oculto');
   try{if(navigator.vibrate)navigator.vibrate(120);}catch(e){}
   tocarPlim();

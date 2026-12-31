@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-51">
+<meta name="app-version" content="2026-12-30-53">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1030,6 +1030,80 @@ body{background-color:#6486ab;background-image:
  linear-gradient(160deg,#7d9cbd 0%,#6486ab 45%,#52749c 100%);
  background-size:auto,180px 180px,auto;background-attachment:scroll}
 .card,.meta-topo,.recado,header{background-color:#fff}
+/* Sininho: histórico persistente + número de não lidas */
+.btn-sininho{position:relative;margin-left:auto;background:#fff;border:2px solid #e0a05c;border-radius:999px;width:48px;height:42px;font-size:22px;cursor:pointer;flex:none}
+.btn-sininho .badge{position:absolute;top:-8px;right:-7px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#b91c1c;color:#fff;border:2px solid #fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.btn-sininho+.btn-atualizar{margin-left:0}
+.notif-lista{display:grid;gap:10px;margin-top:14px;max-height:62vh;overflow:auto;padding-right:2px}
+.notif-item{width:100%;text-align:left;background:#fffaf2;border:2px solid #e8d9c4;border-radius:18px;padding:13px 14px;cursor:pointer;color:#2c3542}
+.notif-item.nao-lida{background:#fff3df;border-color:#e8821e;box-shadow:inset 5px 0 0 #e8821e}
+.notif-item b{display:block;font-size:17px;margin-bottom:4px}
+.notif-item span{display:block;line-height:1.4;overflow-wrap:anywhere}
+.notif-item small{display:block;color:#5a6a7a;margin-top:7px;font-weight:700}
+/* Versão 53: sininho arrastável, semana destino, editar corte e Patrões.
+   Tudo em cartões/botões do tema; nenhum seletor nativo simples/preto. */
+.notif-lista{overflow-x:hidden;overscroll-behavior:contain}
+.notif-swipe{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(90deg,#b91c1c,#dc2626 45%,#b91c1c)}
+.notif-swipe::before,.notif-swipe::after{position:absolute;top:50%;transform:translateY(-50%);color:#fff;font-weight:900;font-size:15px;pointer-events:none}
+.notif-swipe::before{content:"🗑 Apagar";left:16px}.notif-swipe::after{content:"Apagar 🗑";right:16px}
+.notif-item{position:relative;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;will-change:transform}
+.notif-item.arrastando{transition:none!important;cursor:grabbing}
+.notif-item.voltando{transition:transform .28s cubic-bezier(.22,1.25,.36,1)}
+.notif-item.saindo{transition:transform .24s ease-in,opacity .24s ease-in}
+.semana-destino{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.semana-destino button{min-height:62px;border-radius:17px;border:2px solid #e0a05c;background:linear-gradient(180deg,#fff,#fff4e6);color:#7a3d05;padding:11px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px rgba(110,60,10,.12)}
+.semana-destino button small{display:block;margin-top:3px;color:#7a6650;font-size:13px;font-weight:700}
+.semana-destino button.sel{background:linear-gradient(135deg,#e8821e,#b35c14);border-color:#ffb25e;color:#fff;box-shadow:0 8px 20px rgba(179,92,20,.34)}
+.semana-destino button.sel small{color:#fff4e6}
+.cortes-futuros{display:grid;gap:12px}.corte-futuro{background:#fffaf2;border:2px dashed #e0a05c;border-radius:20px;padding:16px}
+.corte-futuro h3{color:#7a3d05;margin:0 0 6px}.corte-futuro .acoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}
+.editar-pacote{border:2px dashed rgba(232,130,30,.55);border-radius:17px;padding:13px;margin:11px 0;background:#fffdf8}
+.editar-pacote .acoes-linha{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.sugestao-pacote{background:#fdf6ec;border:2px solid #e8c9a8;border-radius:18px;padding:14px;margin:11px 0}
+.sugestao-pacote .cab{display:flex;gap:11px;align-items:flex-start}.sugestao-pacote .cab input{width:26px;height:26px;flex:none;accent-color:#e8821e}
+.sugestao-pacote .modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px}
+.sugestao-pacote .modos button{min-height:52px;border-radius:14px;border:2px solid #e0a05c;background:#fff;color:#7a3d05;font-weight:900;cursor:pointer;padding:8px 5px}
+.sugestao-pacote .modos button.sel{background:#e8821e;color:#fff;border-color:#e8821e}
+.sugestao-pacote .qtd-sugerida{margin-top:10px}.sugestao-pacote .resumo-qtd{margin-top:8px;color:#5a4632;line-height:1.45}
+.sugestao-recebida{background:#fffaf2;border:2px solid #e0a05c;border-radius:20px;padding:16px;margin:12px 0}
+.sugestao-recebida ul{margin:9px 0 9px 20px;line-height:1.55}.sugestao-recebida .acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.passkey-box{background:#fdf6ec;border:2px dashed #e0a05c;border-radius:18px;padding:15px;margin-top:14px}
+.passkey-box p{line-height:1.5;color:#4a3a2a}.passkey-box .btn{width:100%}
+/* Cargos em Usuários: cor própria no tema, selecionado cheio e legível */
+.usuario .escolha button.cargo-patroes{background:#fff7dd;border:2px solid #c99700;color:#6b4e00}
+.usuario .escolha button.cargo-gerente{background:#eaf2ff;border:2px solid #12395e;color:#12395e}
+.usuario .escolha button.cargo-costureiro{background:#fff1e2;border:2px solid #e8821e;color:#7a3d05}
+.usuario .escolha button.cargo-auxiliar{background:#e6f6f3;border:2px solid #17806f;color:#0d574c}
+.usuario .escolha button.btn-bloquear{background:#fff0f0;border:2px solid #b91c1c;color:#8f1414}
+.usuario .escolha button.btn-desbloquear{background:#eaf7ee;border:2px solid #1e7a46;color:#145c34}
+.usuario .escolha button.cargo-patroes.sel{background:linear-gradient(135deg,#ffd95e,#d9a514);border-color:#8a6508;color:#3d2c00;text-shadow:none}
+.usuario .escolha button.cargo-gerente.sel{background:linear-gradient(135deg,#1d4e79,#12395e);border-color:#0b2a46;color:#fff}
+.usuario .escolha button.cargo-costureiro.sel{background:linear-gradient(135deg,#d97706,#9a4a08);border-color:#7a3d05;color:#fff}
+.usuario .escolha button.cargo-auxiliar.sel{background:linear-gradient(135deg,#147d6b,#0d574c);border-color:#093f37;color:#fff}
+.usuario .escolha button[class*="cargo-"].sel{box-shadow:0 8px 20px rgba(20,40,70,.28),inset 0 1px 0 rgba(255,255,255,.55);font-weight:900}
+.usuario .escolha button[class*="cargo-"].sel::after{content:" ✓"}
+.usuario .btn-historico{background:linear-gradient(135deg,#dff1ff,#bfe3ff);border:2px solid #6db3e8;color:#174a73;font-weight:900}
+/* Selo/balão do perfil na cor do cargo atribuído */
+.cargo-selo{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;margin:5px 0;
+ font-size:14px;font-weight:900;line-height:1.2;border:2px solid transparent;box-shadow:0 5px 14px rgba(20,40,70,.18)}
+.cargo-selo::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.cargo-selo-patroes{background:linear-gradient(135deg,#ffd95e,#d9a514);border-color:#8a6508;color:#3d2c00}
+.cargo-selo-gerente{background:linear-gradient(135deg,#1d4e79,#12395e);border-color:#0b2a46;color:#fff}
+.cargo-selo-costureiro{background:linear-gradient(135deg,#d97706,#9a4a08);border-color:#7a3d05;color:#fff}
+.cargo-selo-auxiliar{background:linear-gradient(135deg,#147d6b,#0d574c);border-color:#093f37;color:#fff}
+.cargo-selo-dono{background:linear-gradient(135deg,#12395e,#0b2a46);border-color:#d9a514;color:#fff}
+.cargo-selo-sem{background:#eef3f8;border-color:#b8c7d6;color:#43576b}
+.perfil-info .cat.cargo-selo{font-size:15px}
+.auditoria-filtros{display:grid;gap:12px;margin:12px 0}.auditoria-pessoas{display:flex;gap:8px;flex-wrap:wrap}
+.auditoria-pessoas button,.auditoria-datas button{border:2px solid #e0a05c;background:#fff;color:#7a3d05;border-radius:999px;padding:10px 14px;font-weight:900;cursor:pointer}
+.auditoria-pessoas button.sel,.auditoria-datas button.sel{background:#e8821e;color:#fff;border-color:#e8821e}
+.auditoria-datas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.auditoria-item{background:#fffaf2;border:2px solid #e8d9c4;border-radius:18px;padding:14px;margin:10px 0}
+.auditoria-item b{color:#7a3d05}.auditoria-item .quando{color:#5a6a7a;font-weight:700;margin-top:4px}
+.auditoria-antes-depois{display:grid;gap:8px;margin-top:10px}.auditoria-antes-depois div{background:#fdf6ec;border:1px dashed #e0a05c;border-radius:13px;padding:10px;overflow-wrap:anywhere}
+@media(max-width:420px){.auditoria-datas{grid-template-columns:1fr 1fr}}
+.alerta-caminho{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9998;max-width:560px;margin:0 auto;background:linear-gradient(135deg,#274d3d,#1e5c3a);color:#fff;border:3px dashed #ffd93d;border-radius:20px;padding:17px;box-shadow:0 16px 38px rgba(20,40,70,.45);font-size:19px;font-weight:900;text-align:center;animation:menuNasce .26s cubic-bezier(.34,1.45,.5,1) both}
+@media(max-width:420px){.semana-destino{grid-template-columns:1fr}.sugestao-pacote .modos{grid-template-columns:1fr}}
 #avisoLento{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));
  z-index:94;background:rgba(18,40,63,.92);color:#fff;border:1px solid rgba(255,178,94,.65);
  border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 8px 22px rgba(8,20,38,.35);
@@ -1104,6 +1178,7 @@ body{background-color:#6486ab;background-image:
 <header>
   <div class="data" id="dataTopo"></div>
   <div class="data-linha"><span class="pilula-semana" id="semanaTopo"></span>
+  <button class="btn-sininho oculto" id="btnSininho" type="button" aria-label="Notificações">🔔<span class="badge oculto" id="badgeSininho">0</span></button>
   <button class="btn-atualizar" id="btnAtualizarTopo" type="button">↻ Atualizar</button></div>
 </header>
 
@@ -1130,6 +1205,10 @@ body{background-color:#6486ab;background-image:
           <span><strong>Lembrar de mim / manter conectado</strong>
           <small>Entre uma vez e continue logado neste aparelho. Você só sai da conta quando quiser.</small></span></label>
         <button class="btn bloco" type="submit">Entrar</button>
+        <div class="passkey-box oculto" id="passkeyEntrarBox">
+          <p><strong>Já ativou a passkey neste aparelho?</strong><br>Entre confirmando com biometria ou PIN do celular. Email e senha continuam funcionando.</p>
+          <button class="btn bloco sec" id="btnEntrarPasskey" type="button">🔐 Entrar com biometria/PIN</button>
+        </div>
       </form>
       <form id="formCriar" class="oculto">
         <label for="cadNome">Nome real completo</label><input type="text" id="cadNome" autocomplete="name" placeholder="Nome e sobrenome de verdade" required>
@@ -1146,7 +1225,7 @@ body{background-color:#6486ab;background-image:
         <p class="pequeno-txt" id="cadAviso">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
         <label class="lembrar"><input type="checkbox" id="cadAceite">
           <span><strong>Li e aceito o aviso de privacidade e as regras de uso</strong>
-          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro e sua pergunta para a IA do Google ler e responder.</small></span></label>
+          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro/corte pronto e sua pergunta para a IA do Google ler e responder.</small></span></label>
         <button class="btn bloco sec" id="btnPrivacidadeCadastro" type="button">Ler privacidade e regras de uso</button>
         <div id="cadCaptcha" style="margin:10px 0"></div>
         <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
@@ -1172,6 +1251,11 @@ body{background-color:#6486ab;background-image:
             <div class="email" id="emailTopo"></div>
             <div class="termos-check oculto" id="termosTopo" title="Privacidade e regras de uso aceitas">Termos aceitos <span aria-hidden="true">✓</span></div>
             <button class="link-sair" id="btnSair" type="button">↪ Sair da conta</button>
+            <div class="passkey-box oculto" id="passkeyPerfilBox">
+              <p><strong>Entrar com biometria/PIN</strong><br>Ative uma vez neste aparelho. Nas próximas vezes, confirme no celular para entrar. Email e senha continuam como reserva.</p>
+              <button class="btn bloco sec" id="btnAtivarPasskey" type="button">🔐 Ativar passkey</button>
+              <p class="pequeno-txt oculto" id="passkeyPerfilMsg"></p>
+            </div>
           </div>
           <button class="btn-editar" id="btnEditarPerfil" type="button">Editar</button>
         </div>
@@ -1208,6 +1292,9 @@ body{background-color:#6486ab;background-image:
         <label>Meta de quantidade (opcional)</label><input type="number" id="corteMeta" min="1" placeholder="Ex.: 400">
         <label>Faixa de tamanho da meta (opcional)</label>
         <div class="escolha" id="metaTamanhos"></div>
+        <label>Semana em que este corte vai entrar</label>
+        <p class="pequeno-txt">Sem trocar nada, entra na semana atual. Para deixar lançado para depois, toque em outra semana.</p>
+        <div class="semana-destino" id="semanaDestinoLancamento" role="group" aria-label="Escolher semana do corte"></div>
         <label>Como esse corte entra?</label>
         <div class="escolha status-corte" id="corteStatus">
           <button type="button" data-s="andamento" class="sel">Em andamento</button>
@@ -1218,8 +1305,10 @@ body{background-color:#6486ab;background-image:
         <button class="btn bloco verde" id="btnLancar">Lançar corte</button>
         </div>
       </div>
+      <div id="notinhaRestrita" class="oculto"></div>
       <h2 class="titulo-pagina">Cortes lançados</h2>
       <div id="listaCortes"></div>
+      <div id="cortesFuturos"></div>
     </section>
 
     <!-- RECADO -->
@@ -1247,10 +1336,12 @@ body{background-color:#6486ab;background-image:
               <div id="listaDestinatariosRecado"></div>
             </div>
           </div>
+          <button class="btn bloco verde oculto" id="btnCorteCaminho" type="button">🚚 O corte já está a caminho</button>
           <button class="btn bloco" id="btnRecado">➤ Enviar recado para todos</button>
-          <p class="pequeno-txt" style="margin-top:12px">Só o gerente de produção e o dono enviam recado. Em Todos, todo mundo aprovado vê. Em Selecionar pessoas, só quem foi marcado vê e recebe o plim; quem não foi marcado não vê o recado.</p>
+          <p class="pequeno-txt" style="margin-top:12px">Gerente de produção, dono e Patrões enviam recado. Em Todos, todo mundo aprovado vê. Em Selecionar pessoas, só quem foi marcado vê e recebe o plim; quem não foi marcado não vê o recado.</p>
         </div>
       </div>
+      <div id="sugestoesPacotesArea"></div>
     </section>
 
     <!-- QUADRO -->
@@ -1367,6 +1458,7 @@ body{background-color:#6486ab;background-image:
     <button class="btn sec pequeno oculto" id="btnOuvirPlim" type="button">Toque para ouvir o plim</button>
   </div>
 </div>
+<div id="alertaCorteCaminho" class="alerta-caminho oculto" role="alert" aria-live="assertive"></div>
 <div id="avisoCorteNovo" class="oculto" role="alert" aria-live="polite">
   <div class="aviso-corte-titulo" id="avisoCorteNovoTitulo">🧾 Corte novo</div>
   <div class="aviso-corte-texto" id="avisoCorteNovoTexto"></div>
@@ -1375,13 +1467,14 @@ body{background-color:#6486ab;background-image:
     <button class="btn sec" id="btnFecharCorteNovo" type="button">Fechar</button>
   </div>
 </div>
+<input type="file" id="fotoCortePronto" accept="image/*" capture="environment" class="oculto" aria-label="Tirar foto do corte pronto">
 <div id="bloqueioFundo" role="alertdialog" aria-modal="true"><div class="bloqueio-caixa">
   <p id="bloqueioTexto"></p>
   <button class="btn bloco" id="btnBloqueioOk" type="button">Entendi</button>
 </div></div>
 <div class="modal-fundo" id="modalFundo"><div class="modal" id="modalCaixa"></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script>
 'use strict';
 const SUPABASE_URL='https://tkkkufntamjtixppxhxi.supabase.co';
@@ -1466,7 +1559,8 @@ function definirLembrarDeMim(valor){
     navigator.storage.persist().catch(()=>{});
 }
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-  auth:{storage:armazenamentoSessao,storageKey:CHAVE_SESSAO,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  auth:{storage:armazenamentoSessao,storageKey:CHAVE_SESSAO,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,
+    experimental:{passkey:true}}
 });
 if(lembrarDeMim&&navigator.storage&&navigator.storage.persist)
   navigator.storage.persist().catch(()=>{});
@@ -1477,6 +1571,8 @@ const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d
 let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
 let equipeRecado=[], autoresRecado={}, respostasRecado=[], recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
+let sugestoesPacotes=[], semanaDestinoLancamento=null;
+let notificacoes=[], notificacoesDisponiveis=true; const _notifMetaPedidas=new Set(); let _notifSemanaPedida='';
 let filtroQuadro='semana';
 let cortesTodas=[],pacotesTodas=[],historicoModo='semanas',historicoSelecionado='';
 let valorPecaSalvo=false;
@@ -1485,8 +1581,29 @@ let totaisMetaSemanas={};
 
 const ehDono=()=>perfil && String(perfil.email||(eu&&eu.email)||'').toLowerCase()===OWNER_EMAIL;
 const ehGerente=()=>ehDono()||(perfil&&perfil.category==='gerente');
+const ehPatroes=()=>!!(perfil&&perfil.category==='patroes'&&!ehDono());
 const ehAuxiliar=()=>perfil&&perfil.category==='auxiliar'&&!ehDono();
+const podeMudarMeta=()=>ehGerente()||ehPatroes();
+const podeMandarRecado=()=>ehGerente()||ehPatroes();
+const rotuloCategoria=c=>c==='gerente'?'Gerente de produção':c==='costureiro'?'Costureiro':c==='auxiliar'?'Auxiliar':c==='patroes'?'Patrões':'';
+const classeSeloCargo=(c,dono)=>'cargo-selo cargo-selo-'+(dono?'dono':['gerente','costureiro','auxiliar','patroes'].includes(c)?c:'sem');
+const seloCargoHTML=(c,dono)=>`<span class="${classeSeloCargo(c,dono)}">${esc(dono?'Dono do aplicativo':(rotuloCategoria(c)||'Aguardando categoria'))}</span>`;
 function atualizarCheckTermos(){const el=$('termosTopo');if(el)el.classList.toggle('oculto',!(perfil&&perfil.consent_version===AVISO_VERSAO));}
+async function carregarMeuConsentimento(alvo){
+  if(!alvo)return alvo;
+  try{
+    const {data,error}=await sb.rpc('my_consent_status');
+    const linha=Array.isArray(data)?data[0]:data;
+    if(!error&&linha){alvo.consent_version=linha.consent_version||null;alvo.consent_at=linha.consent_at||null;return alvo;}
+  }catch(e){}
+  // Antes do SQL novo: lê só a própria linha. Depois do SQL, a coluna fica
+  // fechada para a equipe e esta leitura reserva simplesmente não volta.
+  try{
+    const {data}=await sb.from('profiles').select('consent_version,consent_at').eq('id',eu.id).maybeSingle();
+    if(data){alvo.consent_version=data.consent_version||null;alvo.consent_at=data.consent_at||null;}
+  }catch(e){}
+  return alvo;
+}
 const dinheiro=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1569,9 +1686,20 @@ function recadoEhParaMim(recado){
   const dest=recado.recipient_ids;
   return dest==null||recado.author_id===eu.id||(Array.isArray(dest)&&dest.includes(eu.id));
 }
+let _alertaCaminhoTimer=null,_ultimoCaminhoVisto='';
+function mostrarAlertaCorteCaminho(m){
+  if(!m||m.id===_ultimoCaminhoVisto)return;
+  _ultimoCaminhoVisto=m.id;
+  const el=$('alertaCorteCaminho');if(!el)return;
+  el.textContent='🚚 '+(m.text||m.body||'O corte já está a caminho');
+  el.classList.remove('oculto');
+  clearTimeout(_alertaCaminhoTimer);
+  _alertaCaminhoTimer=setTimeout(()=>el.classList.add('oculto'),2000);
+}
 function avisarRecadoNovo(recado){
   if(!recado||recado.author_id===eu.id||!recadoEhParaMim(recado))return;
   if(recado.id){if(recadosAvisados.has(recado.id))return;recadosAvisados.add(recado.id);}
+  if(recado.kind==='corte_caminho')mostrarAlertaCorteCaminho(recado);
   $('avisoRecadoTexto').textContent=recado.text||'Chegou um recado novo. Veja na aba Recado.';
   $('avisoRecado').classList.remove('oculto');
   try{if(navigator.vibrate)navigator.vibrate(120);}catch(e){}
@@ -1675,9 +1803,9 @@ function listaPacotesPorTamanho(pacs){
   return '<ul>'+tamanhos.map(t=>
     `<li>Tam. ${t}: <b>${porTamanho[t].toLocaleString('pt-BR')} peças</b></li>`).join('')+'</ul>';
 }
-async function abrirDetalheCorteNovo(){
-  if(!avisoCorteAtual)return;
-  const id=avisoCorteAtual.corte.id;
+async function abrirDetalheCorteNovo(idDireto){
+  if(!idDireto&&!avisoCorteAtual)return;
+  const id=idDireto||avisoCorteAtual.corte.id;
   avisoCorteAtual=null;
   $('avisoCorteNovo').classList.add('oculto');
   const item=await buscarDadosCorteNovo(id);
@@ -1714,8 +1842,143 @@ async function abrirDetalheCorteNovo(){
     });
   };
 }
-$('btnAbrirCorteNovo').onclick=abrirDetalheCorteNovo;
+$('btnAbrirCorteNovo').onclick=()=>abrirDetalheCorteNovo();
 $('btnFecharCorteNovo').onclick=fecharAvisoCorteNovo;
+
+// ---------- Sininho de notificações (histórico no banco) ----------
+// Corte novo/recado/resposta/sugestão/conta/semana nascem por gatilho no
+// banco, para já estarem aqui quando a pessoa entrar. Meta, faltam 200 e
+// semana encerrando são conferidos no servidor por função segura, uma vez
+// por semana/meta, sem ganho de outra pessoa e sem duplicar no polling.
+const ICONE_NOTIF={corte_novo:'🧾',corte_concluido:'✅',corte_andamento:'▶️',recado:'📣',corte_caminho:'🚚',sugestao_pacotes:'📦',resposta_recado:'↩️',meta_batida:'🎉',
+  meta_200:'🎯',semana_encerrando:'🗓️',semana_encerrada:'🏁',sugestao:'💡',conta:'👤'};
+function atualizarBadgeSininho(){
+  const btn=$('btnSininho'),badge=$('badgeSininho');if(!btn||!badge)return;
+  const aprovado=!!(eu&&perfil&&perfil.status==='approved');
+  btn.classList.toggle('oculto',!aprovado);
+  const n=notificacoes.filter(x=>!x.read_at).length;
+  badge.textContent=n>99?'99+':String(n);
+  badge.classList.toggle('oculto',!n);
+  btn.setAttribute('aria-label',n?`Notificações: ${n} não lida${n===1?'':'s'}`:'Notificações');
+}
+async function carregarNotificacoes(){
+  if(!eu||!perfil||perfil.status!=='approved'){notificacoes=[];atualizarBadgeSininho();return;}
+  const {data,error}=await sb.from('notifications')
+    .select('id,kind,title,body,target_tab,target_id,read_at,created_at')
+    .eq('user_id',eu.id).order('created_at',{ascending:false}).limit(50);
+  if(error){notificacoesDisponiveis=false;notificacoes=[];}
+  else{notificacoesDisponiveis=true;notificacoes=data||[];}
+  atualizarBadgeSininho();
+}
+async function registrarNotificacaoMeta(tipo){
+  if(!semana||!eu)return;
+  const chave=tipo+':'+semana.id+':'+(semana.goal||'');
+  if(_notifMetaPedidas.has(chave))return;_notifMetaPedidas.add(chave);
+  const {error}=await sb.rpc('notify_my_goal',{p_week_id:semana.id,p_kind:tipo});
+  if(!error)await carregarNotificacoes();
+}
+async function registrarSemanaEncerrando(){
+  if(!semana||semana.closed||!eu)return;
+  const dia=new Date().getDay();if(dia!==5&&dia!==6)return;
+  if(_notifSemanaPedida===semana.id)return;_notifSemanaPedida=semana.id;
+  const {error}=await sb.rpc('notify_my_week_closing',{p_week_id:semana.id});
+  if(!error)await carregarNotificacoes();
+}
+function irParaAba(nome){
+  const aba=document.querySelector(`nav#abas button[data-pag="${nome}"]`);
+  if(aba)aba.click();
+}
+async function abrirDestinoNotificacao(id){
+  const n=notificacoes.find(x=>x.id===id);if(!n)return;
+  fecharModal();
+  if((n.kind==='corte_novo'||n.kind==='corte_concluido'||n.kind==='corte_andamento')&&n.target_id){await abrirDetalheCorteNovo(n.target_id);return;}
+  if(n.kind==='sugestao_pacotes'){irParaAba('recado');return;}
+  irParaAba(n.target_tab||'quadro');
+}
+window.abrirDestinoNotificacao=abrirDestinoNotificacao;
+async function apagarNotificacao(id,elemento){
+  const anterior=notificacoes;
+  notificacoes=notificacoes.filter(n=>n.id!==id);atualizarBadgeSininho();
+  const {data,error}=await sb.from('notifications').delete().eq('id',id).eq('user_id',eu.id).select('id');
+  if(error||!data||!data.length){
+    notificacoes=anterior;atualizarBadgeSininho();
+    if(elemento){elemento.classList.remove('saindo');elemento.style.transform='';elemento.style.opacity='';}
+    toast('Não apaguei essa notificação agora. Tente de novo.');
+    return false;
+  }
+  const wrap=elemento&&elemento.closest('.notif-swipe');if(wrap)wrap.remove();
+  if(!notificacoes.length){const listaEl=document.querySelector('.notif-lista');if(listaEl)listaEl.innerHTML='<p>Nenhuma notificação ainda.</p>';}
+  return true;
+}
+function ligarArrasteNotificacoes(){
+  document.querySelectorAll('.notif-item[data-notif-id]').forEach(el=>{
+    let inicioX=0,inicioY=0,dx=0,arrastando=false,moveu=false,ponteiro=null;
+    el.addEventListener('pointerdown',e=>{
+      if(e.button!==undefined&&e.button!==0)return;
+      ponteiro=e.pointerId;inicioX=e.clientX;inicioY=e.clientY;dx=0;arrastando=true;moveu=false;
+      el.classList.remove('voltando','saindo');
+    });
+    el.addEventListener('pointermove',e=>{
+      if(!arrastando||e.pointerId!==ponteiro)return;
+      const novoDx=e.clientX-inicioX,dy=e.clientY-inicioY;
+      if(!moveu&&Math.abs(novoDx)<7)return;
+      if(!moveu&&Math.abs(dy)>Math.abs(novoDx)*1.35){arrastando=false;return;}
+      moveu=true;dx=novoDx;el.classList.add('arrastando');
+      try{el.setPointerCapture(e.pointerId);}catch(err){}
+      // Segue o dedo nos dois sentidos, com leve resistência no fim.
+      const largura=el.offsetWidth||320,limite=largura*.92;
+      const visual=Math.sign(dx)*Math.min(Math.abs(dx),limite+Math.max(0,Math.abs(dx)-limite)*.18);
+      el.style.transform=`translateX(${visual}px)`;
+      el.style.opacity=String(Math.max(.35,1-Math.abs(visual)/(largura*1.25)));
+      e.preventDefault();
+    });
+    const terminar=e=>{
+      if(!arrastando||(ponteiro!==null&&e.pointerId!==ponteiro))return;
+      arrastando=false;el.classList.remove('arrastando');
+      const largura=el.offsetWidth||320,limiar=Math.min(118,Math.max(76,largura*.32));
+      if(moveu&&Math.abs(dx)>=limiar){
+        el.classList.add('saindo');
+        el.style.transform=`translateX(${dx<0?-largura-30:largura+30}px)`;el.style.opacity='0';
+        setTimeout(()=>apagarNotificacao(el.dataset.notifId,el),230);
+      }else if(moveu){
+        el.classList.add('voltando');el.style.transform='translateX(0)';el.style.opacity='1';
+        setTimeout(()=>{el.classList.remove('voltando');el.style.transform='';el.style.opacity='';},300);
+      }
+      ponteiro=null;
+    };
+    el.addEventListener('pointerup',terminar);
+    el.addEventListener('pointercancel',terminar);
+    el.addEventListener('click',e=>{
+      if(moveu){e.preventDefault();e.stopPropagation();moveu=false;return;}
+      abrirDestinoNotificacao(el.dataset.notifId);
+    });
+  });
+}
+async function abrirSininho(){
+  await carregarNotificacoes();
+  const naoLidas=notificacoes.filter(x=>!x.read_at).map(x=>x.id);
+  const lista=notificacoes.length?notificacoes.map(n=>{
+    const quando=n.created_at?new Date(n.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+    return `<div class="notif-swipe"><button type="button" class="notif-item ${n.read_at?'':'nao-lida'}" data-notif-id="${n.id}">
+      <b>${ICONE_NOTIF[n.kind]||'🔔'} ${esc(n.title)}</b><span>${esc(n.body)}</span>
+      <small>${n.read_at?'Lida':'Não lida'}${quando?' · '+esc(quando):''} · toque para abrir · arraste para o lado para apagar</small></button></div>`;
+  }).join(''):'<p>Nenhuma notificação ainda.</p>';
+  modal(`<h2>🔔 Notificações</h2>
+    <p style="margin-top:8px">Corte novo, recado, meta, semana encerrando/encerrada e outros avisos ficam guardados aqui. Para apagar um aviso do histórico, arraste o cartão para qualquer lado; se arrastar pouco, ele volta.</p>
+    ${notificacoesDisponiveis?'':'<div class="aviso" style="margin-top:10px">Falta rodar no banco o SQL do sininho. Avise o Arthur.</div>'}
+    <div class="notif-lista">${lista}</div>
+    <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
+  ligarArrasteNotificacoes();
+  // Abrir o sininho marca como lidas e o número some; o histórico continua.
+  if(naoLidas.length){
+    notificacoes.forEach(n=>{if(!n.read_at)n.read_at=new Date().toISOString();});
+    atualizarBadgeSininho();
+    const {error}=await sb.from('notifications').update({read_at:new Date().toISOString()})
+      .eq('user_id',eu.id).is('read_at',null);
+    if(error)await carregarNotificacoes();
+  }
+}
+$('btnSininho').onclick=abrirSininho;
 
 function popAviso(titulo,texto){
   if(estaEditando()||$('modalFundo').style.display==='flex')return toast(titulo+': '+texto);
@@ -1806,7 +2069,7 @@ function contextoIA(){
     ctx.meu_tipo_pagamento=ajustes.pay_type;
     if(ajustes.pay_type==='diaria')ctx.meu_valor_diaria=Number(ajustes.daily_value||0);
     if(ajustes.pay_type==='semana')ctx.meu_valor_semana=Number(ajustes.weekly_value||0);
-    if(ehAuxiliar()){
+    if(ehAuxiliar()||ehPatroes()){
       ctx.meu_ganho_semana=ajustes.pay_type==='diaria'?Number((Number(ajustes.daily_value||0)*6).toFixed(2))
         :ajustes.pay_type==='semana'?Number(Number(ajustes.weekly_value||0).toFixed(2)):null;
     }else{
@@ -1817,7 +2080,7 @@ function contextoIA(){
       }
     }
   }
-  if(!ehAuxiliar()){
+  if(!ehAuxiliar()&&!ehPatroes()){
     ctx.bonus_por_corte=cortes.map(c=>{const b=bonus[c.id]||{};const g=ganhoDoCorte(c);
       return{titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
         bonus_por_peca:Number(b.bonus_per_piece||0),pessoas:b.people||6,
@@ -1878,6 +2141,105 @@ document.querySelectorAll('[data-olho]').forEach(b=>{b.onclick=()=>{
   campo.focus();};});
 $('abaEntrar').onclick=()=>trocarAuth(true);
 $('abaCriar').onclick=()=>trocarAuth(false);
+/* ---------- Passkey (biometria/PIN) ----------
+   Supabase Auth passkey é experimental. Só mostramos os botões depois de
+   confirmar contexto seguro + WebAuthn + autenticador da plataforma +
+   métodos do supabase-js. Se o Dashboard ainda não habilitou, a mensagem
+   é clara e o login por email/senha continua intacto. */
+let _passkeySuportada=null;
+async function passkeySuportada(){
+  if(_passkeySuportada!==null)return _passkeySuportada;
+  try{
+    const base=window.isSecureContext&&'PublicKeyCredential' in window&&
+      navigator.credentials&&typeof navigator.credentials.create==='function'&&
+      typeof navigator.credentials.get==='function'&&sb&&sb.auth&&
+      typeof sb.auth.registerPasskey==='function'&&typeof sb.auth.signInWithPasskey==='function';
+    if(!base){_passkeySuportada=false;return false;}
+    if(typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable==='function'){
+      _passkeySuportada=!!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    }else _passkeySuportada=true;
+  }catch(e){_passkeySuportada=false;}
+  return _passkeySuportada;
+}
+function mensagemErroPasskey(error){
+  const codigo=String((error&&(error.code||error.name))||'').toLowerCase();
+  const texto=String((error&&error.message)||error||'').toLowerCase();
+  if(codigo.includes('passkey_disabled')||texto.includes('passkey')&&texto.includes('disabled'))
+    return 'A passkey ainda não foi habilitada no Supabase. Entre com email e senha por enquanto.';
+  if(codigo.includes('credential_exists')||texto.includes('already registered')||texto.includes('already exists'))
+    return 'Essa passkey já está ativada nesta conta. Na próxima entrada, use “Entrar com biometria/PIN”.';
+  if(codigo.includes('too_many_passkeys'))return 'Esta conta já tem passkeys demais. Continue entrando com email e senha.';
+  if(codigo.includes('credential_not_found')||texto.includes('no passkey')||texto.includes('not found'))
+    return 'Não encontrei passkey ativada para esta conta neste aparelho. Entre com email e senha e ative no perfil.';
+  if(codigo.includes('challenge_expired')||texto.includes('expired'))
+    return 'O tempo da confirmação acabou. Toque de novo ou entre com email e senha.';
+  if(codigo.includes('notallowed')||codigo.includes('abort')||texto.includes('cancel'))
+    return 'Confirmação cancelada no celular. Você pode tentar de novo ou entrar com email e senha.';
+  if(texto.includes('email not confirmed')||texto.includes('confirm your email'))
+    return 'O Supabase pediu email confirmado para ativar a passkey. Continue com email e senha; a configuração precisa ser conferida no Dashboard.';
+  if(texto.includes('not supported')||texto.includes('webauthn')||texto.includes('publickey'))
+    return 'Este navegador não permitiu passkey aqui. Continue entrando com email e senha.';
+  return 'Não deu para usar a passkey agora. Continue entrando com email e senha.';
+}
+async function atualizarPasskeyUI(){
+  const suportada=await passkeySuportada();
+  const entrar=$('passkeyEntrarBox'),perfilBox=$('passkeyPerfilBox');
+  if(entrar)entrar.classList.toggle('oculto',!suportada);
+  if(perfilBox){
+    perfilBox.classList.remove('oculto');
+    const btn=$('btnAtivarPasskey'),msg=$('passkeyPerfilMsg');
+    if(!suportada){
+      if(btn)btn.classList.add('oculto');
+      if(msg){msg.classList.remove('oculto');msg.textContent='Este navegador/aparelho não permitiu passkey aqui. Seu login por email e senha continua normal.';}
+    }else{
+      if(btn)btn.classList.remove('oculto');
+      if(msg&&!msg.dataset.fixada)msg.classList.add('oculto');
+      if(eu&&sb.auth.passkey&&typeof sb.auth.passkey.list==='function'){
+        try{
+          const {data,error}=await sb.auth.passkey.list();
+          if(!error&&Array.isArray(data)&&data.length&&btn&&msg){
+            btn.textContent='🔐 Passkey ativada — ativar neste aparelho também';
+            msg.classList.remove('oculto');
+            msg.textContent='Já existe passkey ativada nesta conta. Se trocou de celular, ative neste aparelho também.';
+          }
+        }catch(e){/* lista é só enfeite; ativar continua disponível */}
+      }
+    }
+  }
+  return suportada;
+}
+async function entrarComPasskey(){
+  const btn=$('btnEntrarPasskey');
+  if(btn){btn.disabled=true;btn.textContent='Confirmando no celular…';}
+  try{
+    if(!await passkeySuportada()){toast('Este navegador não permitiu passkey aqui. Entre com email e senha.');return;}
+    definirLembrarDeMim(!!$('lembrarConta').checked);
+    const {data,error}=await sb.auth.signInWithPasskey();
+    if(error)throw error;
+    if(!data||!data.session)throw new Error('Sessão não criada.');
+    toast('Entrou com biometria/PIN ✓');
+    await iniciar();
+  }catch(e){toast(mensagemErroPasskey(e));}
+  finally{if(btn){btn.disabled=false;btn.textContent='🔐 Entrar com biometria/PIN';}}
+}
+async function ativarPasskey(){
+  const btn=$('btnAtivarPasskey'),msg=$('passkeyPerfilMsg');
+  if(btn){btn.disabled=true;btn.textContent='Confirmando no celular…';}
+  try{
+    if(!await passkeySuportada())throw new Error('webauthn not supported');
+    if(!eu)throw new Error('Entre na conta primeiro.');
+    const {error}=await sb.auth.registerPasskey();
+    if(error)throw error;
+    if(btn)btn.textContent='🔐 Passkey ativada neste aparelho ✓';
+    if(msg){msg.dataset.fixada='1';msg.classList.remove('oculto');msg.textContent='Pronto. Na próxima vez, toque em “Entrar com biometria/PIN”. Email e senha continuam como reserva.';}
+    toast('Passkey ativada ✓');
+  }catch(e){
+    const texto=mensagemErroPasskey(e);
+    if(msg){msg.dataset.fixada='1';msg.classList.remove('oculto');msg.textContent=texto;}
+    toast(texto);
+  }finally{if(btn)btn.disabled=false;}
+}
+
 function trocarAuth(entrar){
   completandoCadastro=false;
   $('cadEmail').readOnly=false;
@@ -2432,7 +2794,7 @@ async function criarPerfilFaltante(nome,foto){
     ({error}=await sb.from('profiles').insert(base));
   if(!error){apagarPendente();return null;}
   if(/duplicate|unique|23505/i.test(error.message||'')){
-    const {data:p}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at,consent_version,consent_at').eq('id',eu.id).maybeSingle();
+    const {data:p}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
     if(p){apagarPendente();return null;}
     return 'Esse email já está em outro cadastro. Fale com o João para liberar.';
   }
@@ -2488,6 +2850,9 @@ $('formCriar').addEventListener('submit',async e=>{e.preventDefault();
   if(erroPerfil)return msgAuth('erro',erroPerfil);
   iniciar();
 });
+const _btnPasskeyEntrar=$('btnEntrarPasskey');if(_btnPasskeyEntrar)_btnPasskeyEntrar.addEventListener('click',entrarComPasskey);
+const _btnPasskeyAtivar=$('btnAtivarPasskey');if(_btnPasskeyAtivar)_btnPasskeyAtivar.addEventListener('click',ativarPasskey);
+atualizarPasskeyUI();
 $('formEntrar').addEventListener('submit',async e=>{e.preventDefault();
   definirLembrarDeMim($('lembrarConta').checked);
   const email=$('loginEmail').value.trim().toLowerCase();
@@ -2531,11 +2896,8 @@ async function iniciar(){
   }
   $('telaAuth').classList.add('oculto');$('telaEspera').classList.add('oculto');
   if(!eu){$('telaAuth').classList.remove('oculto');return;}
-  let {data:p,error:erroPerfil}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at,consent_version,consent_at').eq('id',eu.id).maybeSingle();
-  if(erroPerfil&&/consent_|PGRST204|42703|column/i.test((erroPerfil.code||'')+' '+(erroPerfil.message||''))){
-    const r=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
-    p=r.data;erroPerfil=r.error;if(p)p.consent_version=null;
-  }
+  let {data:p,error:erroPerfil}=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();
+  if(p)await carregarMeuConsentimento(p);
   if(erroPerfil){$('telaAuth').classList.remove('oculto');
     msgAuth('erro','Não consegui carregar seu cadastro agora. Confira a internet e toque em Entrar de novo.');return;}
   perfil=p;if(perfil)perfil.email=eu.email;
@@ -2543,7 +2905,7 @@ async function iniciar(){
     const pendente=lerPendente(eu.email);
     if(pendente&&pendente.nome&&pendente.foto){
       const erro=await criarPerfilFaltante(pendente.nome,pendente.foto);
-      if(!erro){const r=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at,consent_version,consent_at').eq('id',eu.id).maybeSingle();perfil=r.data;if(perfil)perfil.email=eu.email;}
+      if(!erro){const r=await sb.from('profiles').select('id,full_name,photo_data,status,category,created_at').eq('id',eu.id).maybeSingle();perfil=r.data;if(perfil){perfil.email=eu.email;await carregarMeuConsentimento(perfil);}}
     }
   }
   if(!perfil){
@@ -2563,7 +2925,9 @@ async function iniciar(){
   $('cardPerfil').classList.remove('oculto');
   $('fotoTopo').src=perfil.photo_data;$('nomeTopo').textContent=perfil.full_name;
   $('emailTopo').textContent=perfil.email;
-  $('catTopo').textContent=ehDono()?'Dono do aplicativo':(perfil.category==='gerente'?'Gerente de produção':perfil.category==='costureiro'?'Costureiro':perfil.category==='auxiliar'?'Auxiliar':'Aguardando categoria');
+  $('catTopo').className='cat '+classeSeloCargo(perfil.category,ehDono());
+  $('catTopo').textContent=ehDono()?'Dono do aplicativo':(rotuloCategoria(perfil.category)||'Aguardando categoria');
+  atualizarPasskeyUI();
   atualizarCheckTermos();
   if(perfil.status==='blocked'){
     $('esperaTitulo').textContent='Esse aplicativo foi bloqueado pelo administrador.';
@@ -2576,15 +2940,17 @@ async function iniciar(){
       :'Seu cadastro foi enviado. O João precisa aprovar para você ver os cortes.';
     $('telaEspera').classList.remove('oculto');return;
   }
-  $('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');
+  $('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
   $('abaUsuarios').classList.remove('oculto');
-  $('recadoForm').classList.toggle('oculto',!ehGerente());
+  $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
+  $('btnCorteCaminho').classList.toggle('oculto',!ehPatroes());
   $('cardLancar').classList.toggle('oculto',!ehGerente());
   $('cardSemana').classList.toggle('oculto',!ehGerente());
   $('cardSugestoes').classList.toggle('oculto',!ehDono());
   $('sugNome').value=perfil.full_name;
   montarLancar();
   await carregarTudo();
+  await carregarNotificacoes();
   ligarRealtime();
   if(!intervaloPolling)intervaloPolling=setInterval(()=>{if(!document.hidden)carregarTudo(true);},60000);
   perguntaSexta();
@@ -2598,7 +2964,7 @@ async function iniciar(){
 // Usuários/sugestões do dono e lista de destinatários só carregam ao abrir
 // a aba. Renderização: só a aba ativa; as outras marcam suja e desenham ao abrir.
 const CAMPOS_SEMANA='id,year,month,week_no,goal,closed,locked,close_choice,close_decided_by,close_decided_at,closed_at,created_at';
-const CAMPOS_CORTE='id,week_id,title,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date';
+const CAMPOS_CORTE='id,week_id,title,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date,finished_photo_at,finished_by';
 let perfisCache={},_dadosDonoSujos=true,_equipeRecadoSuja=true,_autoresRecadoSujos=true;
 let _dadosDonoEm=0,_equipeRecadoEm=0,_autoresRecadoEm=0;
 function paginaAtivaNome(){
@@ -2635,9 +3001,9 @@ async function carregarAutoresRecado(){
   _autoresRecadoSujos=false;_autoresRecadoEm=Date.now();
 }
 async function carregarEquipeRecado(){
-  if(!ehGerente()){equipeRecado=[];_equipeRecadoSuja=false;return;}
+  if(!podeMandarRecado()){equipeRecado=[];_equipeRecadoSuja=false;return;}
   const {data}=await sb.from('profiles').select('id,full_name,category,status')
-    .eq('status','approved').in('category',['gerente','costureiro','auxiliar']).order('full_name');
+    .eq('status','approved').in('category',['gerente','costureiro','auxiliar','patroes']).order('full_name');
   const lista=(data||[]).filter(x=>x.id!==eu.id);
   const fotos=await buscarPerfis(lista.map(x=>x.id));
   equipeRecado=lista.map(x=>({...x,...(fotos[x.id]||{})}));
@@ -2699,28 +3065,30 @@ async function carregarTudo(silencioso){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
     }else semana=await garantirSemana();
     const consultar=async()=>{
-      let [c,cf,p,ct,b,r,aj,sw,bp]=await Promise.all([
+      let [c,cf,cfp,p,ct,b,r,aj,sw,bp]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
+        sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
         sb.from('packages').select('id,cut_id,size,qty,selected').order('size'),
         sb.from('cuts').select('id,week_id,title,status,created_at,cut_date,created_by'),
-        ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at'),
-        sb.from('messages').select('id,author_id,text,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
+        (ehAuxiliar()||ehPatroes())?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at'),
+        sb.from('messages').select('id,author_id,text,kind,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
         sb.from('private_settings').select('user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,updated_at').eq('user_id',eu.id).maybeSingle(),
         sb.from('weeks').select(CAMPOS_SEMANA).order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}),
-        ehAuxiliar()?Promise.resolve({data:null}):sb.from('app_settings').select('id,bonus_per_piece,people,updated_at').eq('id',1).maybeSingle()
+        (ehAuxiliar()||ehPatroes())?Promise.resolve({data:null}):sb.from('app_settings').select('id,bonus_per_piece,people,updated_at').eq('id',1).maybeSingle()
       ]);
       if(c.error){ // banco antigo sem status/ordem/cut_date: lista básica continua abrindo
         c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,created_by,created_at')
           .eq('week_id',semana.id).order('created_at');
       }
+      if(r.error){r=await sb.from('messages').select('id,author_id,text,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20);}
       if(sw.error){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
           .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false});
       }
-      return[c,cf,p,ct,b,r,aj,sw,bp];
+      return[c,cf,cfp,p,ct,b,r,aj,sw,bp];
     };
-    let [c,cf,p,ct,b,r,aj,sw,bp]=await consultar();
+    let [c,cf,cfp,p,ct,b,r,aj,sw,bp]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
     const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
@@ -2728,12 +3096,13 @@ async function carregarTudo(silencioso){
       // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
       semana=semanaReal;
       try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
-      [c,cf,p,ct,b,r,aj,sw,bp]=await consultar();
+      [c,cf,cfp,p,ct,b,r,aj,sw,bp]=await consultar();
       semanasTodas=sw.data||[];
     }else if(semanaReal)semana=semanaReal;
     else if(!semana.goal)semana=await garantirSemana();
     const comFoto=new Set((cf.data||[]).map(x=>x.id));
-    cortes=ordenarCortes(c.data||[]).map(x=>({...x,tem_foto:comFoto.has(x.id)}));
+    const comFotoPronto=new Set(((cfp&&cfp.data)||[]).map(x=>x.id));
+    cortes=ordenarCortes(c.data||[]).map(x=>({...x,tem_foto:comFoto.has(x.id),tem_foto_pronto:comFotoPronto.has(x.id)}));
     cortesTodas=ct.data||[];pacotesTodas=p.data||[];
     const ids=new Set(cortes.map(x=>x.id));
     pacotes=pacotesTodas.filter(x=>ids.has(x.cut_id));
@@ -2761,10 +3130,10 @@ async function carregarTudo(silencioso){
     }
     _autoresRecadoSujos=true;_equipeRecadoSuja=true;_dadosDonoSujos=true;
     // Só busca complemento da aba que está aberta. As outras buscam ao abrir.
-    await garantirDadosAba(paginaAtivaNome());
+    await Promise.all([garantirDadosAba(paginaAtivaNome()),carregarSugestoesPacotes()]);
     _tComplementos=performance.now()-_inicioComplementos;
     const _inicioRender=performance.now();
-    desenharTudo();detectarCortesNovos();
+    desenharTudo();detectarCortesNovos();carregarNotificacoes();
     _tRender=performance.now()-_inicioRender;
     _ultimaCarga=Date.now();
     const _ms=performance.now()-_inicio;
@@ -2800,6 +3169,8 @@ function ligarRealtime(){
       if(payload.new.author_id!==eu.id&&recadoEhParaMim(payload.new)){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}agendarCarregarRealtime();})
     .on('postgres_changes',{event:'*',schema:'public',table:'message_replies'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'notifications'},()=>carregarNotificacoes())
+    .on('postgres_changes',{event:'*',schema:'public',table:'package_suggestions'},()=>agendarCarregarRealtime())
     .subscribe();
 }
 const ROTULO_STATUS={andamento:'Em andamento',proximo:'Próximo da fila',finalizado:'Finalizado'};
@@ -2865,6 +3236,7 @@ function limparAvisoMeta(tipo){
   try{localStorage.removeItem(chave);}catch(e){}
 }
 function textoMeuGanhoMeta(){
+  if(ehPatroes())return 'Produção da equipe registrada no quadro.';
   if(!ajustes)return 'Seu ganho continua privado, só você vê.';
   if(ajustes.pay_type==='peca'&&!ehAuxiliar()&&!valorPecaSalvo)
     return 'Seu ganho é privado: salve o valor da sua peça na aba Costureiro para ver o total aqui.';
@@ -2892,9 +3264,11 @@ function soltarConfetesMeta(){
   caixa._limpar=setTimeout(()=>{caixa.innerHTML='';},4700);
 }
 function verificarAvisosMeta(totalMeta){
+  registrarSemanaEncerrando();
   if(!semana||!semana.goal||!eu)return;
   const meta=semana.goal,falta=meta-totalMeta;
   if(totalMeta>=meta){
+    registrarNotificacaoMeta('meta_batida');
     if(!avisoMetaJaMostrado('meta-batida')){
       marcarAvisoMeta('meta-batida');
       soltarConfetesMeta();
@@ -2905,11 +3279,14 @@ function verificarAvisosMeta(totalMeta){
   }
   // Se voltar para baixo da meta, pode comemorar de novo ao bater outra vez.
   limparAvisoMeta('meta-batida');
-  if(totalMeta>0&&falta<=200&&!avisoMetaJaMostrado('meta-200')){
+  if(totalMeta>0&&falta<=200){
+    registrarNotificacaoMeta('meta_200');
+    if(!avisoMetaJaMostrado('meta-200')){
     marcarAvisoMeta('meta-200');
     popAviso('🎯 Quase lá','Faltam '+falta.toLocaleString('pt-BR')+
       ' peças para a meta de '+meta.toLocaleString('pt-BR')+
       '. Só conta corte em andamento ou finalizado; próximo da fila ainda não conta.');
+    }
   }
 }
 function valorPecaDoCorte(c){
@@ -2927,6 +3304,20 @@ function meuGanhoSemana(){
   if(ajustes.pay_type==='semana')return Number(ajustes.weekly_value||0);
   return cortes.reduce((s,c)=>s+ganhoDoCorte(c).preTotal,0);
 }
+async function carregarSugestoesPacotes(){
+  sugestoesPacotes=[];
+  if(!perfil||perfil.status!=='approved')return;
+  if(!ehGerente()&&!ehPatroes())return;
+  try{
+    let q=sb.from('package_suggestions')
+      .select('id,cut_id,author_id,author_name,cut_title,status,items,created_at,decided_at')
+      .order('created_at',{ascending:false}).limit(50);
+    if(ehPatroes())q=q.eq('author_id',eu.id);
+    const {data,error}=await q;
+    if(!error&&data)sugestoesPacotes=data;
+  }catch(e){/* SQL novo ainda não rodado: área some, app continua */}
+}
+const metadeSegura=q=>Math.max(0,Math.floor(Number(q||0)/2));
 function desenharTudo(){
   // Não apagar o que a pessoa está digitando (meta, bônus, valor por peça)
   // quando chega atualização de outro aparelho ou o polling de 20s.
@@ -2957,7 +3348,7 @@ function desenharMeta(){
   el.classList.remove('oculto');
   const meta=semana.goal||0,pct=meta?Math.min(100,Math.round(total/meta*100)):0;
   let txt=`<div class="meta-cab"><div class="meta-txt">Meta da semana: ${meta?meta.toLocaleString('pt-BR'):'—'} peças</div>
-    ${ehGerente()?'<button class="btn-mudar-meta" id="btnMudarMeta" type="button">Mudar meta</button>':''}</div>
+    ${podeMudarMeta()?'<button class="btn-mudar-meta" id="btnMudarMeta" type="button">Mudar meta</button>':''}</div>
     <div class="meta-barra"><i style="width:${pct}%"></i></div>`;
   if(meta){
     const dif=meta-total;
@@ -2975,16 +3366,16 @@ function desenharMeta(){
   }
   if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:8px">Semana fechada</div>';
   if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:8px">Semana travada</div>';
-  if(ehGerente())txt+=`<div id="metaEditar" class="oculto" style="margin-top:14px;text-align:left">
+  if(podeMudarMeta())txt+=`<div id="metaEditar" class="oculto" style="margin-top:14px;text-align:left">
     <label for="metaTopoInput">Ajustar meta da semana (peças)</label>
     <div style="display:flex;gap:8px"><input type="number" id="metaTopoInput" min="1" placeholder="Ex.: 2000" value="${semana.goal||''}" style="flex:1">
     <button class="btn" id="btnMetaTopo" type="button">Salvar meta</button></div>
-    <p class="pequeno-txt">Só dono e gerente de produção mudam. Todo mundo vê faltam/passou aqui.</p></div>`;
+    <p class="pequeno-txt">Dono, gerente de produção e Patrões mudam a meta. Todo mundo vê faltam/passou aqui.</p></div>`;
   el.innerHTML=txt;
   const bm=$('btnMetaTopo');if(bm)bm.onclick=()=>salvarMeta($('metaTopoInput').value);
   const bmm=$('btnMudarMeta');if(bmm)bmm.onclick=()=>{$('metaEditar').classList.toggle('oculto');const i=$('metaTopoInput');if(i&&!$('metaEditar').classList.contains('oculto'))i.focus();};
 }
-function rotuloCategoriaRecado(c){return c==='costureiro'?'Costureiro':c==='auxiliar'?'Auxiliar':c==='gerente'?'Gerente de produção':'';}
+function rotuloCategoriaRecado(c){return rotuloCategoria(c);}
 function textoParaQuem(r){
   // Só quem enviou vê para quem foi; destinatário não vê os outros nomes.
   if(!r||r.author_id!==eu.id)return '';
@@ -3015,7 +3406,7 @@ function desenharDestinatariosRecado(){
     _assinaturaDestinatarios=assinatura;
     $('listaDestinatariosRecado').innerHTML=equipeRecado.length?equipeRecado.map(x=>
       `<label class="destinatario"><img src="${esc(x.photo_data)}" alt="">
-       <span><span class="nome">${esc(x.full_name)}</span><br><span class="sub">${rotuloCategoriaRecado(x.category)}</span></span>
+       <span><span class="nome">${esc(x.full_name)}</span><br>${seloCargoHTML(x.category,false)}</span>
        <input type="checkbox" data-destinatario="${x.id}" ${recadoSelecionados.has(x.id)?'checked':''} aria-label="Enviar recado para ${esc(x.full_name)}"></label>`).join('')
       :'<p class="pequeno-txt">Nenhuma outra pessoa aprovada ainda para selecionar.</p>';
     document.querySelectorAll('[data-destinatario]').forEach(cx=>cx.addEventListener('change',()=>{
@@ -3050,7 +3441,8 @@ function cabecalhoAutorRecado(r){
   return `<div class="recado-autor">${foto}<span>
     <span class="quem">Recado de</span><br>
     <span class="nome">${esc(nome)}</span><br>
-    <span class="detalhe">${esc(categoria)}${quando?' · '+esc(quando):''}</span>
+    ${seloCargoHTML(a&&a.category,!!(eu&&r.author_id===eu.id&&ehDono()))}<br>
+    <span class="detalhe">${quando?esc(quando):''}</span>
   </span></div>`;
 }
 const RESPOSTAS_RECADO=[
@@ -3110,6 +3502,116 @@ window.responderRecado=async(messageId,resposta)=>{
   toast('Resposta enviada: '+rotuloRespostaRecado(resposta)+'.');
   carregarTudo(true);
 };
+function textoItemSugestao(item){
+  const modo=item.mode==='metade'?'metade':item.mode==='quantidade'?'quantidade escolhida':'pacote inteiro';
+  const resto=Math.max(0,Number(item.original_qty||0)-Number(item.suggested_qty||0));
+  return `Tam. ${item.size}: ${Number(item.suggested_qty||0).toLocaleString('pt-BR')} de ${Number(item.original_qty||0).toLocaleString('pt-BR')} peças (${modo})${resto?' · resto '+resto.toLocaleString('pt-BR'):''}`;
+}
+function desenharSugestoesPacotes(){
+  const area=$('sugestoesPacotesArea');if(!area)return;
+  if(ehPatroes()){
+    const lista=cortes.filter(c=>statusDoCorte(c)==='andamento'||statusDoCorte(c)==='proximo');
+    const minhas=sugestoesPacotes.slice(0,10);
+    area.innerHTML=`<div class="card"><h2>Sugerir pacotes para fazer</h2>
+      <p class="pequeno-txt">Marque esse/esse pacote e escolha inteiro, metade ou outra quantidade. Isso é só sugestão: <b>não muda a seleção real</b>. O gerente de produção ou o dono aceita ou recusa. Na metade de número ímpar, arredonda para baixo e o resto fica maior: ex. 167 vira 83 sugeridas + 84 de resto.</p>
+      ${lista.length?lista.map(c=>`<div class="sugestao-recebida" data-sugestao-corte="${c.id}">
+        <h3 style="color:#7a3d05">${esc(c.title)} ${seloStatus(c)}</h3>
+        ${pacotesDoCorte(c.id).map(p=>`<div class="sugestao-pacote" data-pacote-sugerido="${p.id}" data-qtd-original="${p.qty}" data-tamanho="${p.size}" data-modo="inteiro">
+          <label class="cab"><input type="checkbox" class="marcar-sugerido">
+            <span><b>Tam. ${p.size}</b> · ${p.qty.toLocaleString('pt-BR')} peças<br>
+            <span class="sub">${p.selected?'Hoje está selecionado':'Hoje está no resto'}</span></span></label>
+          <div class="modos">
+            <button type="button" data-modo-btn="inteiro" class="sel">Inteiro<br>${p.qty.toLocaleString('pt-BR')}</button>
+            <button type="button" data-modo-btn="metade" ${p.qty<2?'disabled':''}>Metade<br>${metadeSegura(p.qty).toLocaleString('pt-BR')}</button>
+            <button type="button" data-modo-btn="quantidade">Outra quantidade</button>
+          </div>
+          <div class="qtd-sugerida oculto"><label>Quantas peças sugerir?</label>
+            <input type="number" class="qtd-outra" min="1" max="${p.qty}" placeholder="De 1 a ${p.qty}"></div>
+          <div class="resumo-qtd">Sugestão: ${p.qty.toLocaleString('pt-BR')} peças, pacote inteiro.</div>
+        </div>`).join('')}
+        <button class="btn bloco verde" type="button" onclick="enviarSugestaoPacotes('${c.id}')">Enviar sugestão ao gerente</button>
+      </div>`).join(''):'<p>Nenhum corte em andamento ou próximo da fila nesta semana.</p>'}
+      ${minhas.length?'<h3 style="margin-top:18px;color:#7a3d05">Minhas sugestões enviadas</h3>'+minhas.map(x=>
+        `<div class="linha"><span>${esc(x.cut_title||'Corte')}<br><span class="sub">${(x.items||[]).map(textoItemSugestao).join(' · ')}</span></span>
+        <b>${x.status==='pending'?'Aguardando':x.status==='accepted'?'Aceita ✓':'Recusada'}</b></div>`).join(''):''}
+    </div>`;
+    area.querySelectorAll('[data-pacote-sugerido]').forEach(box=>{
+      const original=+box.dataset.qtdOriginal;
+      const atualizar=()=>{
+        const modo=box.dataset.modo;
+        let qtd=modo==='inteiro'?original:modo==='metade'?metadeSegura(original):parseInt(box.querySelector('.qtd-outra').value,10);
+        const resto=Number.isFinite(qtd)?Math.max(0,original-qtd):original;
+        box.querySelector('.resumo-qtd').textContent=Number.isFinite(qtd)&&qtd>0
+          ?`Sugestão: ${qtd.toLocaleString('pt-BR')} de ${original.toLocaleString('pt-BR')} peças${resto?' · resto preservado: '+resto.toLocaleString('pt-BR')+' peças':' · sem resto'}.`
+          :`Escreva uma quantidade de 1 a ${original.toLocaleString('pt-BR')} peças.`;
+        box.querySelector('.qtd-sugerida').classList.toggle('oculto',modo!=='quantidade');
+      };
+      box.querySelectorAll('[data-modo-btn]').forEach(b=>b.onclick=()=>{
+        box.dataset.modo=b.dataset.modoBtn;
+        box.querySelector('.marcar-sugerido').checked=true;
+        box.querySelectorAll('[data-modo-btn]').forEach(x=>x.classList.toggle('sel',x===b));
+        atualizar();
+      });
+      box.querySelector('.qtd-outra').addEventListener('input',atualizar);
+      atualizar();
+    });
+    return;
+  }
+  if(ehGerente()){
+    const pendentes=sugestoesPacotes.filter(x=>x.status==='pending');
+    const decididas=sugestoesPacotes.filter(x=>x.status!=='pending').slice(0,10);
+    area.innerHTML=`<div class="card"><h2>Sugestões de pacotes dos Patrões</h2>
+      <p class="pequeno-txt">Aceitar aplica na seleção real. Metade ou quantidade menor divide o pacote e preserva o resto sem selecionar. Recusar não muda nada.</p>
+      ${pendentes.length?pendentes.map(x=>`<div class="sugestao-recebida">
+        <b>${esc(x.author_name||'Patrões')}</b> sugeriu em <b>${esc(x.cut_title||'corte')}</b>
+        <div class="sub">${x.created_at?new Date(x.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</div>
+        <ul>${(x.items||[]).map(item=>'<li>'+esc(textoItemSugestao(item))+'</li>').join('')}</ul>
+        <div class="acoes"><button class="btn sec" type="button" onclick="decidirSugestaoPacotes('${x.id}',false)">Recusar</button>
+        <button class="btn verde" type="button" onclick="decidirSugestaoPacotes('${x.id}',true)">Aceitar e aplicar</button></div>
+      </div>`).join(''):'<p>Nenhuma sugestão de pacotes aguardando.</p>'}
+      ${decididas.length?'<h3 style="margin-top:16px;color:#7a3d05">Já decididas</h3>'+decididas.map(x=>
+        `<div class="linha"><span>${esc(x.cut_title||'Corte')} · ${esc(x.author_name||'Patrões')}</span><b>${x.status==='accepted'?'Aceita ✓':'Recusada'}</b></div>`).join(''):''}
+    </div>`;
+    return;
+  }
+  area.innerHTML='';
+}
+window.enviarSugestaoPacotes=async cutId=>{
+  if(!ehPatroes())return bloqueioPop('Só quem está na categoria Patrões envia sugestão de pacotes. Obrigado.');
+  const card=document.querySelector(`[data-sugestao-corte="${CSS.escape(cutId)}"]`);
+  if(!card)return;
+  const items=[];
+  for(const box of card.querySelectorAll('[data-pacote-sugerido]')){
+    if(!box.querySelector('.marcar-sugerido').checked)continue;
+    const original=+box.dataset.qtdOriginal,modo=box.dataset.modo;
+    const qtd=modo==='inteiro'?original:modo==='metade'?metadeSegura(original)
+      :parseInt(box.querySelector('.qtd-outra').value,10);
+    if(!(qtd>=1&&qtd<=original))return toast('Confira a quantidade do tamanho '+box.dataset.tamanho+': precisa ser de 1 a '+original+'.');
+    items.push({package_id:box.dataset.pacoteSugerido,size:+box.dataset.tamanho,mode:modo,
+      original_qty:original,suggested_qty:qtd,remainder_qty:original-qtd});
+  }
+  if(!items.length)return toast('Marque pelo menos um pacote para sugerir.');
+  const corte=cortes.find(c=>c.id===cutId);
+  const {error}=await sb.from('package_suggestions').insert({
+    cut_id:cutId,author_id:eu.id,author_name:perfil.full_name,
+    cut_title:corte?corte.title:'Corte',items});
+  if(error)return toast(/package_suggestions|relation|schema cache/i.test(error.message||'')
+    ?'Não enviou: falta rodar o SQL novo dos Patrões no banco. A seleção real não mudou.'
+    :traduzErro(error.message));
+  toast('Sugestão enviada ao gerente ✓ A seleção real ainda não mudou.');
+  carregarTudo(true);
+};
+window.decidirSugestaoPacotes=async(id,aceitar)=>{
+  if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção decidem sugestão de pacotes. Obrigado.');
+  const sug=sugestoesPacotes.find(x=>x.id===id);
+  if(aceitar&&!await confirmar('Aceitar sugestão','Aplicar a sugestão em “'+((sug&&sug.cut_title)||'corte')+'”? Pacote inteiro entra selecionado. Metade/quantidade menor divide e o resto fica preservado sem selecionar.','Aceitar e aplicar'))return;
+  const {error}=await sb.rpc('decide_package_suggestion',{p_suggestion_id:id,p_accept:!!aceitar});
+  if(error)return toast(/decide_package_suggestion|function|schema cache/i.test(error.message||'')
+    ?'Não decidiu: falta rodar o SQL novo dos Patrões no banco.'
+    :traduzErro(error.message));
+  toast(aceitar?'Sugestão aceita e aplicada ✓':'Sugestão recusada. Seleção real mantida.');
+  carregarTudo(true);
+};
 function desenharRecado(){
   desenharDestinatariosRecado();
   const r=recados[0];
@@ -3125,6 +3627,7 @@ function desenharRecado(){
        ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${x.id}')">Apagar</button>`:''}</div>`).join('')+'</div>';
   }
   $('recadoTopo').innerHTML=html;
+  desenharSugestoesPacotes();
 }
 window.apagarRecado=async id=>{
   if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção apagam recado. Obrigado.');
@@ -3191,6 +3694,7 @@ $('btnRecadoTodos').onclick=()=>{
 $('btnRecadoLimpar').onclick=()=>{
   recadoSelecionados=new Set();desenharDestinatariosRecado();};
 $('btnRecado').onclick=async()=>{
+  if(!podeMandarRecado())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const texto=$('recadoTexto').value.trim();if(texto.length<2)return toast('Escreva o recado.');
   const dados={author_id:eu.id,text:texto};
   let destino='para todos';
@@ -3211,10 +3715,42 @@ $('btnRecado').onclick=async()=>{
   toast('Recado enviado '+destino+'.');carregarTudo(true);
 };
 
+$('btnCorteCaminho').onclick=async()=>{
+  if(!ehPatroes())return bloqueioPop('Esse botão rápido é da categoria Patrões. Obrigado.');
+  const btn=$('btnCorteCaminho');btn.disabled=true;
+  const {error}=await sb.from('messages').insert({
+    author_id:eu.id,text:'O corte já está a caminho',kind:'corte_caminho',recipient_ids:null});
+  btn.disabled=false;
+  if(error)return toast(/kind|column|schema cache/i.test(error.message||'')
+    ?'Não enviou o alerta: falta rodar o SQL novo dos Patrões no banco.'
+    :traduzErro(error.message));
+  toast('Aviso enviado para a equipe ✓');carregarTudo(true);
+};
+
 // ---------- Notinha / cortes ----------
 let statusLancamento='andamento';
+function proximasQuatroSemanas(base){
+  const lista=[];let atual={year:base.year,month:base.month,week_no:base.week_no};
+  for(let i=0;i<4;i++){lista.push({...atual});atual=infoProximaSemana(atual);}
+  return lista;
+}
+function montarSemanaDestino(){
+  const atual=semanaAtual();
+  semanaDestinoLancamento={...atual};
+  const box=$('semanaDestinoLancamento');if(!box)return;
+  box.innerHTML=proximasQuatroSemanas(atual).map((info,i)=>
+    `<button type="button" data-semana-destino="${i}" class="${i===0?'sel':''}" aria-pressed="${i===0}">
+      Semana ${info.week_no} ${MESES[info.month-1]}<small>${i===0?'Semana atual':info.year!==atual.year?String(info.year):'Deixar lançado para depois'}</small>
+    </button>`).join('');
+  const opcoes=proximasQuatroSemanas(atual);
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    semanaDestinoLancamento={...opcoes[+b.dataset.semanaDestino]};
+    box.querySelectorAll('button').forEach(x=>{const sel=x===b;x.classList.toggle('sel',sel);x.setAttribute('aria-pressed',String(sel));});
+  });
+}
 function montarLancar(){
   statusLancamento='andamento';
+  montarSemanaDestino();
   $('corteStatus').querySelectorAll('button').forEach(b=>{
     b.classList.toggle('sel',b.dataset.s===statusLancamento);
     b.onclick=()=>{statusLancamento=b.dataset.s;
@@ -3259,22 +3795,156 @@ $('btnLancar').onclick=async()=>{
   if(!linhas.length)return $('lancarMsg').innerHTML='<div class="erro">Escolha o tamanho e a quantidade de pelo menos um pacote.</div>';
   const foto=fotosCorte[0]||null;
   $('btnLancar').disabled=true;$('lancarMsg').innerHTML='<div class="aviso">Lançando…</div>';
-  const {data:corte,error}=await inserirCorte({week_id:semana.id,title:titulo,photo_data:foto,
+  let semanaDestino;
+  try{semanaDestino=await garantirSemanaInfo(semanaDestinoLancamento||semanaAtual());}
+  catch(e){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(e.message))}</div>`;}
+  if(semanaDestino.locked&&!ehDono()){$('btnLancar').disabled=false;
+    return bloqueioPop('Essa semana está travada: só o João (dono) lança corte nela, ou escolha outra semana. Obrigado.');}
+  const {data:corte,error}=await inserirCorte({week_id:semanaDestino.id,title:titulo,photo_data:foto,
     photos_data:fotosCorte.length?JSON.stringify(fotosCorte):null,cut_date:$('corteData').value||null,
     target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
-    status:statusLancamento,ordem:await proximaOrdem(semana.id)});
+    status:statusLancamento,ordem:await proximaOrdem(semanaDestino.id)});
   if(error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;}
   await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l})));
   await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:bonusPadrao.valor||0,people:bonusPadrao.pessoas||6});
   $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
   $('corteTitulo').value='';$('corteData').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
-  modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” já aparece para toda a equipe.</p>
+  modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” entrou na <b>Semana ${semanaDestino.week_no} ${MESES[semanaDestino.month-1]} ${semanaDestino.year}</b> e já aparece para toda a equipe.</p>
     <div class="acoes"><button class="btn sec" id="mDesfazer">Desfazer lançamento</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazer').onclick=async()=>{await sb.from('cuts').delete().eq('id',corte.id);fecharModal();carregarTudo(true);};
   carregarTudo(true);
 };
+function desenharCortesFuturos(){
+  const box=$('cortesFuturos');if(!box)return;
+  if(!ehGerente()){box.innerHTML='';return;}
+  const atual=semanaAtual();
+  const chave=w=>w.year*10000+w.month*100+w.week_no;
+  const semanasFuturas=semanasTodas.filter(w=>chave(w)>chave(atual));
+  const idsFuturos=new Set(semanasFuturas.map(w=>w.id));
+  const futuros=ordenarCortes(cortesTodas.filter(c=>idsFuturos.has(c.week_id)));
+  if(!futuros.length){box.innerHTML='';return;}
+  box.innerHTML='<h2 class="titulo-pagina">Cortes de semanas futuras</h2><div class="card"><p class="pequeno-txt">Corte lançado para depois fica guardado aqui. Se abrir tempo, traga para a semana atual sem lançar de novo.</p><div class="cortes-futuros">'
+    +futuros.map(c=>{
+      const w=semanasTodas.find(x=>x.id===c.week_id);
+      const ps=pacotesTodas.filter(p=>p.cut_id===c.id);
+      const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0),tot=ps.reduce((a,p)=>a+p.qty,0);
+      return `<div class="corte-futuro"><h3>${esc(c.title)} ${seloStatus(c)}</h3>
+        <div>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}${w.locked?' · travada':''}</div>
+        <div class="pequeno-txt">${sel.toLocaleString('pt-BR')} selecionadas de ${tot.toLocaleString('pt-BR')} peças · ${ps.length} pacote(s)</div>
+        <div class="acoes"><button class="btn verde" type="button" onclick="trazerCorteParaSemanaAtual('${c.id}')">Trazer para a semana atual</button>
+        <button class="btn sec" type="button" onclick="editarCorte('${c.id}')">Editar corte</button></div></div>`;
+    }).join('')+'</div></div>';
+}
+window.trazerCorteParaSemanaAtual=async id=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.');
+  const c=cortesTodas.find(x=>x.id===id);if(!c)return;
+  const origem=semanasTodas.find(w=>w.id===c.week_id);
+  if(((origem&&origem.locked)||semana.locked)&&!ehDono())
+    return bloqueioPop('Semana travada: só o João (dono) move corte dela ou para ela. Obrigado.');
+  if(!await confirmar('Trazer corte','Trazer “'+c.title+'” para a semana atual? Pacotes, foto, bônus e status vão junto, sem lançar de novo.','Trazer'))return;
+  const {data,error}=await sb.from('cuts').update({week_id:semana.id,ordem:await proximaOrdem(semana.id)})
+    .eq('id',id).select('id');
+  if(error)return toast(traduzErro(error.message));
+  if(!data||!data.length)return bloqueioPop('Não moveu: sem permissão no banco. Avise o Arthur. Obrigado.');
+  toast('Corte trazido para a semana atual ✓');carregarTudo(true);
+};
+function linhaEditarPacote(pacote){
+  const p=pacote||{id:'',size:40,qty:'',selected:true};
+  return `<div class="editar-pacote" data-pacote-id="${p.id||''}" data-tamanho="${p.size||''}">
+    <div class="escolha tamanhos">${TAMANHOS.map(t=>`<button type="button" data-t="${t}" class="${t===p.size?'sel':''}">${t}</button>`).join('')}</div>
+    <label>Peças neste pacote</label>
+    <input type="number" class="qtd-editar" min="1" max="100000" placeholder="Ex.: 120" value="${p.qty||''}">
+    <div class="acoes-linha">
+      <label class="pacote" style="margin:0;flex:1"><input type="checkbox" class="sel-editar" ${p.selected?'checked':''}> Pacote selecionado</label>
+      <button type="button" class="btn pequeno perigo remover-editar">Remover pacote</button>
+    </div></div>`;
+}
+function ligarLinhasEditarCorte(){
+  const box=$('editarPacotes');if(!box)return;
+  const atualizar=()=>{
+    let sel=0,tot=0;
+    box.querySelectorAll('.editar-pacote').forEach(d=>{
+      const q=+d.querySelector('.qtd-editar').value||0;tot+=q;
+      if(d.querySelector('.sel-editar').checked)sel+=q;
+    });
+    const el=$('editarResumo');if(el)el.textContent=sel.toLocaleString('pt-BR')+' selecionadas de '+tot.toLocaleString('pt-BR')+' peças · resto '+(tot-sel).toLocaleString('pt-BR');
+  };
+  box.querySelectorAll('.editar-pacote').forEach(d=>{
+    d.querySelectorAll('.tamanhos button').forEach(b=>b.onclick=()=>{
+      d.dataset.tamanho=b.dataset.t;
+      d.querySelectorAll('.tamanhos button').forEach(x=>x.classList.toggle('sel',x===b));
+    });
+    d.querySelector('.remover-editar').onclick=()=>{d.remove();atualizar();};
+    d.querySelector('.qtd-editar').addEventListener('input',atualizar);
+    d.querySelector('.sel-editar').addEventListener('change',atualizar);
+  });
+  atualizar();
+}
+window.editarCorte=async id=>{
+  if(!ehGerente())return bloqueioPop(ehPatroes()
+    ?'Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.'
+    :'Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  modal('<h2>Editar corte</h2><p style="margin-top:8px">Carregando corte e pacotes…</p>');
+  const [rc,rp]=await Promise.all([
+    sb.from('cuts').select('id,week_id,title,status').eq('id',id).maybeSingle(),
+    sb.from('packages').select('id,cut_id,size,qty,selected').eq('cut_id',id).order('size')]);
+  if(rc.error||!rc.data){modal('<h2>Editar corte</h2><p style="margin-top:8px">Não consegui carregar esse corte agora.</p><div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>');return;}
+  const corte=rc.data,pacotesCorte=rp.data||[];
+  const semanaCorte=semanasTodas.find(w=>w.id===corte.week_id);
+  if(semanaCorte&&semanaCorte.locked&&!ehDono()){
+    fecharModal();
+    return bloqueioPop('Semana travada: só o João (dono) edita corte nela. Obrigado.');
+  }
+  modal(`<h2>Editar corte</h2>
+    <p class="pequeno-txt" style="margin-top:6px">${semanaCorte?'Semana '+semanaCorte.week_no+' '+MESES[semanaCorte.month-1]+' '+semanaCorte.year+' · ':''}${ROTULO_STATUS[statusDoCorte(corte)]}. Desmarcar a caixinha não apaga o pacote; ele só vira resto.</p>
+    <label for="editarTitulo">Nome ou código do corte</label>
+    <input type="text" id="editarTitulo" maxlength="120" value="${esc(corte.title)}" placeholder="Ex.: bermuda">
+    <div id="editarPacotes">${pacotesCorte.map(linhaEditarPacote).join('')}</div>
+    <button class="btn bloco sec" id="btnAddPacoteEditar" type="button">+ Adicionar pacote</button>
+    <p class="pequeno-txt" id="editarResumo" style="margin-top:12px"></p>
+    <div id="editarMsg"></div>
+    <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Cancelar</button>
+    <button class="btn verde" id="btnSalvarEditarCorte" type="button">Salvar corte</button></div>`);
+  ligarLinhasEditarCorte();
+  $('btnAddPacoteEditar').onclick=()=>{
+    $('editarPacotes').insertAdjacentHTML('beforeend',linhaEditarPacote(null));
+    ligarLinhasEditarCorte();
+  };
+  $('btnSalvarEditarCorte').onclick=async()=>{
+    const titulo=$('editarTitulo').value.trim();
+    const pacotes=[...$('editarPacotes').querySelectorAll('.editar-pacote')].map(d=>({
+      id:d.dataset.pacoteId||null,size:+d.dataset.tamanho,
+      qty:parseInt(d.querySelector('.qtd-editar').value,10),
+      selected:d.querySelector('.sel-editar').checked}));
+    const erro=!titulo?'Escreva o nome ou código do corte.'
+      :!pacotes.length?'Deixe pelo menos um pacote. Para apagar o corte inteiro, use Remover corte.'
+      :pacotes.some(x=>!TAMANHOS.includes(x.size))?'Escolha tamanho par de 34 a 48 em todos os pacotes.'
+      :pacotes.some(x=>!(x.qty>=1&&x.qty<=100000))?'Quantidade de cada pacote precisa ser de 1 a 100000 peças.':'';
+    if(erro){$('editarMsg').innerHTML='<div class="erro">'+esc(erro)+'</div>';return;}
+    const btn=$('btnSalvarEditarCorte');btn.disabled=true;btn.textContent='Salvando…';
+    const {error}=await sb.rpc('update_cut_with_packages',
+      {p_cut_id:id,p_title:titulo,p_packages:pacotes});
+    if(error){
+      btn.disabled=false;btn.textContent='Salvar corte';
+      $('editarMsg').innerHTML='<div class="erro">'+esc(/update_cut_with_packages|function|schema cache/i.test(error.message||'')
+        ?'Não salvou: falta rodar o SQL novo de editar corte no banco. Nada foi alterado pela metade.'
+        :traduzErro(error.message))+'</div>';
+      return;
+    }
+    fecharModal();toast('Corte salvo ✓ Quadro, meta e ganhos atualizados.');carregarTudo(true);
+  };
+};
 function desenharCortes(){
   const el=$('listaCortes');
+  const restrita=$('notinhaRestrita');
+  if(ehPatroes()){
+    if(restrita){restrita.classList.remove('oculto');
+      restrita.innerHTML='<div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.</div></div>';}
+    el.innerHTML='';const fut=$('cortesFuturos');if(fut)fut.innerHTML='';
+    return;
+  }
+  if(restrita){restrita.classList.add('oculto');restrita.innerHTML='';}
+  desenharCortesFuturos();
   if(!cortes.length){el.innerHTML='<div class="card"><p>Nenhum corte lançado nesta semana ainda.</p></div>';return;}
   el.innerHTML=cortes.map((c,i)=>{
     const ps=pacotesDoCorte(c.id),sel=pecasSelecionadas(c.id),tot=pecasTotais(c.id);
@@ -3299,7 +3969,9 @@ function desenharCortes(){
       ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
         `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
       ${c.cut_date?`<div class="sub">Data da notinha: ${c.cut_date.split('-').reverse().join('/')}</div>`:''}
-      ${c.tem_foto?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
+      ${c.tem_foto?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto da notinha</button>`:''}
+      ${c.tem_foto_pronto?`<button class="btn sec" style="margin-top:10px" onclick="verFotoCortePronto('${c.id}')">✅ Ver foto do corte pronto</button>`:''}
+      ${ehGerente()&&statusDoCorte(c)!=='finalizado'?`<button class="btn verde" style="margin-top:10px" onclick="iniciarCortePronto('${c.id}')">📷 Corte pronto</button>`:''}
       ${meta}
       ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()?'':'disabled'}
         onchange="alternarPacote('${p.id}',this.checked)">
@@ -3308,11 +3980,119 @@ function desenharCortes(){
       ${ehGerente()?`<button class="btn sec pequeno" onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
       <div class="linha"><span>Selecionado</span><b>${sel} peças</b></div>
       <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
+      ${ehGerente()?`<button class="btn sec pequeno" style="margin-top:10px" onclick="editarCorte('${c.id}')">✏️ Editar corte</button>`:''}
       ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" onclick="passarResto('${c.id}')">Passar resto</button>`:''}
       ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" onclick="removerCorte('${c.id}')">Remover corte</button>`
         :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div></details>`;}).join('');
 }
+// ---------- Corte pronto com foto + Smart Jeans ----------
+// A IA só confere e opina. Quem marca concluído é a pessoa, confirmando
+// na tela. Ao confirmar, o próximo da fila passa sozinho para Em andamento.
+let _corteProntoId=null,_fotoCortePronto=null,_resumoCortePronto='';
+window.iniciarCortePronto=id=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (dono) conclui corte nela, ou destrave a semana. Obrigado.');
+  _corteProntoId=id;_fotoCortePronto=null;_resumoCortePronto='';
+  const input=$('fotoCortePronto');input.value='';input.click();
+};
+async function analisarCortePronto(corte,arquivo){
+  const ps=pacotesDoCorte(corte.id).filter(x=>x.selected);
+  const contexto={titulo:corte.title,status:ROTULO_STATUS[statusDoCorte(corte)],
+    pecas_selecionadas:pecasSelecionadas(corte.id),pecas_totais:pecasTotais(corte.id),
+    resto:pecasTotais(corte.id)-pecasSelecionadas(corte.id),
+    pacotes_selecionados:ps.map(x=>({tamanho:x.size,pecas:x.qty}))};
+  return chamarIA('corte_pronto',{imagens:[await fotoParaIA(arquivo)],contexto});
+}
+function mostrarConfirmacaoCortePronto(corte,resultado,erroIA){
+  const parece=resultado&&resultado.parece_pronto;
+  const tituloIA=erroIA?'Smart Jeans não conseguiu conferir agora'
+    :parece===true?'Smart Jeans: parece tudo feito ✅'
+    :parece===false?'Smart Jeans: parece que ainda falta algo ⚠️'
+    :'Smart Jeans: não deu para ter certeza pela foto';
+  const resumo=erroIA?erroIA:((resultado&&resultado.resumo)||'Confira a foto e decida.');
+  const sinais=((resultado&&resultado.sinais)||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  const avisos=((resultado&&resultado.avisos)||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  _resumoCortePronto=(tituloIA+'. '+resumo).slice(0,1000);
+  modal(`<h2>Corte pronto? ${esc(corte.title)}</h2>
+    <img class="grande" src="${_fotoCortePronto}" alt="Foto do corte pronto" style="margin-top:10px">
+    <div class="aviso" style="margin-top:12px"><b>${esc(tituloIA)}</b><br>${esc(resumo)}
+    ${sinais?`<ul style="margin:8px 0 0 18px">${sinais}</ul>`:''}
+    ${avisos?`<ul style="margin:8px 0 0 18px">${avisos}</ul>`:''}</div>
+    <p style="margin-top:10px">A IA não conclui sozinha. Só marca <b>Finalizado</b> se você confirmar. A foto fica salva no histórico para a equipe ver e o próximo da fila passa para <b>Em andamento</b>.</p>
+    <div class="acoes"><button class="btn sec" id="mCorteProntoOutra" type="button">Tirar outra foto</button>
+    <button class="btn sec" onclick="fecharModal()" type="button">Ainda não</button></div>
+    <div class="acoes"><button class="btn verde" id="mCorteProntoConfirmar" type="button">Confirmar corte concluído</button></div>`);
+  $('mCorteProntoOutra').onclick=()=>iniciarCortePronto(corte.id);
+  $('mCorteProntoConfirmar').onclick=()=>confirmarCortePronto(corte.id);
+}
+$('fotoCortePronto').addEventListener('change',async e=>{
+  const arquivo=e.target.files&&e.target.files[0];if(!arquivo||!_corteProntoId)return;
+  const corte=cortes.find(x=>x.id===_corteProntoId);if(!corte)return;
+  modal(`<h2>Corte pronto? ${esc(corte.title)}</h2><p style="margin-top:8px">Guardando a foto e pedindo para a Smart Jeans conferir…</p>`);
+  try{
+    _fotoCortePronto=await comprimirFoto(arquivo,1400,620000);
+    let resultado=null,erroIA='';
+    try{resultado=await analisarCortePronto(corte,arquivo);}
+    catch(err){erroIA=(err&&err.message)||'A IA não respondeu agora. Você ainda pode conferir a foto e decidir.';}
+    mostrarConfirmacaoCortePronto(corte,resultado,erroIA);
+  }catch(err){
+    modal(`<h2>Corte pronto? ${esc(corte.title)}</h2><p style="margin-top:8px">${esc((err&&err.message)||'Essa foto não abriu aqui. Tire outra foto.')}</p>
+      <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Fechar</button>
+      <button class="btn" id="mCorteProntoTentar" type="button">Tirar outra foto</button></div>`);
+    $('mCorteProntoTentar').onclick=()=>iniciarCortePronto(corte.id);
+  }
+});
+async function confirmarCortePronto(id){
+  const corte=cortes.find(x=>x.id===id);if(!corte||!_fotoCortePronto)return;
+  const btn=$('mCorteProntoConfirmar');if(btn){btn.disabled=true;btn.textContent='Concluindo…';}
+  const dados={status:'finalizado',finished_photo_data:_fotoCortePronto,
+    finished_photo_at:new Date().toISOString(),finished_by:eu.id,
+    finished_ai_summary:_resumoCortePronto||null};
+  const {data,error}=await sb.from('cuts').update(dados).eq('id',id).select();
+  if(error){
+    if(btn){btn.disabled=false;btn.textContent='Confirmar corte concluído';}
+    if(/finished_|column|schema cache/i.test(error.message||''))
+      return bloqueioPop('Corte NÃO concluído: falta rodar no banco o SQL da foto do corte pronto. Avise o Arthur.');
+    return toast(traduzErro(error.message));
+  }
+  if(!data||!data.length)return bloqueioPop('Não concluiu: sem permissão nesse corte/semana. Obrigado.');
+  Object.assign(corte,dados,{tem_foto_pronto:true});
+  // Próximo da fila passa automaticamente para Em andamento.
+  const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo');
+  let textoProx='Não tinha próximo da fila.';
+  if(prox){
+    const r=await sb.from('cuts').update({status:'andamento'}).eq('id',prox.id).select();
+    if(!r.error&&r.data&&r.data.length){prox.status='andamento';
+      textoProx='“'+prox.title+'” passou para Em andamento e a equipe foi avisada no sininho.';}
+    else textoProx='O corte foi concluído, mas não consegui passar “'+prox.title+'” para Em andamento. Passe na mão na lista.';
+  }
+  fecharModal();
+  toast('Corte concluído com foto salva. '+textoProx);
+  desenharCortes();desenharQuadro();carregarTudo(true);carregarNotificacoes();
+}
+window.verFotoCortePronto=async id=>{
+  modal('<h2>Foto do corte pronto</h2><p style="margin-top:8px">Carregando…</p>');
+  try{
+    const {data,error}=await sb.from('cuts')
+      .select('title,finished_photo_data,finished_photo_at,finished_by,finished_ai_summary')
+      .eq('id',id).maybeSingle();
+    if(error||!data||!data.finished_photo_data)throw error||new Error('sem foto');
+    let quem='';
+    if(data.finished_by){const perfis=await buscarPerfis([data.finished_by]);
+      quem=perfis[data.finished_by]&&perfis[data.finished_by].full_name||'';}
+    const quando=data.finished_photo_at?new Date(data.finished_photo_at).toLocaleString('pt-BR'):'';
+    modal(`<h2>✅ ${esc(data.title)} — corte pronto</h2>
+      <img class="grande" src="${data.finished_photo_data}" alt="Foto do corte pronto" style="margin-top:10px">
+      ${quem||quando?`<p style="margin-top:10px">Confirmado por <b>${esc(quem||'equipe')}</b>${quando?' em '+esc(quando):''}.</p>`:''}
+      ${data.finished_ai_summary?`<div class="aviso" style="margin-top:10px">${esc(data.finished_ai_summary)}</div>`:''}
+      <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
+  }catch(e){
+    modal(`<h2>Foto do corte pronto</h2><p style="margin-top:8px">Não consegui carregar essa foto agora.</p>
+      <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
+  }
+};
+
 window.mudarStatusCorte=async(id,novo)=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const c=cortes.find(x=>x.id===id);if(!c||statusDoCorte(c)===novo)return;
@@ -3542,7 +4322,8 @@ window.verCortesSemana=async weekId=>{
   if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção veem isso. Obrigado.');
   const w=semanasTodas.find(x=>x.id===weekId);if(!w)return;
   modal('<h2>Carregando cortes…</h2>');
-  const {data:cs}=await sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',weekId).order('created_at');
+  let {data:cs,error:erroCs}=await sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',weekId).order('created_at');
+  if(erroCs){const r=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date').eq('week_id',weekId).order('created_at');cs=r.data;}
   const lista=ordenarCortes(cs||[]);
   let ps=[],bs=[];
   if(lista.length){
@@ -3559,7 +4340,9 @@ window.verCortesSemana=async weekId=>{
       const sel=meus.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
       const tot=meus.reduce((a,p)=>a+p.qty,0);
       return `<div class="linha"><span>${esc(c.title)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span></span>
-        <button class="btn pequeno perigo" onclick="apagarCorteOutraSemana('${c.id}')">Apagar</button></div>`;}).join('')
+        <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        ${c.finished_photo_at?`<button class="btn pequeno sec" onclick="verFotoCortePronto('${c.id}')">✅ Foto pronto</button>`:''}
+        <button class="btn pequeno perigo" onclick="apagarCorteOutraSemana('${c.id}')">Apagar</button></span></div>`;}).join('')
       :'<p style="margin-top:8px">Nenhum corte nesta semana.</p>'}
     <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
 };
@@ -3602,13 +4385,14 @@ function desenharQuadro(){
       <span>${i+1}º · ${esc(c.title)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}</span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
       ||'<div class="q-linha">Sem cortes ainda</div>';
   }
-  const pt=ehAuxiliar()?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
+  const pt=(ehAuxiliar()||ehPatroes())?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
     <span><span class="t-verde">T</span> <span class="t-verde">${total.toLocaleString('pt-BR')}</span></span></div>`;
   $('quadroArea').innerHTML=`<div class="quadro">${centro}${linhas}${pt}</div>`;
   $('resumoSemana').innerHTML=`<p class="resumo-txt">${total.toLocaleString('pt-BR')} peças em ${cortes.length} corte${cortes.length===1?'':'s'} nesta semana. Mande o resumo para quem você quiser no WhatsApp.</p>`
     +cortes.map((c,i)=>`<div class="linha"><span>${i+1}º · ${esc(c.title)} ${seloStatus(c)}</span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
     +`<div class="linha total"><span>Total</span><span>${total.toLocaleString('pt-BR')} peças</span></div>`;
-  const zr=$('zapRotulo');if(zr)zr.textContent=ehAuxiliar()?'Incluir quanto vou receber':'Incluir quanto vou receber ('+dinheiro(meuGanhoSemana())+')';
+  const zr=$('zapRotulo');if(zr)zr.textContent=(ehAuxiliar()||ehPatroes())?'Incluir quanto vou receber':'Incluir quanto vou receber ('+dinheiro(meuGanhoSemana())+')';
+  const zapBox=$('zapComGanho');if(zapBox&&zapBox.closest('label'))zapBox.closest('label').classList.toggle('oculto',ehPatroes());
   if(ehGerente()){
     $('metaSemanaInput').value=semana.goal||'';
     $('btnTravar').textContent=semana.locked?'Destravar semana':'Travar semana';
@@ -3623,16 +4407,19 @@ $('btnZap').onclick=()=>{
   let txt=`Smart Produções — Semana ${semana.week_no} ${MESES[semana.month-1]}\n`
     +cortes.map(c=>`• ${c.title}: ${pecasSelecionadas(c.id)} peças`).join('\n')
     +`\nTotal: ${totalSemana()} peças`;
-  if($('zapComGanho').checked&&!ehAuxiliar())txt+=`\nVou receber: ${dinheiro(meuGanhoSemana())}`;
+  if($('zapComGanho').checked&&!ehAuxiliar()&&!ehPatroes())txt+=`\nVou receber: ${dinheiro(meuGanhoSemana())}`;
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 };
 async function salvarMeta(bruto){
-  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(!podeMudarMeta())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const g=parseInt(bruto,10);
   if(!(g>0))return toast('Escreva a quantidade da meta. Ex.: 2000');
-  const {data,error}=await sb.from('weeks').update({goal:g}).eq('id',semana.id).select();
-  if(error)return toast(traduzErro(error.message));
-  if(!data||!data.length)return bloqueioPop('Não salvou a meta: sem permissão no banco. Avise o Arthur. Obrigado.');
+  let r=await sb.rpc('set_week_goal',{p_week_id:semana.id,p_goal:g});
+  if(r.error&&ehGerente()&&/set_week_goal|function|schema cache/i.test(r.error.message||''))
+    r=await sb.from('weeks').update({goal:g}).eq('id',semana.id).select();
+  const {data,error}=r;
+  if(error)return toast(ehPatroes()?'Não salvou a meta: falta rodar o SQL novo dos Patrões no banco. Avise o Arthur.':traduzErro(error.message));
+  if(data!==null&&Array.isArray(data)&&!data.length)return bloqueioPop('Não salvou a meta: sem permissão no banco. Avise o Arthur. Obrigado.');
   ['metaTopoInput','metaSemanaInput'].forEach(id=>{const el=$(id);if(el)delete el.dataset.editando;});
   semana.goal=g;toast('Meta salva: '+g.toLocaleString('pt-BR')+' peças.');carregarTudo(true);
 }
@@ -3685,7 +4472,7 @@ function dadosHistorico(){
     if(!ajustes)return 0;
     if(ajustes.pay_type==='diaria')return Number(ajustes.daily_value||0)*6;
     if(ajustes.pay_type==='semana')return Number(ajustes.weekly_value||0);
-    if(ehAuxiliar())return 0;
+    if(ehAuxiliar()||ehPatroes())return 0;
     return lista.reduce((s,c)=>{const n=porCorte[c.id]||0,b=bonus[c.id]||{bonus_per_piece:0,people:6};
       return s+n*valorPecaDoCorte(c)+n*Number(b.bonus_per_piece||0)/Math.max(1,b.people||6);},0);
   };
@@ -3716,7 +4503,7 @@ function desenharHistorico(){
     <button type="button" class="${historicoModo==='meses'?'sel':''}" onclick="mudarGraficoHistorico('meses')">Meses</button></div>
     ${serie.length?`<div class="grafico-hist">${serie.map(x=>`<button type="button" class="grafico-col ${x.chave===historicoSelecionado?'sel':''}" onclick="selecionarGraficoHistorico('${x.chave}')" aria-label="${esc(x.titulo)}: ${x.pecas} peças">
       <span class="grafico-valor">${x.pecas.toLocaleString('pt-BR')}</span><span class="grafico-barra" style="height:${Math.max(8,Math.round(x.pecas/max*130))}px"></span><span class="grafico-rotulo">${esc(x.rotulo)}</span></button>`).join('')}</div>
-    <div class="grafico-info"><b>${esc(sel.titulo)}</b>: ${sel.pecas.toLocaleString('pt-BR')} peças · meu ganho ${dinheiro(sel.ganho)} <span class="sub">(só você vê o ganho)</span></div>${comparacao}`
+    <div class="grafico-info"><b>${esc(sel.titulo)}</b>: ${sel.pecas.toLocaleString('pt-BR')} peças${ehPatroes()?'':' · meu ganho '+dinheiro(sel.ganho)+' <span class="sub">(só você vê o ganho)</span>'}</div>${comparacao}`
     :'<p>Sem produção registrada ainda.</p>'}</div>`;
   $('historicoSemanas').innerHTML=meses.map(m=>{
     const recorde=Math.max(0,...m.semanas.map(w=>w.pecas));
@@ -3727,20 +4514,39 @@ function desenharHistorico(){
       const estado=w.id===semana.id?'atual':w.closed?'encerrada':'aberta';
       const escolha=w.close_choice?` · escolha: ${w.close_choice==='sexta'?'encerrou sexta':'foi até sábado'}`:'';
       return `<div class="hist-semana ${ehRecorde?'recorde':''}">
-        <div class="hist-semana-cab"><b>${ehRecorde?'🏆 ':''}Semana ${w.week_no}${w.id===semana.id?' (atual)':''}</b><span><b>${w.pecas.toLocaleString('pt-BR')} peças</b> · ${dinheiro(w.ganho)}</span></div>
+        <div class="hist-semana-cab"><b>${ehRecorde?'🏆 ':''}Semana ${w.week_no}${w.id===semana.id?' (atual)':''}</b><span><b>${w.pecas.toLocaleString('pt-BR')} peças</b>${ehPatroes()?'':' · '+dinheiro(w.ganho)}</span></div>
         ${ehRecorde?'<div class="hist-detalhe"><b>Recorde da equipe no mês</b></div>':''}
         <div class="hist-detalhe">${estado}${w.locked?' · travada':''}${escolha}${w.goal?' · meta '+w.goal.toLocaleString('pt-BR'):''}</div>
         <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>esc(c.title)).join(' · '):'Nenhum corte lançado.'}</div>
         ${ehGerente()?`<button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}</div>`;
     }).join('');
     return `<div class="hist-mes"><div class="hist-mes-cab"><h3>${MESES[m.month-1]} ${m.year}</h3>
-      <span class="hist-mes-total">${m.pecas.toLocaleString('pt-BR')} peças · ${dinheiro(m.ganho)}</span></div>${semanasHtml}</div>`;
+      <span class="hist-mes-total">${m.pecas.toLocaleString('pt-BR')} peças${ehPatroes()?'':' · '+dinheiro(m.ganho)}</span></div>${semanasHtml}</div>`;
   }).join('')||'<div class="card"><p>Sem histórico ainda.</p></div>';
 }
 
 // ---------- Costureiro (tesoura) ----------
 function desenharCostureiro(){
   const el=$('costureiroArea');
+  if(ehPatroes()){
+    const dados=dadosHistorico();
+    const mesAtual=dados.filter(w=>w.year===semana.year&&w.month===semana.month);
+    const pecasMes=mesAtual.reduce((a,w)=>a+w.pecas,0);
+    el.innerHTML=`<h2 class="titulo-pagina">Costureiro</h2>
+      <div class="card"><h2>Produção da semana</h2>
+      <p class="pequeno-txt">Você vê a produção, sem alterar nada aqui. Bônus e ganho privado de cada pessoa não aparecem.</p>
+      <div class="linha total"><span>Peças selecionadas na semana</span><span>${totalSemana().toLocaleString('pt-BR')}</span></div>
+      <div class="linha"><span>Contando para a meta</span><b>${totalMetaSemana().toLocaleString('pt-BR')} peças</b></div>
+      <div class="linha"><span>Peças no mês</span><b>${pecasMes.toLocaleString('pt-BR')} peças</b></div></div>
+      ${cortes.length?cortes.map(c=>{
+        const ps=pacotesDoCorte(c.id);
+        return `<div class="card"><div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)} ${seloStatus(c)}</div>
+        <div class="linha"><span>Selecionado</span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>
+        <div class="linha"><span>Total do corte</span><b>${pecasTotais(c.id).toLocaleString('pt-BR')} peças</b></div>
+        ${ps.map(p=>`<div class="linha"><span>Tam. ${p.size}</span><b>${p.qty.toLocaleString('pt-BR')} peças ${p.selected?'· selecionado':'· resto'}</b></div>`).join('')}
+        </div>`;}).join(''):'<div class="card"><p>Nenhum corte nesta semana ainda.</p></div>'}`;
+    return;
+  }
   if(ehAuxiliar()){
     el.innerHTML=`<h2 class="titulo-pagina">Quanto vou receber</h2><div class="card"><h2>Costureiro</h2>
       <div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é costureiro e nem gerente de produção. Essa parte está restrita somente a esses cargos. Obrigado.</div></div></div>
@@ -3958,10 +4764,10 @@ function desenharSugestoes(){
   $('listaSugestoes').innerHTML=sugestoes.length?sugestoes.map(s=>{
     const u=usuarios.find(x=>x.id===s.user_id);
     const foto=u&&typeof u.photo_data==='string'&&u.photo_data.startsWith('data:image/')?u.photo_data:'';
-    const categoria=u?(u.category==='gerente'?'gerente de produção':u.category||'sem categoria'):'';
+    const categoria=u?rotuloCategoria(u.category):'';
     return `<div class="usuario">${foto?`<img src="${esc(foto)}" alt="">`:''}<div style="flex:1">
      <div class="nome">${esc(u?u.full_name:s.name)}</div>
-     ${u?`<div class="sub">${esc(u.email)}</div><div class="sub">${esc(categoria)}</div>`:''}
+     ${u?`<div class="sub">${esc(u.email)}</div><div>${seloCargoHTML(u.category,false)}</div>`:''}
      <div>${esc(s.text)}</div>
      <div class="sub">${new Date(s.created_at).toLocaleString('pt-BR')}</div>
      <button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarSugestao('${s.id}')">Apagar sugestão</button></div></div>`;
@@ -3984,21 +4790,97 @@ function desenharUsuarios(){
     <img src="${u.photo_data}" alt="">
     <div style="flex:1"><div class="nome">${esc(u.full_name)}</div>
     <div class="sub">${esc(u.email)}</div>
-    <div class="sub">${u.category==='gerente'?'gerente de produção':u.category||'sem categoria'}</div>
+    <div>${seloCargoHTML(u.category,u.id===eu.id&&ehDono())}</div>
     <span class="etiqueta ${u.status==='pending'?'pendente':u.status==='blocked'||u.status==='rejected'?'bloqueado':''}">${rotulo[u.status]}</span>
     ${u.termos_aceitos?'<span class="termos-check" title="Privacidade e regras de uso aceitas">Termos aceitos <span aria-hidden="true">✓</span></span>':''}
+    <div style="margin-top:9px"><button class="btn pequeno btn-historico" type="button" onclick="abrirHistoricoPerfil('${u.id}')">🕘 Histórico desta pessoa</button></div>
     ${u.id!==eu.id?`<div class="escolha" style="margin-top:9px">
       ${u.status!=='approved'?`<button onclick="mudarUsuario('${u.id}',{status:'approved'})">Aprovar</button>`:''}
       ${u.status==='pending'?`<button onclick="mudarUsuario('${u.id}',{status:'rejected'})">Recusar</button>`:''}
-      <button class="${u.category==='gerente'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'gerente'})">Gerente de produção</button>
-      <button class="${u.category==='costureiro'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'costureiro'})">Costureiro</button>
-      <button class="${u.category==='auxiliar'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'auxiliar'})">Auxiliar</button>
+      <button class="cargo-gerente ${u.category==='gerente'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'gerente'})">Gerente de produção</button>
+      <button class="cargo-costureiro ${u.category==='costureiro'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'costureiro'})">Costureiro</button>
+      <button class="cargo-auxiliar ${u.category==='auxiliar'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'auxiliar'})">Auxiliar</button>
+      <button class="cargo-patroes ${u.category==='patroes'?'sel':''}" onclick="mudarUsuario('${u.id}',{category:'patroes'})">Patrões</button>
       ${u.status==='blocked'
-        ?`<button onclick="mudarUsuario('${u.id}',{status:'approved'})">Desbloquear</button>`
-        :`<button onclick="bloquearUsuario('${u.id}','${esc(u.full_name)}')">Bloquear</button>`}
+        ?`<button class="btn-desbloquear" onclick="mudarUsuario('${u.id}',{status:'approved'})">Desbloquear</button>`
+        :`<button class="btn-bloquear" onclick="bloquearUsuario('${u.id}','${esc(u.full_name)}')">Bloquear</button>`}
     </div>`:''}
     </div></div>`).join('')||'Nenhum usuário ainda.';
+  $('listaUsuarios').innerHTML+=`<div class="card" style="margin-top:18px"><h2>Histórico / auditoria</h2>
+    <p class="pequeno-txt">Só você vê. Mostra quem alterou o quê e quando, com antes/depois quando existe. Ganho privado e valor por peça não entram. Registro guardado por 180 dias; usuário não apaga nem edita.</p>
+    <button class="btn bloco" type="button" onclick="abrirAuditoria()">Ver histórico de todo mundo</button></div>`;
 }
+let _auditoriaPessoa='',_auditoriaDias=30;
+function rotuloValorAuditoria(valor){
+  if(valor===null||valor===undefined)return '—';
+  if(typeof valor==='boolean')return valor?'sim':'não';
+  if(Array.isArray(valor))return valor.map(rotuloValorAuditoria).join(', ')||'—';
+  if(typeof valor==='object')return Object.entries(valor).map(([k,v])=>k+': '+rotuloValorAuditoria(v)).join(' · ')||'—';
+  return String(valor);
+}
+async function buscarAuditoria(){
+  await sb.rpc('prune_audit_log').catch(()=>{});
+  let q=sb.from('audit_log')
+    .select('id,actor_id,actor_name,target_user_id,action,entity_type,summary,before_data,after_data,created_at')
+    .order('created_at',{ascending:false}).limit(200);
+  if(_auditoriaPessoa)q=q.or('actor_id.eq.'+_auditoriaPessoa+',target_user_id.eq.'+_auditoriaPessoa);
+  if(_auditoriaDias>0){
+    const desde=new Date(Date.now()-_auditoriaDias*86400000).toISOString();
+    q=q.gte('created_at',desde);
+  }
+  const {data,error}=await q;
+  if(error)throw error;
+  return data||[];
+}
+async function desenharAuditoria(){
+  const box=$('auditoriaLista');if(!box)return;
+  box.innerHTML='<p>Carregando histórico…</p>';
+  try{
+    const lista=await buscarAuditoria();
+    box.innerHTML=lista.length?lista.map(x=>{
+      const quando=x.created_at?new Date(x.created_at).toLocaleString('pt-BR'):''; 
+      const antes=x.before_data&&Object.keys(x.before_data).length
+        ?'<div><b>Antes:</b> '+esc(rotuloValorAuditoria(x.before_data))+'</div>':'';
+      const depois=x.after_data&&Object.keys(x.after_data).length
+        ?'<div><b>Depois:</b> '+esc(rotuloValorAuditoria(x.after_data))+'</div>':'';
+      return `<div class="auditoria-item"><b>${esc(x.actor_name||'Sistema')}</b> · ${esc(x.summary||x.action)}
+        <div class="quando">${esc(quando)}</div>
+        ${(antes||depois)?'<div class="auditoria-antes-depois">'+antes+depois+'</div>':''}</div>`;
+    }).join(''):'<p>Nenhum registro nesse filtro ainda. O histórico começa a gravar depois do SQL novo.</p>';
+  }catch(e){
+    box.innerHTML='<div class="erro">Não consegui carregar o histórico. Se o SQL novo ainda não rodou, ele aparece depois de rodar.</div>';
+  }
+}
+window.abrirAuditoria=async(pessoaId)=>{
+  if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
+  _auditoriaPessoa=pessoaId||'';_auditoriaDias=30;
+  const pessoas=[{id:'',full_name:'Todo mundo'},...usuarios];
+  modal(`<h2>Histórico / auditoria</h2>
+    <p class="pequeno-txt" style="margin-top:6px">Só você vê. Retenção de 180 dias. Ganho privado não entra.</p>
+    <div class="auditoria-filtros">
+      <div><b>Pessoa</b><div class="auditoria-pessoas" id="auditoriaPessoas">
+        ${pessoas.map(u=>`<button type="button" data-pessoa="${u.id}" class="${u.id===_auditoriaPessoa?'sel':''}">${esc(u.full_name)}</button>`).join('')}
+      </div></div>
+      <div><b>Data</b><div class="auditoria-datas" id="auditoriaDatas">
+        ${[[1,'Hoje'],[7,'7 dias'],[30,'30 dias'],[0,'Tudo']].map(([d,r])=>
+          `<button type="button" data-dias="${d}" class="${d===_auditoriaDias?'sel':''}">${r}</button>`).join('')}
+      </div></div>
+    </div>
+    <div id="auditoriaLista"></div>
+    <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
+  $('auditoriaPessoas').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    _auditoriaPessoa=b.dataset.pessoa;
+    $('auditoriaPessoas').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));
+    desenharAuditoria();
+  });
+  $('auditoriaDatas').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    _auditoriaDias=+b.dataset.dias;
+    $('auditoriaDatas').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));
+    desenharAuditoria();
+  });
+  desenharAuditoria();
+};
+window.abrirHistoricoPerfil=id=>abrirAuditoria(id);
 window.mudarUsuario=async(id,campos)=>{
   if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
   const {error}=await sb.from('profiles').update(campos).eq('id',id);
@@ -4016,6 +4898,8 @@ document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=async()=>{
   window.scrollTo({top:0});
   await garantirDadosAba(b.dataset.pag);
   desenharMeta();desenharAba(b.dataset.pag);
+  if(b.dataset.pag==='notinha'&&ehPatroes())
+    bloqueioPop('Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.');
 });
 
 // ---------- Atualização automática (sem deslogar) ----------
@@ -4213,7 +5097,7 @@ function abrirChatIA(){
   if(!chatIAAbertoUmaVez){chatIAAbertoUmaVez=true;
     const nome=(perfil&&perfil.full_name||'').split(' ')[0];
     bolhaIA('Oi'+(nome?', '+nome:'')+'! Sou a Smart Jeans ✨\nPergunte do seu jeito: meta, ganho, “se eu fizer mais 354 peças?”, contas ou dúvida geral. Eu explico e calculo com os seus dados.');
-    if(!ehAuxiliar()&&ajustes&&ajustes.pay_type==='peca'&&!valorPecaSalvo){
+    if(!ehAuxiliar()&&!ehPatroes()&&ajustes&&ajustes.pay_type==='peca'&&!valorPecaSalvo){
       aguardandoValorPeca=true;
       bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
     }
@@ -4315,6 +5199,7 @@ function simulacaoPecasIA(pergunta){
       :dif<0?'• Meta de '+fmt(meta)+': passa '+fmt(Math.abs(dif))+' peças. 🎉'
       :'• Meta de '+fmt(meta)+': bate a meta certinha. 🎉');
   }else linhas.push('• Ainda não tem meta definida nesta semana.');
+  if(ehPatroes())return linhas.join('\n');
   if(ehAuxiliar()){
     const proprio=ajustes&&ajustes.pay_type==='diaria'?Number(ajustes.daily_value||0)*6
       :ajustes&&ajustes.pay_type==='semana'?Number(ajustes.weekly_value||0):0;
@@ -4372,6 +5257,7 @@ function respostaLocalIA(pergunta){
       :('🎉 Meta batida! Tem '+total.toLocaleString('pt-BR')+' peças contando para a meta, '+(total-meta).toLocaleString('pt-BR')+' acima da meta de '+meta.toLocaleString('pt-BR')+'.'+notaFila);
   }
   if(!livre&&/(quanto (eu )?vou (ganhar|receber)|meu ganho|quanto ganho|quanto recebo|meu salario)/.test(t)){
+    if(ehPatroes())return 'Na categoria Patrões eu mostro produção e meta, sem bônus e sem ganho privado de ninguém. Nesta semana são '+total.toLocaleString('pt-BR')+' peças contando para a meta'+(meta?' de '+meta.toLocaleString('pt-BR'):'')+'.';
     if(ehAuxiliar()){
       const v=ajustes&&ajustes.pay_type==='diaria'?Number(ajustes.daily_value||0)*6
         :ajustes&&ajustes.pay_type==='semana'?Number(ajustes.weekly_value||0):0;
@@ -4400,7 +5286,7 @@ async function enviarChatIA(){
   const campo=$('chatIAEntrada');const pergunta=campo.value.trim();if(!pergunta)return;
   campo.value='';bolhaIA(pergunta,true);
   const falaValor=aguardandoValorPeca||/minha pe[cç]a|valor da pe[cç]a|ganho por pe[cç]a|recebo por pe[cç]a|salva.*pe[cç]a|muda.*pe[cç]a/.test(pergunta.toLowerCase());
-  if(!ehAuxiliar()&&falaValor){
+  if(!ehAuxiliar()&&!ehPatroes()&&falaValor){
     const valor=extrairValorPeca(pergunta);
     if(valor){pedirConfirmacaoValorPeca(valor);return;}
     if(aguardandoValorPeca){bolhaIA('Não entendi o valor. Escreva só o número, por exemplo 0,50 ou 50 centavos.');return;}
@@ -4420,13 +5306,13 @@ async function enviarChatIA(){
 const AVISO_VERSAO='2026-12-30';
 function textoPrivacidadeHTML(){
   return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
-  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro ou auxiliar), cortes, pacotes, peças, meta, bônus do corte, recados, sugestões e, só para você, seu valor por peça, diária/semana e ganho calculado. A senha fica no serviço de login (Supabase) e não aparece para o dono nem para a equipe.</p>
+  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, recados, notificações do sininho, sugestões, histórico de alterações da produção (só o dono vê, por 180 dias, sem ganho privado) e, só para você, seu valor por peça, diária/semana e ganho calculado. A senha fica no serviço de login (Supabase) e não aparece para o dono nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor por peça e seu ganho não são mostrados para outra pessoa; auxiliar não vê bônus de costureiro.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do dono, para aprovar e organizar. Sugestão recebida só o dono lê. Recado selecionado só quem foi marcado e quem mandou.</p>
   <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha, foto do perfil e ganho de outra pessoa não são enviados. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Sugestão, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao dono; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar no perfil.</p>
-  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; só o dono aprova, bloqueia, escolhe categoria e lê sugestões. Quem sair da equipe pode ser bloqueado pelo dono.</p>
+  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta, mandam recado e sugerem pacotes sem editar corte; só o dono aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo dono.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
   <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>
   </div>`;
@@ -4456,14 +5342,14 @@ function exigirAceiteRegras(){
       $('btnConcordo').onclick=async()=>{
         const b=$('btnConcordo');b.disabled=true;b.textContent='Salvando…';
         const agora=new Date().toISOString();
-        const {data,error}=await sb.from('profiles')
-          .update({consent_version:AVISO_VERSAO,consent_at:agora}).eq('id',eu.id)
-          .select('consent_version,consent_at').maybeSingle();
-        if(error||!data||data.consent_version!==AVISO_VERSAO){
+        const {error}=await sb.from('profiles')
+          .update({consent_version:AVISO_VERSAO,consent_at:agora}).eq('id',eu.id);
+        if(!error)await carregarMeuConsentimento(perfil);
+        if(error||perfil.consent_version!==AVISO_VERSAO){
           $('aceiteMsg').innerHTML='<div class="erro" style="margin-top:10px">Não consegui gravar seu aceite agora. Confira a internet e toque em Concordo de novo. Se continuar, avise o João/Arthur. Você também pode sair da conta abaixo.</div>';
           b.disabled=false;b.textContent='Concordo';return;
         }
-        perfil.consent_version=data.consent_version;perfil.consent_at=data.consent_at;atualizarCheckTermos();
+        atualizarCheckTermos();
         fecharModal(true);res(true);
       };
     };

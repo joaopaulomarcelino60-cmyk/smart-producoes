@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-62">
+<meta name="app-version" content="2026-12-30-64">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1100,6 +1100,10 @@ body.notif-tela-aberta{overflow:hidden}
  overscroll-behavior:contain;scrollbar-gutter:stable;
  padding:2px 4px calc(34px + env(safe-area-inset-bottom)) 2px;
  scrollbar-width:thin;scrollbar-color:#e8821e rgba(232,130,30,.16)}
+/* Versão 63: espaço livre grande depois da última notificação, para rolar
+   até ela chegar pelo menos ao meio da tela, sem ficar metade escondida. */
+.modal-fundo.notif-tela-cheia .notif-lista::after{content:"";display:block;
+ height:55dvh;min-height:320px;pointer-events:none}
 .modal-fundo.notif-tela-cheia .notif-lista::-webkit-scrollbar{width:8px}
 .modal-fundo.notif-tela-cheia .notif-lista::-webkit-scrollbar-track{
  background:rgba(232,130,30,.14);border-radius:999px}
@@ -1552,7 +1556,7 @@ details.quadro-ferramentas[open] .quadro-ferramentas-seta{transform:rotate(180de
         <h2>Resumo da semana</h2>
         <div id="resumoSemana"></div>
         <label class="pacote"><input type="checkbox" id="zapComGanho"> <span id="zapRotulo">Incluir quanto vou receber</span></label>
-        <p class="pequeno-txt">Sem marcar, vai só a produção: cortes, peças e meta. O seu ganho é privado e só vai se você marcar.</p>
+        <p class="pequeno-txt">Sem marcar, vai só a produção: cortes, peças e meta. Marcando, vão também as contas detalhadas do seu ganho. O seu ganho é privado e só vai se você marcar.</p>
         <button class="btn bloco verde" id="btnZap">💬 Compartilhar no WhatsApp</button>
       </div>
       <p class="nota-quadro">No quadro vai o total conferido da nota: se selecionar só alguns pacotes, vai só o valor dos selecionados; se selecionar tudo, vai o valor completo.</p>
@@ -4713,11 +4717,49 @@ document.querySelectorAll('#filtroQuadro button').forEach(b=>b.onclick=()=>{
   filtroQuadro=b.dataset.f;
   document.querySelectorAll('#filtroQuadro button').forEach(x=>x.classList.toggle('sel',x===b));
   desenharQuadro();});
-$('btnZap').onclick=()=>{
+// Versão 64: resumo do WhatsApp com as contas detalhadas do próprio ganho,
+// somente quando a pessoa marca a caixinha. Patrões nunca levam ganho/bônus;
+// auxiliar leva só a própria diária/semana, sem bônus de costureiro.
+function montarTextoResumoWhatsApp(incluirGanho){
+  const num=n=>Number(n||0).toLocaleString('pt-BR');
   let txt=`Smart Produções — Semana ${semana.week_no} ${MESES[semana.month-1]}\n`
-    +cortes.map(c=>`• ${c.title}: ${pecasSelecionadas(c.id)} peças`).join('\n')
-    +`\nTotal: ${totalSemana()} peças`;
-  if($('zapComGanho').checked&&!ehAuxiliar()&&!ehPatroes())txt+=`\nVou receber: ${dinheiro(meuGanhoSemana())}`;
+    +cortes.map(c=>`• ${c.title}: ${num(pecasSelecionadas(c.id))} peças`).join('\n')
+    +(cortes.length?'\n':'')+`Total: ${num(totalSemana())} peças`;
+  if(!incluirGanho||ehPatroes())return txt;
+  if(ehAuxiliar()||ajustes.pay_type==='diaria'||ajustes.pay_type==='semana'){
+    if(ajustes.pay_type==='diaria'){
+      const diaria=Number(ajustes.daily_value||0);
+      txt+=`\n\nMinha conta:\n• Diária: ${dinheiro(diaria)} × 6 dias = ${dinheiro(diaria*6)}`
+        +`\nTotal final que vou receber: ${dinheiro(diaria*6)}`;
+    }else if(ajustes.pay_type==='semana'){
+      const valorSemana=Number(ajustes.weekly_value||0);
+      txt+=`\n\nMinha conta:\n• Valor da semana: ${dinheiro(valorSemana)}`
+        +`\nTotal final que vou receber: ${dinheiro(valorSemana)}`;
+    }else{
+      txt+='\n\nMinha conta: meu valor de diária/semana ainda não foi salvo no aplicativo.';
+    }
+    return txt;
+  }
+  let somaPecas=0,somaBonus=0;
+  const contas=cortes.map(c=>{
+    const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
+    const bonusPorPeca=Number(b.bonus_per_piece||0);
+    const pessoas=Math.max(1,b.people||6);
+    somaPecas+=g.base;somaBonus+=g.bonusDividido;
+    return `• ${c.title}: ${num(g.pecas)} peças\n`
+      +`  Peças: ${num(g.pecas)} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)}\n`
+      +`  Bônus: ${num(g.pecas)} × ${dinheiro(bonusPorPeca)} = ${dinheiro(g.pecas*bonusPorPeca)} ÷ ${pessoas} ${pessoas===1?'pessoa':'pessoas'} = ${dinheiro(g.bonusDividido)}\n`
+      +`  Pré-total deste corte: ${dinheiro(g.base)} + ${dinheiro(g.bonusDividido)} = ${dinheiro(g.preTotal)}`;
+  });
+  txt+='\n\nMinha conta (só meu ganho):'
+    +(contas.length?'\n'+contas.join('\n'):'\n• Nenhum corte nesta semana.')
+    +`\nSoma das peças: ${dinheiro(somaPecas)}`
+    +`\nSoma dos bônus divididos: ${dinheiro(somaBonus)}`
+    +`\nTotal final que vou receber: ${dinheiro(somaPecas)} + ${dinheiro(somaBonus)} = ${dinheiro(meuGanhoSemana())}`;
+  return txt;
+}
+$('btnZap').onclick=()=>{
+  const txt=montarTextoResumoWhatsApp($('zapComGanho').checked);
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 };
 async function salvarMeta(bruto){

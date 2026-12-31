@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d3a5f">
+<meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-28">
+<meta name="app-version" content="2026-12-30-29">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -85,7 +85,7 @@ nav#abas button.sel{color:#ffb25e}
 .linha.total{font-weight:800;font-size:18px;border-top:2px dashed var(--laranja);margin-top:8px;padding-top:11px}
 .quadro{background:linear-gradient(170deg,#256b45,#1a4f33);border:12px solid #7a5230;border-radius:8px;
  box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 4px 14px rgba(0,0,0,.35);padding:16px;color:#f4f1e6;
- font-family:'Segoe Print','Comic Sans MS',cursive;margin-bottom:14px}
+ font-family:Arial,Helvetica,sans-serif;margin-bottom:14px}
 .quadro h2{text-align:center;font-size:19px;margin-bottom:6px}
 .quadro .onda{text-align:center;letter-spacing:3px;opacity:.85;margin:4px 0 10px}
 .quadro .q-linha{display:flex;justify-content:space-between;font-size:17px;padding:5px 2px}
@@ -137,7 +137,7 @@ nav#abas button.sel{color:#ffb25e}
  box-shadow:inset 0 0 0 3px rgba(0,0,0,.35),inset 0 0 42px rgba(0,0,0,.45),0 14px 30px rgba(0,0,0,.38)}
 .auth-quadro:before{content:"";position:absolute;left:14px;right:14px;bottom:9px;height:5px;border-radius:99px;
  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28) 18%,rgba(255,255,255,.12) 82%,transparent)}
-.auth-nome{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:clamp(32px,9vw,46px);line-height:1.15;color:#f7f3e8;
+.auth-nome{font-family:Arial,Helvetica,sans-serif;font-size:clamp(32px,9vw,46px);line-height:1.15;color:#f7f3e8;
  text-shadow:0 0 1px rgba(255,255,255,.85),1px 1px 0 rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.45)}
 .auth-nome .giz-amarelo{color:#ffd95e}
 .auth-risco{width:min(68vw,300px);height:10px;margin:6px auto 0;display:block}
@@ -200,7 +200,7 @@ background:linear-gradient(90deg,transparent,rgba(255,255,255,.30) 18%,rgba(255,
 #abertura .coracaoGiz{position:absolute;right:clamp(20px,6vw,54px);top:clamp(20px,6vh,48px);color:#ff9db8;
 font-size:clamp(26px,7vw,42px);opacity:0;transform:rotate(9deg) scale(.7);
 text-shadow:0 0 2px rgba(255,255,255,.55);animation:coracaoGiz .35s 1.95s ease-out both}
-#abertura h1{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:clamp(40px,11vw,78px);line-height:1.18;letter-spacing:1px;color:#fdfdf8;margin:0;
+#abertura h1{font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:clamp(40px,11vw,78px);line-height:1.18;letter-spacing:1px;color:#fdfdf8;margin:0;
 text-shadow:0 0 1px rgba(255,255,255,.92),1px 1px 0 rgba(255,255,255,.35),-1px 0 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.45)}
 #abertura h1 .giz{display:inline-block;opacity:0;transform:translateY(6px) rotate(-4deg) scale(.7);filter:blur(2px);
 animation:gizEscreve .22s ease-out both;animation-delay:var(--d)}
@@ -235,7 +235,7 @@ header{background:
  radial-gradient(ellipse at 18% 0%,rgba(255,255,255,.10),transparent 45%),
  linear-gradient(165deg,#274d3d,#17392c 60%,#102a20);
  border-bottom:6px solid #8a5a2b;box-shadow:0 8px 22px rgba(0,0,0,.35)}
-header h1{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:23px;color:#f7f3e8;
+header h1{font-family:Arial,Helvetica,sans-serif;font-size:23px;color:#f7f3e8;
  text-shadow:0 0 1px rgba(255,255,255,.8),1px 1px 0 rgba(255,255,255,.3)}
 header .data{color:#ffe9c9;font-weight:600}
 header .quem .nome{color:#fff}header .quem .cat{color:#ffd95e}
@@ -274,7 +274,7 @@ nav#abas button{margin:6px 3px;border-radius:14px;color:#dbe8f5}
 nav#abas button.sel{background:linear-gradient(180deg,#ffb35c,var(--laranja) 62%,#cf6d0d);color:#fff;
  box-shadow:0 6px 16px rgba(232,130,30,.45)}
 #toast{background:linear-gradient(165deg,#274d3d,#17392c);border:3px dashed #ffb35c;border-radius:16px;
- font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive}
+ font-family:Arial,Helvetica,sans-serif}
 .modal{background:linear-gradient(175deg,#fff,#fffaf2);border:3px dashed rgba(232,130,30,.6);border-radius:20px;
  box-shadow:0 18px 42px rgba(0,0,0,.45)}
 .modal img.grande{border:3px dashed var(--laranja);border-radius:14px}
@@ -475,9 +475,190 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
  header .sair{padding:10px 11px;font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){.btn,.btn-foto,.btn-galeria{transition:none}}
-/* Quadro legível: Arial 14 em todo o quadro, sem letra cursiva */
-.quadro,.quadro *{font-family:Arial,Helvetica,sans-serif!important;font-size:14px!important;line-height:1.45}
-.quadro h2,.quadro .pt,.quadro .q-linha b{font-weight:700}
+/* Quadro legível: Arial, letra de forma, título e número grandes */
+.quadro,.quadro *{font-family:Arial,Helvetica,sans-serif!important;line-height:1.4}
+
+/* ===== Visual igual aos prints do Muse (2026-12-30) =====
+   Jeans claro, cartões brancos arredondados, marrom/laranja, abas brancas.
+   Nenhuma letra cursiva em lugar nenhum: só letra de forma. */
+*{font-family:Arial,Helvetica,sans-serif!important}
+html{background:#6d8cae}
+body{color:#3d4756;background:
+ repeating-linear-gradient(45deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.10) 1px 2px,transparent 2px 4px),
+ repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px),
+ repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),
+ radial-gradient(ellipse 70% 40% at 25% 8%,rgba(210,230,250,.35),transparent 62%),
+ linear-gradient(160deg,#7d9cbd 0%,#6486ab 45%,#52749c 100%);
+ background-attachment:fixed;padding-bottom:104px}
+body::before{display:none}
+main{max-width:640px;padding:14px 14px 22px}
+/* Data em pílula branca, como nos prints */
+header{position:static;max-width:612px;margin:14px auto 0;background:#fff;color:#a64b00;
+ border:2px solid #e0a05c;border-radius:30px;padding:16px 20px;box-shadow:0 8px 22px rgba(20,40,70,.28)}
+header h1{display:none}
+header .data{color:#a64b00;font-size:18px;font-weight:700}
+header .data::before{content:"📅 "}
+.data-linha{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pilula-semana{background:#f7e8d5;color:#a64b00;font-weight:700;border-radius:999px;padding:7px 14px;font-size:15px}
+.btn-atualizar{margin-left:auto;background:#f7e8d5;color:#a64b00;border:none;border-radius:999px;
+ padding:9px 18px;font-size:16px;font-weight:700;cursor:pointer;min-height:42px}
+.btn-atualizar:active{transform:scale(.97)}
+/* Cartões brancos arredondados, borda laranja fina, título marrom */
+.card,.meta-topo,.recado{background:#fff;border:2px solid #e0a05c;border-radius:28px;
+ padding:22px 20px;margin-bottom:18px;box-shadow:0 8px 22px rgba(20,40,70,.25)}
+.card::after,.meta-topo::after,.recado::after{display:none}
+.card h2,.modal h2{color:#a64b00;font-size:23px;font-weight:800;border:none;padding:0;margin-bottom:12px}
+.card h3{color:#a64b00;font-size:18px}
+.card p{color:#5a6a7a;font-size:17px;line-height:1.45}
+label{color:#a64b00;font-size:16px;font-weight:700}
+.pequeno-txt{color:#5a6a7a;font-size:15px}
+.titulo-pagina{color:#fff;font-size:29px;font-weight:800;margin:22px 2px 6px;text-shadow:0 2px 8px rgba(20,40,70,.45)}
+.sub-pagina{color:#eef4fb;font-size:17px;margin:0 2px 16px;text-shadow:0 1px 5px rgba(20,40,70,.5)}
+/* Botões marrons dos prints */
+.btn{background:#a64b00;color:#fff;border:none;outline:none;border-radius:18px;min-height:58px;
+ padding:15px 19px;font-size:18px;font-weight:700;box-shadow:0 6px 16px rgba(120,60,0,.30)}
+.btn.sec{background:#fff;color:#a64b00;border:2px solid #e0a05c;box-shadow:none}
+.btn.verde{background:#0a8a5f;box-shadow:0 6px 16px rgba(0,110,70,.30)}
+.btn.perigo{background:#b3402a}
+.btn.pequeno{min-height:46px;font-size:15px;border-radius:14px;padding:10px 14px}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],textarea{
+ border:2px solid #dcc7b2;border-radius:16px;background:#fff;color:#3d4756;font-size:17px;min-height:56px;padding:14px 16px}
+input:focus,textarea:focus{border-color:#a64b00;box-shadow:0 0 0 4px rgba(166,75,0,.15)}
+.escolha button{border:2px solid #e5d3bf;border-radius:999px;background:#fdf6ec;color:#a64b00;
+ min-height:52px;font-size:16px;font-weight:700;outline:none}
+.escolha button.sel{background:#a64b00;border-color:#a64b00;color:#fff;box-shadow:none}
+.escolha.tamanhos button,.escolha.pessoas button,.escolha.pessoas-padrao button{border-radius:999px}
+.escolha.pessoas button,.escolha.pessoas-padrao button{width:52px;height:52px;padding:0;border-radius:50%;
+ background:#f7e8d5;border:none;color:#3d4756;font-size:17px}
+.escolha.pessoas button.sel,.escolha.pessoas-padrao button.sel{background:#a64b00;color:#fff}
+/* Abas brancas, ícones marrom/cinza, selecionada marrom com risquinho */
+nav#abas{background:#fff;border-top:1px solid #d9e2ec;box-shadow:0 -6px 20px rgba(20,40,70,.22);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav#abas button{background:none;color:#5a6a7a;margin:0;border-radius:0;min-height:60px;font-size:14px;font-weight:600;position:relative}
+nav#abas button .ic{font-size:26px;filter:grayscale(1) sepia(.6) saturate(2.2) hue-rotate(-18deg);opacity:.75}
+nav#abas button.sel{background:none;color:#a64b00;box-shadow:none;outline:none;font-weight:800}
+nav#abas button.sel .ic{opacity:1}
+nav#abas button.sel::after{content:"";position:absolute;left:22%;right:22%;bottom:2px;height:4px;border-radius:99px;background:#e8821e}
+/* Recado */
+#cardRecado h2::before{content:"📣 "}
+.contador-recado{text-align:right;color:#5a6a7a;font-size:15px;margin-top:6px}
+.recado-atual{color:#5a6a7a;font-size:17px;line-height:1.45;margin-bottom:6px}
+.recado-atual .autor{color:#a64b00;font-weight:700;font-size:14px}
+/* Perfil */
+.perfil-card{display:flex;gap:16px;align-items:flex-start}
+.perfil-card img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid #e8821e;flex:none}
+.perfil-info{flex:1;min-width:0}
+.perfil-info .nome{color:#a64b00;font-size:25px;font-weight:800;line-height:1.15;overflow-wrap:break-word}
+.perfil-info .cat{color:#3d4756;font-weight:700;font-size:16px;margin-top:3px}
+.perfil-info .email{color:#5a6a7a;font-size:15px;overflow-wrap:anywhere}
+.btn-editar{background:#f7e8d5;color:#a64b00;border:none;border-radius:999px;padding:11px 22px;
+ font-size:17px;font-weight:700;cursor:pointer;flex:none}
+.link-sair{background:none;border:none;color:#a64b00;font-size:16px;font-weight:700;cursor:pointer;
+ padding:8px 0 0;text-decoration:underline}
+/* Meta */
+.meta-topo{text-align:left}
+.meta-cab{display:flex;align-items:flex-start;gap:12px}
+.meta-cab .meta-txt{flex:1;color:#a64b00;font-size:21px;font-weight:800;line-height:1.3}
+.btn-mudar-meta{background:#f7e8d5;color:#a64b00;border:none;border-radius:999px;padding:11px 18px;
+ font-size:16px;font-weight:700;cursor:pointer;flex:none}
+.meta-barra{height:20px;border-radius:999px;background:#f3e3cf;overflow:hidden;margin:16px 0 12px}
+.meta-barra i{display:block;height:100%;border-radius:999px;
+ background:repeating-linear-gradient(45deg,#c96a12 0 16px,#a64b00 16px 32px)}
+.meta-falta{color:#a64b00;font-size:18px;font-weight:700}
+/* Lançar corte: dois botões grandes + lançar na mão */
+.lancar-botoes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn-lancar-foto{background:#a64b00;color:#fff;border:none;border-radius:24px;min-height:138px;
+ font-size:19px;font-weight:700;cursor:pointer;padding:18px 12px;line-height:1.35}
+.btn-lancar-foto .ic{display:block;font-size:42px;margin-bottom:10px}
+.btn-lancar-galeria{background:#fff;color:#a64b00;border:2px solid #e0a05c}
+.btn-lancar-mao{width:100%;margin-top:14px;background:rgba(255,255,255,.45);color:#a64b00;border:none;
+ border-radius:18px;min-height:58px;font-size:18px;font-weight:700;cursor:pointer}
+.foto-tema,.auth-foto{background:#fdf6ec;border:2px dashed #e0a05c;border-radius:22px;box-shadow:none}
+.btn-foto,.btn-galeria{background:#a64b00;border:none;outline:none;border-radius:18px;min-height:58px;font-size:17px}
+/* Cortes lançados: cartão-resumo com total à direita */
+details.corte-card{background:#fff;border:2px solid #e0a05c;border-radius:26px;padding:20px;margin-bottom:16px;
+ box-shadow:0 8px 22px rgba(20,40,70,.25)}
+details.corte-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px}
+details.corte-card summary::-webkit-details-marker{display:none}
+.corte-resumo{flex:1;min-width:0}
+.corte-resumo .nome{font-size:20px;font-weight:800;color:#2c3542;overflow-wrap:break-word}
+.corte-resumo .sub{color:#5a6a7a;font-size:16px;margin-top:3px;line-height:1.4}
+.corte-total{text-align:right;flex:none}
+.corte-total .num{color:#a64b00;font-size:34px;font-weight:800;line-height:1}
+.corte-total .un{color:#5a6a7a;font-size:15px}
+.corte-seta{color:#5a6a7a;font-size:22px;flex:none;transition:transform .15s}
+details.corte-card[open ] .corte-seta{transform:rotate(180deg)}
+.corte-detalhe{margin-top:16px;border-top:2px solid #f3e3cf;padding-top:14px}
+/* Quadro: pílulas Esta semana/Todos e quadro verde */
+.pilulas-filtro{display:flex;gap:12px;margin:14px 0 18px}
+.pilulas-filtro button{border-radius:999px;border:2px solid #e0a05c;background:#fff;color:#a64b00;
+ padding:12px 24px;font-size:17px;font-weight:700;cursor:pointer;min-height:50px}
+.pilulas-filtro button.sel{background:#a64b00;border-color:#a64b00;color:#fff}
+.quadro{border-radius:18px}
+.quadro .q-centro{text-align:center;padding:8px 0}
+.quadro .q-nome{font-weight:700}
+.quadro .q-total-num{font-weight:800;color:#ffd93d}
+.quadro .q-coracao{float:right;color:#ff9db8}
+.resumo-txt{color:#5a6a7a;font-size:17px;line-height:1.45;margin-bottom:10px}
+.nota-quadro{color:#eef4fb;font-size:16px;line-height:1.5;margin:4px 2px 16px;text-shadow:0 1px 5px rgba(20,40,70,.5)}
+.hist-linha{background:#fff;border:2px solid #e0a05c;border-radius:24px;padding:18px 20px;margin-bottom:14px;
+ display:flex;align-items:center;gap:12px;box-shadow:0 8px 22px rgba(20,40,70,.22);flex-wrap:wrap}
+.hist-linha .sem{color:#a64b00;font-size:19px;font-weight:800;flex:1;min-width:130px}
+.hist-linha .tot{color:#3d4756;font-size:18px}
+/* Costureiro */
+.bonus-caixa{background:#fdf6ec;border:2px solid #e8c9a8;border-radius:22px;padding:18px;margin-top:16px}
+.bonus-caixa h3{color:#a64b00;font-size:19px;margin:0 0 10px}
+.pre-total{color:#a64b00;font-size:19px;font-weight:800;margin:12px 0}
+.total-final{background:#a64b00;border:none;color:#fff;border-radius:26px}
+.total-final .rot{font-size:17px}
+.total-final .valor{font-size:42px;font-weight:800;line-height:1.15;margin:4px 0}
+.total-final .det{font-size:16px;opacity:.95}
+.nota-costureiro{color:#eef4fb;font-size:16px;line-height:1.5;margin:4px 2px 16px;text-shadow:0 1px 5px rgba(20,40,70,.5)}
+/* Correção do bug do print: texto nunca quebra letra por letra */
+.linha{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.linha>span,.linha>b{min-width:0;overflow-wrap:break-word;word-break:normal}
+.corte-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.corte-cab .esq{flex:1 1 200px;min-width:0}
+.corte-cab .dir{text-align:right;flex:none}
+.corte-cab .dir .rot{color:#5a6a7a;font-size:14px;font-weight:700}
+.corte-cab .dir .val{color:#a64b00;font-size:30px;font-weight:800}
+.formula{color:#3d4756;font-size:16px;margin-top:6px;line-height:1.45}
+.pacote{background:#fdf6ec;border:2px solid #e8c9a8;border-radius:18px}
+.usuario{background:#fdf6ec;border:2px solid #e8c9a8;border-radius:20px}
+.modal{background:#fff;border:2px solid #e0a05c;border-radius:26px}
+#toast{background:#a64b00;border:none;border-radius:18px}
+.auth-cartao{border:2px solid #e0a05c;border-radius:28px}
+.auth-cartao:before{display:none}
+.auth-sub{color:#5a6a7a}
+#authEscolha{background:#f7e8d5;border:none;border-radius:999px}
+#authEscolha button{color:#a64b00;border-radius:999px}
+#authEscolha button.sel{background:#a64b00;box-shadow:none}
+.auth-cartao label{color:#a64b00}
+.auth-cartao .btn.bloco{background:#a64b00;box-shadow:none;border:none}
+.auth-rodape{color:#eef4fb}
+@media (max-width:380px){
+ header{margin:10px 10px 0;padding:14px 16px}header .data{font-size:16px}
+ .card,.meta-topo,.recado{padding:19px 16px;border-radius:24px}
+ .titulo-pagina{font-size:25px}.perfil-card img{width:76px;height:76px}
+ .btn-lancar-foto{min-height:124px;font-size:17px}
+ .escolha.pessoas button,.escolha.pessoas-padrao button{width:46px;height:46px}
+}
+
+/* Quadro caprichado como o print: nome, número gigante, onda, pré-total */
+.quadro{padding:26px 22px 44px;border-width:16px;border-radius:20px}
+.quadro h2{font-size:21px;text-align:left;color:#f4f1e6;margin-bottom:4px}
+.quadro .q-centro{text-align:center;padding:14px 0 6px}
+.quadro .q-nome{font-size:30px;font-weight:700;color:#ffd93d;line-height:1.25}
+.quadro .q-total-num{font-size:64px;font-weight:800;color:#ffd93d;line-height:1.1;letter-spacing:1px}
+.quadro .q-coracao{float:right;color:#ff9db8;font-size:34px;line-height:1}
+.quadro .onda{color:#f4f1e6;font-size:22px;letter-spacing:2px;margin:8px 0 14px}
+.quadro .q-linha{font-size:20px;padding:10px 2px}
+.quadro .q-linha b{font-size:24px}
+.quadro .q-status{font-size:16px}
+.quadro .q-pre{font-size:24px;font-weight:700;text-align:center;margin-top:6px}
+.quadro .q-pre .p-verm{font-size:28px}
+.quadro .q-pre-sub{text-align:center;font-size:19px;color:#f4f1e6;margin-top:2px}
+.quadro .pt{font-size:24px}
+@media (max-width:380px){.quadro .q-total-num{font-size:52px}.quadro .q-nome{font-size:26px}.quadro .q-pre{font-size:21px}}
 </style>
 </head>
 <body>
@@ -546,13 +727,9 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
 })();
 </script>
 <header>
-  <h1>✂ Smart Produções</h1>
   <div class="data" id="dataTopo"></div>
-  <div class="quem oculto" id="quemTopo">
-    <img id="fotoTopo" alt="">
-    <div><div class="nome" id="nomeTopo"></div><div class="cat" id="catTopo"></div></div>
-    <button class="btn pequeno sec sair" id="btnSair" type="button">Sair da conta</button>
-  </div>
+  <div class="data-linha"><span class="pilula-semana" id="semanaTopo"></span>
+  <button class="btn-atualizar" id="btnAtualizarTopo" type="button">↻ Atualizar</button></div>
 </header>
 
 <main>
@@ -604,18 +781,42 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
     <button class="btn bloco" id="btnSairEspera" type="button">Sair da conta</button></div></section>
 
   <div id="app" class="oculto">
-    <div class="meta-topo oculto" id="metaTopo"></div>
-
     <!-- NOTINHA -->
     <section class="pagina ativa" id="pag-notinha">
-      <div id="recadoTopo"></div>
-      <div class="card oculto" id="cardRecado">
+      <div class="card" id="cardRecado">
         <h2>Recado para a equipe</h2>
-        <textarea id="recadoTexto" placeholder="Escreva o recado para todo mundo"></textarea>
-        <button class="btn bloco" id="btnRecado">Enviar recado</button>
+        <div id="recadoTopo"></div>
+        <div id="recadoForm" class="oculto">
+          <label for="recadoTexto">Escrever recado para toda a equipe</label>
+          <textarea id="recadoTexto" maxlength="500" placeholder="Ex.: Amanhã a gente começa às 7h. Quem terminar o corte avisa aqui."></textarea>
+          <div class="contador-recado" id="recadoContador">0/500</div>
+          <button class="btn bloco" id="btnRecado">➤ Enviar recado para a equipe</button>
+          <p class="pequeno-txt" style="margin-top:12px">Só o gerente de produção e o dono enviam recado. Todo mundo aprovado vê aqui no topo, e quem estiver com o aplicativo aberto recebe o aviso na hora.</p>
+        </div>
       </div>
-      <div class="card oculto" id="cardLancar">
-        <h2>Lançar corte</h2>
+      <div class="card oculto" id="cardPerfil">
+        <div class="perfil-card">
+          <img id="fotoTopo" alt="Sua foto">
+          <div class="perfil-info">
+            <div class="nome" id="nomeTopo"></div>
+            <div class="cat" id="catTopo"></div>
+            <div class="email" id="emailTopo"></div>
+            <button class="link-sair" id="btnSair" type="button">↪ Sair da conta</button>
+          </div>
+          <button class="btn-editar" id="btnEditarPerfil" type="button">Editar</button>
+        </div>
+      </div>
+      <div class="meta-topo oculto" id="metaTopo"></div>
+      <div class="oculto" id="cardLancar">
+        <h2 class="titulo-pagina">Lançar corte</h2>
+        <p class="sub-pagina">Fotografe a notinha do posto que o aplicativo puxa os pacotes por tamanho.</p>
+        <div class="lancar-botoes">
+          <button class="btn-lancar-foto" id="btnTirarFoto" type="button"><span class="ic">📷</span>Tirar foto da notinha</button>
+          <button class="btn-lancar-foto btn-lancar-galeria" id="btnVariasGaleria" type="button"><span class="ic">🖼️</span>Várias notinhas da galeria</button>
+        </div>
+        <input type="file" id="corteCamera" accept="image/*" capture="environment" class="oculto" aria-label="Tirar foto da notinha">
+        <button class="btn-lancar-mao" id="btnLancarMao" type="button">✏️ Lançar na mão, sem foto</button>
+        <div class="card oculto" id="lancarDetalhes" style="margin-top:18px">
         <label>Nome do corte</label><input type="text" id="corteTitulo" placeholder="Ex.: Calça skinny azul">
         <label>Data da notinha</label><input type="date" id="corteData">
         <label>Foto da notinha (fica guardada atrás do botão Ver foto)</label>
@@ -645,19 +846,28 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
         </div>
         <div id="lancarMsg"></div>
         <button class="btn bloco verde" id="btnLancar">Lançar corte</button>
+        </div>
       </div>
+      <h2 class="titulo-pagina">Cortes lançados</h2>
       <div id="listaCortes"></div>
     </section>
 
     <!-- QUADRO -->
     <section class="pagina" id="pag-quadro">
+      <h2 class="titulo-pagina">Quadro de produção</h2>
+      <div class="pilulas-filtro" id="filtroQuadro">
+        <button type="button" data-f="semana" class="sel">Esta semana</button>
+        <button type="button" data-f="todos">Todos os cortes</button>
+      </div>
       <div id="quadroArea"></div>
       <div class="card">
         <h2>Resumo da semana</h2>
         <div id="resumoSemana"></div>
-        <label class="pacote"><input type="checkbox" id="zapComGanho"> Incluir quanto vou receber</label>
-        <button class="btn bloco verde" id="btnZap">Compartilhar no WhatsApp</button>
+        <label class="pacote"><input type="checkbox" id="zapComGanho"> <span id="zapRotulo">Incluir quanto vou receber</span></label>
+        <p class="pequeno-txt">Sem marcar, vai só a produção: cortes, peças e meta. O seu ganho é privado e só vai se você marcar.</p>
+        <button class="btn bloco verde" id="btnZap">💬 Compartilhar no WhatsApp</button>
       </div>
+      <p class="nota-quadro">No quadro vai o total conferido da nota: se selecionar só alguns pacotes, vai só o valor dos selecionados; se selecionar tudo, vai o valor completo.</p>
       <div class="card oculto" id="cardSemana">
         <h2>Meta e semana</h2>
         <p class="pequeno-txt">Dono e gerente de produção ajustam a meta aqui. Todo mundo vê quanto falta ou quanto passou, no topo do aplicativo.</p>
@@ -667,21 +877,20 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
           <button id="btnTravar"></button><button id="btnFecharSemana"></button>
         </div>
       </div>
-      <div class="card"><h2>Conferir foto do quadro</h2>
-        <p class="pequeno-txt">Escolha a foto do quadro físico: a IA lê os números e compara com o total do aplicativo. Sem IA, o leitor do celular tenta como reserva.</p>
-        <div class="foto-tema">
-          <div class="foto-vazia" id="quadroFotoVazia" aria-hidden="true">🖍</div>
-          <img id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida">
-          <button class="btn-foto" id="btnQuadroFoto" type="button">Escolher foto do quadro</button>
-          <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto" aria-label="Escolher foto do quadro">
-          <p class="pequeno-txt">Toque no botão grande, escolha a foto e confira a prévia aqui antes da leitura.</p>
-        </div>
+      <button class="btn bloco" id="btnQuadroFoto" type="button" style="margin-bottom:18px">📷 Conferir com foto do quadro físico</button>
+      <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto" aria-label="Escolher foto do quadro">
+      <div class="card oculto" id="cardFotoQuadro">
+        <img id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida" style="width:100%;border-radius:16px">
         <div class="leitura oculto" id="leituraQuadro"></div></div>
+      <div class="card"><h2 style="font-size:19px">Números do quadro físico, um por linha</h2>
+        <textarea id="numerosQuadro" placeholder="Exemplo:&#10;1162&#10;400"></textarea>
+        <button class="btn bloco" id="btnConferirNumeros" type="button">Conferir números digitados</button>
+        <div id="resultadoNumeros"></div></div>
       <div class="card"><h2>Organizar fila e meta com IA</h2>
         <p class="pequeno-txt">A IA sugere a ordem dos cortes, quem fica em andamento e o que falta para a meta. É só sugestão: nada muda sozinho, você confere e decide.</p>
         <button class="btn bloco" id="btnIAOrganizar" type="button">Sugerir organização com IA</button>
         <div class="leitura oculto" id="iaOrganizacao"></div></div>
-      <div class="card"><h2>Histórico de semanas</h2><div id="historicoSemanas"></div></div>
+      <h2 class="titulo-pagina">Histórico por semana</h2><div id="historicoSemanas"></div>
     </section>
 
     <!-- COSTUREIRO -->
@@ -714,11 +923,11 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
 </main>
 
 <nav id="abas" class="oculto">
-  <button data-pag="notinha" class="sel"><span class="ic">🧾</span>Notinha</button>
-  <button data-pag="quadro"><span class="ic">🖍</span>Quadro</button>
+  <button data-pag="notinha" class="sel"><span class="ic">🗒️</span>Notinha</button>
+  <button data-pag="quadro"><span class="ic">🖥️</span>Quadro</button>
   <button data-pag="costureiro"><span class="ic">✂</span>Costureiro</button>
   <button data-pag="sugestao"><span class="ic">💡</span>Sugestão</button>
-  <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👥</span>Usuários</button>
+  <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👤👤</span>Usuários</button>
 </nav>
 
 <div id="toast"></div>
@@ -768,6 +977,7 @@ const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','
 const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d3a6ff'];
 let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
+let filtroQuadro='semana';
 let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
 
 const ehDono=()=>perfil && perfil.email.toLowerCase()===OWNER_EMAIL;
@@ -939,7 +1149,8 @@ async function lerNotinhaIA(arquivos,progresso){
 // ---------- Topo / data ----------
 (function(){const d=new Date();const s=semanaAtual(d);
   const dia=d.toLocaleDateString('pt-BR',{weekday:'long'});
-  $('dataTopo').textContent=`${dia[0].toUpperCase()+dia.slice(1)}, ${d.getDate()} de ${d.toLocaleDateString('pt-BR',{month:'long'})} de ${d.getFullYear()} · Semana ${s.week_no} ${MESES[s.month-1]}`;
+  $('dataTopo').textContent=`${dia[0].toUpperCase()+dia.slice(1)}, ${d.getDate()} de ${d.toLocaleDateString('pt-BR',{month:'long'})} de ${d.getFullYear()}`;
+  $('semanaTopo').textContent=`Semana ${s.week_no} ${MESES[s.month-1]}`;
 })();
 
 // ---------- Auth ----------
@@ -1607,9 +1818,10 @@ async function iniciar(){
     perfil.status='approved';perfil.category=perfil.category||'gerente';
     sb.from('profiles').update({status:'approved',category:perfil.category}).eq('id',eu.id).then(()=>{});
   }
-  $('quemTopo').classList.remove('oculto');
+  $('cardPerfil').classList.remove('oculto');
   $('fotoTopo').src=perfil.photo_data;$('nomeTopo').textContent=perfil.full_name;
-  $('catTopo').textContent=ehDono()?'dono':(perfil.category==='gerente'?'gerente de produção':perfil.category||'aguardando categoria');
+  $('emailTopo').textContent=perfil.email;
+  $('catTopo').textContent=ehDono()?'Dono do aplicativo':(perfil.category==='gerente'?'Gerente de produção':perfil.category==='costureiro'?'Costureiro':perfil.category==='auxiliar'?'Auxiliar':'Aguardando categoria');
   if(perfil.status==='blocked'){
     $('esperaTitulo').textContent='Esse aplicativo foi bloqueado pelo administrador.';
     $('esperaTexto').textContent='';$('telaEspera').classList.remove('oculto');return;
@@ -1623,7 +1835,7 @@ async function iniciar(){
   }
   $('app').classList.remove('oculto');$('abas').classList.remove('oculto');
   $('abaUsuarios').classList.remove('oculto');
-  $('cardRecado').classList.toggle('oculto',!ehGerente());
+  $('recadoForm').classList.toggle('oculto',!ehGerente());
   $('cardLancar').classList.toggle('oculto',!ehGerente());
   $('cardSemana').classList.toggle('oculto',!ehGerente());
   $('cardSugestoes').classList.toggle('oculto',!ehDono());
@@ -1774,33 +1986,38 @@ function desenharMeta(){
   if(semana.goal&&total>=semana.goal&&!metaBatidaAvisada){metaBatidaAvisada=true;popAviso('🎉 Meta batida','Bateu a meta da semana: '+total.toLocaleString('pt-BR')+' peças!');}
   if(semana.goal&&total<semana.goal)metaBatidaAvisada=false;
   el.classList.remove('oculto');
-  let txt=`<div class="grande">${total.toLocaleString('pt-BR')} peças</div>`;
-  if(semana.goal){
-    const dif=semana.goal-total;
-    txt+=dif>0?`<div>Faltam <b>${dif.toLocaleString('pt-BR')}</b> para a meta de ${semana.goal.toLocaleString('pt-BR')}</div>`
-              :`<div>🎉 Meta batida! Passou <b>${Math.abs(dif).toLocaleString('pt-BR')}</b> da meta de ${semana.goal.toLocaleString('pt-BR')}</div>`;
-  }
+  const meta=semana.goal||0,pct=meta?Math.min(100,Math.round(total/meta*100)):0;
+  let txt=`<div class="meta-cab"><div class="meta-txt">Meta da semana: ${meta?meta.toLocaleString('pt-BR'):'—'} peças</div>
+    ${ehGerente()?'<button class="btn-mudar-meta" id="btnMudarMeta" type="button">Mudar meta</button>':''}</div>
+    <div class="meta-barra"><i style="width:${pct}%"></i></div>`;
+  if(meta){
+    const dif=meta-total;
+    txt+=dif>0?`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças feitas · faltam ${dif.toLocaleString('pt-BR')} para bater a meta</div>`
+              :`<div class="meta-falta">🎉 ${total.toLocaleString('pt-BR')} peças feitas · meta batida! Passou ${Math.abs(dif).toLocaleString('pt-BR')}</div>`;
+  }else txt+=`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças feitas</div>`;
   const proxInfo=infoProximaSemana(semana);
   const proxSemana=semanasTodas.find(w=>w.year===proxInfo.year&&w.month===proxInfo.month&&w.week_no===proxInfo.week_no);
   if(proxSemana&&(totaisSemanas[proxSemana.id]||0)>0){
     const jaTem=totaisSemanas[proxSemana.id],metaProx=proxSemana.goal||semana.goal;
-    txt+=`<div style="margin-top:6px">Próxima semana (Semana ${proxSemana.week_no} ${MESES[proxSemana.month-1]}): já tem <b>${jaTem.toLocaleString('pt-BR')}</b> peças contando na meta${metaProx?` de ${metaProx.toLocaleString('pt-BR')} — faltam <b>${Math.max(0,metaProx-jaTem).toLocaleString('pt-BR')}</b>`:''}</div>`;
+    txt+=`<div style="margin-top:8px;color:#5a6a7a">Próxima semana (Semana ${proxSemana.week_no} ${MESES[proxSemana.month-1]}): já tem <b>${jaTem.toLocaleString('pt-BR')}</b> peças contando na meta${metaProx?` de ${metaProx.toLocaleString('pt-BR')} — faltam <b>${Math.max(0,metaProx-jaTem).toLocaleString('pt-BR')}</b>`:''}</div>`;
   }
-  if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:6px">Semana fechada</div>';
-  if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:6px">Semana travada</div>';
-  if(ehGerente())txt+=`<div style="margin-top:12px;text-align:left">
+  if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:8px">Semana fechada</div>';
+  if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:8px">Semana travada</div>';
+  if(ehGerente())txt+=`<div id="metaEditar" class="oculto" style="margin-top:14px;text-align:left">
     <label for="metaTopoInput">Ajustar meta da semana (peças)</label>
     <div style="display:flex;gap:8px"><input type="number" id="metaTopoInput" min="1" placeholder="Ex.: 2000" value="${semana.goal||''}" style="flex:1">
     <button class="btn" id="btnMetaTopo" type="button">Salvar meta</button></div>
-    <p class="pequeno-txt">Só dono e gerente de produção mudam. Todo mundo vê faltam/passou aqui no topo.</p></div>`;
+    <p class="pequeno-txt">Só dono e gerente de produção mudam. Todo mundo vê faltam/passou aqui.</p></div>`;
   el.innerHTML=txt;
   const bm=$('btnMetaTopo');if(bm)bm.onclick=()=>salvarMeta($('metaTopoInput').value);
+  const bmm=$('btnMudarMeta');if(bmm)bmm.onclick=()=>{$('metaEditar').classList.toggle('oculto');const i=$('metaTopoInput');if(i&&!$('metaEditar').classList.contains('oculto'))i.focus();};
 }
 function desenharRecado(){
   const r=recados[0];
-  let html=r?`<div class="recado"><div class="autor">Recado da equipe · ${new Date(r.created_at).toLocaleString('pt-BR')}</div>
-    <div style="font-size:16px;margin-top:4px">${esc(r.text)}</div>
-    ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`:'';
+  let html=r?`<div class="recado-atual"><div class="autor">${new Date(r.created_at).toLocaleString('pt-BR')}</div>
+    <div>${esc(r.text)}</div>
+    ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`
+    :'<p class="recado-atual">Nenhum recado ainda. Escreva aqui embaixo e toda a equipe vê dentro do aplicativo, sem precisar mandar em outro lugar.</p>';
   // Gerente/dono veem os recados anteriores para apagar teste/erro de qualquer pessoa.
   if(ehGerente()&&recados.length>1){
     html+='<div class="card"><h2>Recados anteriores</h2>'+recados.slice(1).map(x=>
@@ -1826,11 +2043,49 @@ window.apagarRecado=async id=>{
   }else toast('Recado apagado para todo mundo.');
   carregarTudo(true);
 };
+$('recadoTexto').addEventListener('input',e=>{$('recadoContador').textContent=e.target.value.length+'/500';});
+$('btnAtualizarTopo').onclick=()=>{carregarTudo();toast('Atualizando…');};
+function abrirLancar(){$('lancarDetalhes').classList.remove('oculto');}
+$('btnTirarFoto').onclick=()=>{abrirLancar();$('corteCamera').click();};
+$('btnVariasGaleria').onclick=()=>{abrirLancar();$('corteFoto').click();};
+$('btnLancarMao').onclick=()=>{abrirLancar();$('corteTitulo').focus();};
+$('corteCamera').addEventListener('change',e=>{
+  if(!e.target.files.length)return;
+  try{const dt=new DataTransfer();[...e.target.files].forEach(f=>dt.items.add(f));
+  $('corteFoto').files=dt.files;
+  $('corteFoto').dispatchEvent(new Event('change'));}
+  catch(err){toast('A câmera não abriu aqui. Use Várias notinhas da galeria.');}
+  e.target.value='';});
+$('btnEditarPerfil').onclick=()=>{
+  modal(`<h2>Editar perfil</h2>
+    <label>Nome real completo</label><input type="text" id="editNome" value="${esc(perfil.full_name)}">
+    <label>Foto do rosto (da galeria)</label>
+    <div class="auth-foto"><img id="editFotoPrev" class="foto-prev" src="${perfil.photo_data}" alt="Sua foto">
+    <button class="btn-galeria" id="btnEditFoto" type="button">Trocar foto da galeria</button>
+    <input type="file" id="editFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto"></div>
+    <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button>
+    <button class="btn" id="btnSalvarPerfil">Salvar</button></div>`);
+  let novaFoto=null;
+  $('btnEditFoto').onclick=()=>$('editFoto').click();
+  $('editFoto').addEventListener('change',async e=>{
+    if(!e.target.files[0])return;
+    try{novaFoto=await comprimirFoto(e.target.files[0],512,350000);$('editFotoPrev').src=novaFoto;}
+    catch(err){toast(err.message);}});
+  $('btnSalvarPerfil').onclick=async()=>{
+    const nome=$('editNome').value.trim();
+    if(nome.split(/\s+/).length<2)return toast('Escreva seu nome real completo, com sobrenome.');
+    const dados={full_name:nome};if(novaFoto)dados.photo_data=novaFoto;
+    const {error}=await sb.from('profiles').update(dados).eq('id',eu.id);
+    if(error)return toast(traduzErro(error.message));
+    perfil.full_name=nome;if(novaFoto)perfil.photo_data=novaFoto;
+    $('nomeTopo').textContent=nome;$('fotoTopo').src=perfil.photo_data;
+    fecharModal();toast('Perfil salvo.');};
+};
 $('btnRecado').onclick=async()=>{
   const texto=$('recadoTexto').value.trim();if(texto.length<2)return toast('Escreva o recado.');
   const {error}=await sb.from('messages').insert({author_id:eu.id,text:texto});
   if(error)return toast(traduzErro(error.message));
-  $('recadoTexto').value='';toast('Recado enviado para a equipe.');carregarTudo(true);
+  $('recadoTexto').value='';$('recadoContador').textContent='0/500';toast('Recado enviado para a equipe.');carregarTudo(true);
 };
 
 // ---------- Notinha / cortes ----------
@@ -1897,7 +2152,7 @@ $('btnLancar').onclick=async()=>{
 };
 function desenharCortes(){
   const el=$('listaCortes');
-  if(!cortes.length){el.innerHTML='<div class="card">Nenhum corte lançado nesta semana ainda.</div>';return;}
+  if(!cortes.length){el.innerHTML='<div class="card"><p>Nenhum corte lançado nesta semana ainda.</p></div>';return;}
   el.innerHTML=cortes.map((c,i)=>{
     const ps=pacotesDoCorte(c.id),sel=pecasSelecionadas(c.id),tot=pecasTotais(c.id);
     let meta='';
@@ -1908,7 +2163,13 @@ function desenharCortes(){
       const dividido=ps.some(p=>p.selected&&(!c.size_min||p.size===c.size_min))&&naFaixa!==c.target_qty&&naFaixa>0;
       if(dividido)meta+='<div class="aviso">⚠ Atenção: pacote dividido para fechar a meta. Confira as peças separadas.</div>';
     }
-    return `<div class="card"><h2>${i+1}º · ${esc(c.title)} ${seloStatus(c)}</h2>
+    const bCorte=bonus[c.id];
+    const dataCorte=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');
+    return `<details class="corte-card"><summary><div class="corte-resumo">
+      <div class="nome">${esc(c.title)} ${seloStatus(c)}</div>
+      <div class="sub">${dataCorte}${bCorte&&Number(bCorte.bonus_per_piece)>0?' · bônus '+dinheiro(bCorte.bonus_per_piece)+' por peça':''}</div></div>
+      <div class="corte-total"><div class="num">${sel.toLocaleString('pt-BR')}</div><div class="un">peças</div></div>
+      <span class="corte-seta">⌄</span></summary><div class="corte-detalhe">
       ${ehGerente()?`<div class="ordem-corte"><span class="pos">${i+1}º na fila</span>
         <button type="button" class="btn sec pequeno" ${i===0?'disabled':''} onclick="moverCorte('${c.id}',-1)">↑ Subir</button>
         <button type="button" class="btn sec pequeno" ${i===cortes.length-1?'disabled':''} onclick="moverCorte('${c.id}',1)">↓ Descer</button></div>`:''}
@@ -1927,7 +2188,7 @@ function desenharCortes(){
       ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" onclick="passarResto('${c.id}')">Passar resto</button>`:''}
       ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" onclick="removerCorte('${c.id}')">Remover corte</button>`
         :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
-    </div>`;}).join('');
+    </div></details>`;}).join('');
 }
 window.mudarStatusCorte=async(id,novo)=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
@@ -2168,22 +2429,52 @@ window.apagarCorteOutraSemana=async id=>{
 // ---------- Quadro ----------
 function desenharQuadro(){
   const total=totalSemana();
-  const linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
-    <span>${i+1}º · ${esc(c.title)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}</span></span><b>${pecasSelecionadas(c.id)}</b></div>`).join('')||'<div class="q-linha">Sem cortes ainda</div>';
+  let centro='',linhas='';
+  if(filtroQuadro==='todos'){
+    const totGeral=semanasTodas.reduce((a,w)=>a+(w.id===semana.id?total:(totaisSemanas[w.id]||0)),0);
+    centro=`<div class="q-centro"><span class="q-coracao">♡</span>
+      <div class="q-nome">Todos os cortes</div>
+      <div class="q-total-num">${totGeral.toLocaleString('pt-BR')}</div>
+      <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
+      <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${totGeral.toLocaleString('pt-BR')} peças</span></div>
+      <div class="q-pre-sub">pré-total</div></div>`;
+    linhas=semanasTodas.map(w=>`<div class="q-linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span><b>${(w.id===semana.id?total:(totaisSemanas[w.id]||0)).toLocaleString('pt-BR')}</b></div>`).join('');
+  }else if(cortes.length===1){
+    const c=cortes[0],sel=pecasSelecionadas(c.id);
+    centro=`<div class="q-centro"><span class="q-coracao">♡</span>
+      <div class="q-nome">${esc(c.title)}</div>
+      <div class="q-total-num">${sel.toLocaleString('pt-BR')}</div>
+      <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
+      <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${sel.toLocaleString('pt-BR')} peças</span></div>
+      <div class="q-pre-sub">pré-total · ${ROTULO_STATUS[statusDoCorte(c)]}</div></div>`;
+  }else{
+    centro=`<div class="q-centro"><span class="q-coracao">♡</span>
+      <div class="q-nome">Semana ${semana.week_no} ${MESES[semana.month-1]}</div>
+      <div class="q-total-num">${total.toLocaleString('pt-BR')}</div>
+      <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
+      <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${total.toLocaleString('pt-BR')} peças</span></div>
+      <div class="q-pre-sub">pré-total</div></div>`;
+    linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
+      <span>${i+1}º · ${esc(c.title)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}</span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
+      ||'<div class="q-linha">Sem cortes ainda</div>';
+  }
   const pt=ehAuxiliar()?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
-    <span><span class="t-verde">T</span> <span class="t-verde">${total}</span></span></div>`;
-  $('quadroArea').innerHTML=`<div class="quadro"><h2>Semana ${semana.week_no} ${MESES[semana.month-1]} ♥</h2>
-    <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>${linhas}
-    <div class="q-linha" style="border-top:2px dashed rgba(255,255,255,.5);margin-top:8px;padding-top:10px">
-    <span>Total de peças</span><b>${total}</b></div>${pt}</div>`;
-  $('resumoSemana').innerHTML=cortes.map((c,i)=>`<div class="linha"><span>${i+1}º · ${esc(c.title)} ${seloStatus(c)}</span><b>${pecasSelecionadas(c.id)} peças</b></div>`).join('')
-    +`<div class="linha total"><span>Total</span><span>${total} peças</span></div>`;
+    <span><span class="t-verde">T</span> <span class="t-verde">${total.toLocaleString('pt-BR')}</span></span></div>`;
+  $('quadroArea').innerHTML=`<div class="quadro">${centro}${linhas}${pt}</div>`;
+  $('resumoSemana').innerHTML=`<p class="resumo-txt">${total.toLocaleString('pt-BR')} peças em ${cortes.length} corte${cortes.length===1?'':'s'} nesta semana. Mande o resumo para quem você quiser no WhatsApp.</p>`
+    +cortes.map((c,i)=>`<div class="linha"><span>${i+1}º · ${esc(c.title)} ${seloStatus(c)}</span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
+    +`<div class="linha total"><span>Total</span><span>${total.toLocaleString('pt-BR')} peças</span></div>`;
+  const zr=$('zapRotulo');if(zr)zr.textContent=ehAuxiliar()?'Incluir quanto vou receber':'Incluir quanto vou receber ('+dinheiro(meuGanhoSemana())+')';
   if(ehGerente()){
     $('metaSemanaInput').value=semana.goal||'';
     $('btnTravar').textContent=semana.locked?'Destravar semana':'Travar semana';
     $('btnFecharSemana').textContent=semana.closed?'Reabrir semana':'Fechar semana';
   }
 }
+document.querySelectorAll('#filtroQuadro button').forEach(b=>b.onclick=()=>{
+  filtroQuadro=b.dataset.f;
+  document.querySelectorAll('#filtroQuadro button').forEach(x=>x.classList.toggle('sel',x===b));
+  desenharQuadro();});
 $('btnZap').onclick=()=>{
   let txt=`Smart Produções — Semana ${semana.week_no} ${MESES[semana.month-1]}\n`
     +cortes.map(c=>`• ${c.title}: ${pecasSelecionadas(c.id)} peças`).join('\n')
@@ -2233,20 +2524,21 @@ function desenharHistorico(){
   $('historicoSemanas').innerHTML=semanasTodas.map(w=>{
     const tot=w.id===semana.id?totalSemana():(totaisSemanas[w.id]||0);
     const ehProxima=w.id!==semana.id&&(w.year>semana.year||(w.year===semana.year&&(w.month>semana.month||(w.month===semana.month&&w.week_no>semana.week_no))));
-    let direita=tot.toLocaleString('pt-BR')+' peças';
-    if(w.id===semana.id)direita='<b>'+direita+' (atual)</b>';
-    else if(ehProxima&&tot>0)direita+=' já na meta'+(w.goal?' — faltam '+Math.max(0,w.goal-tot).toLocaleString('pt-BR')+' de '+w.goal.toLocaleString('pt-BR'):'');
-    else if(w.closed)direita+=' · fechada';
-    return `<div class="linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span><span>${direita}
-      ${ehGerente()?`<button class="btn pequeno sec" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}</span></div>`;}).join('')
-    ||'Sem histórico ainda.';
+    let extra='';
+    if(ehProxima&&tot>0)extra=' já na meta'+(w.goal?' — faltam '+Math.max(0,w.goal-tot).toLocaleString('pt-BR')+' de '+w.goal.toLocaleString('pt-BR'):'');
+    else if(w.closed)extra=' · fechada';
+    return `<div class="hist-linha"><span class="sem">Semana ${w.week_no} ${MESES[w.month-1]}${w.year!==new Date().getFullYear()?' '+w.year:''}${w.id===semana.id?' (atual)':''}</span>
+      <span class="tot">${tot.toLocaleString('pt-BR')} peças${extra}</span>
+      ${ehGerente()?`<button class="btn pequeno sec" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}
+      <span class="corte-seta">⌄</span></div>`;}).join('')
+    ||'<div class="card"><p>Sem histórico ainda.</p></div>';
 }
 
 // ---------- Costureiro (tesoura) ----------
 function desenharCostureiro(){
   const el=$('costureiroArea');
   if(ehAuxiliar()){
-    el.innerHTML=`<div class="card"><h2>Costureiro</h2>
+    el.innerHTML=`<h2 class="titulo-pagina">Quanto vou receber</h2><div class="card"><h2>Costureiro</h2>
       <div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é costureiro e nem gerente de produção. Essa parte está restrita somente a esses cargos. Obrigado.</div></div></div>
       <div class="card"><h2>Meu ganho</h2>
       <label>Como você recebe?</label>
@@ -2261,16 +2553,19 @@ function desenharCostureiro(){
     ligarTipoPagamento('auxTipo');$('btnAuxSalvar').onclick=salvarDiario;return;
   }
   const porPeca=ajustes.pay_type==='peca';
-  let html=`<div class="card"><h2>Meu valor</h2>
-    <label>Você é costureiro por peça ou por diária?</label>
+  let html=`<h2 class="titulo-pagina">Quanto vou receber</h2>
+    <div class="card"><h2>Você é costureiro por peça ou por diária?</h2>
     <div class="escolha" id="tipoPag">
       <button data-t="peca" class="${porPeca?'sel':''}">Por peça</button>
       <button data-t="diaria" class="${ajustes.pay_type==='diaria'?'sel':''}">Por diária</button>
       <button data-t="semana" class="${ajustes.pay_type==='semana'?'sel':''}">Por semana</button></div>`;
+  html+=`<p class="pequeno-txt">Por peça é o padrão. Por diária, você coloca o valor da diária ou da semana e vê só quanto vai ganhar na semana, privado.</p>`;
   if(porPeca){
-    html+=`<label>Meu valor por peça (só você vê)</label>
-      <input type="number" step="0.01" min="0" id="valorPeca" value="${Number(ajustes.piece_value).toFixed(2)}">
-      <button class="btn bloco" id="btnValorPeca">Usar este valor</button>`;
+    html+=`<label>Meu valor por peça padrão (salvo na minha conta)</label>
+      <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
+      <input type="number" step="0.01" min="0" id="valorPeca" value="${Number(ajustes.piece_value).toFixed(2)}" style="flex:1"></div>
+      <p class="pequeno-txt">Cada pessoa coloca o seu uma vez e fica salvo na conta dela: um ganha 0,50, outro 0,40, outro 0,30… Esse valor entra sozinho em cada corte, sem precisar mudar toda hora. Só você vê o seu valor; as quantidades e o bônus todo mundo vê. Se um corte específico tiver valor diferente, mude só naquele corte aqui embaixo.</p>
+      <button class="btn bloco sec" id="btnValorPeca">Usar este valor</button>`;
   }else{
     html+=`<label>Valor da diária</label><input type="number" step="0.01" min="0" id="auxDiaria" value="${ajustes.daily_value||''}">
       <label>Valor da semana</label><input type="number" step="0.01" min="0" id="auxSemana" value="${ajustes.weekly_value||''}">
@@ -2279,32 +2574,49 @@ function desenharCostureiro(){
   }
   html+='</div>';
   if(porPeca||ehGerente()){
-    if(ehGerente())html+=`<div class="card"><h2>Bônus padrão</h2>
+    const cardBonusPadrao=ehGerente()?`<div class="card"><h2>Bônus padrão</h2>
       <p class="pequeno-txt">Valor que todo corte novo já recebe. Gerente de produção e dono mudam aqui, na aba Costureiro.</p>
       <label>Bônus padrão por peça</label>
       <input type="number" step="0.01" min="0" id="bonusPadraoValor" value="${Number(bonusPadrao.valor).toFixed(2)}">
       <label>Dividir o bônus padrão por quantas pessoas?</label>
       <div class="escolha pessoas-padrao">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" class="${bonusPadrao.pessoas===n?'sel':''}">${n}</button>`).join('')}</div>
       <button class="btn bloco" onclick="salvarBonusPadrao(false)">Salvar bônus padrão</button>
-      <button class="btn bloco sec" onclick="salvarBonusPadrao(true)">Salvar e aplicar a todos os cortes da semana</button></div>
-      <div class="card"><h2>Bônus dos cortes</h2><p class="pequeno-txt">Gerente de produção e dono colocam o valor do bônus de cada corte aqui. Costureiro vê o bônus, mas não muda.</p>${cortes.length?'':'<p>Sem cortes lançados ainda. Lance um corte na aba Notinha para colocar o bônus dele.</p>'}</div>`;
+      <button class="btn bloco sec" onclick="salvarBonusPadrao(true)">Salvar e aplicar a todos os cortes da semana</button></div>`:'';
+    html+=`<div class="pilulas-filtro"><button type="button" class="sel">Esta semana</button><button type="button" onclick="toast('Os cortes de outras semanas ficam no Histórico por semana, na aba Quadro.')">Todos os cortes</button></div>`;
     html+=cortes.map(c=>{const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
-      return `<div class="card"><h2>${esc(c.title)}</h2>
-      <div class="linha"><span>Peças selecionadas</span><b>${g.pecas}</b></div>
-      <div class="linha"><span>Peças × meu valor</span><b>${dinheiro(g.base)}</b></div>
-      ${porPeca?`<label>Meu valor por peça neste corte (só você vê)</label>
-      <input type="number" step="0.01" min="0" id="valorPeca-${c.id}" value="${valorPecaDoCorte(c).toFixed(2)}">
-      <button class="btn bloco sec" onclick="mudarValorPecaCorte('${c.id}')">Usar este valor neste corte</button>`:''}
-      <label>Bônus por peça deste corte ${ehGerente()?'':'(só gerente muda)'}</label>
-      <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()?'':'disabled'}>
-      <label>Dividir o bônus por quantas pessoas?</label>
+      const dataC=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');
+      return `<div class="card">
+      <div class="corte-cab"><div class="esq">
+        <div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)}</div>
+        <div style="color:#5a6a7a;font-size:16px">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças</div>
+      </div>${porPeca?`<div class="dir"><div class="rot">Pré-total deste corte</div><div class="val">${dinheiro(g.preTotal)}</div></div>`:''}</div>
+      ${porPeca?`<div class="formula">${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)} + bônus dividido ${dinheiro(g.bonusDividido)}</div>`:''}
+      <div class="bonus-caixa"><h3>✂ Valor do bônus por peça</h3>
+      <label>Bônus por peça — ${esc(c.title)} ${ehGerente()?'':'(só gerente muda)'}</label>
+      <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
+      <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()?'':'disabled'} style="flex:1"></div>
+      <p class="pequeno-txt">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças · ex.: 1,40. Deixe R$ 0,00 se este corte não tiver bônus.</p>
+      ${porPeca?`<div class="pre-total">Pré-total deste corte: ${dinheiro(g.preTotal)}</div>`:''}
+      <label>Dividir o bônus entre quantas pessoas</label>
       <div class="escolha pessoas" data-corte="${c.id}">${[1,2,3,4,5,6,7,8,9,10].map(n=>
         `<button data-n="${n}" class="${b.people===n?'sel':''}" ${ehGerente()?'':'disabled'}>${n}</button>`).join('')}</div>
       ${ehGerente()?`<button class="btn bloco" onclick="salvarBonus('${c.id}')">Salvar bônus</button>`:''}
-      <div class="linha"><span>Meu bônus dividido</span><b>${dinheiro(g.bonusDividido)}</b></div>
-      ${porPeca?`<div class="linha total"><span>Pré-total deste corte</span><span>${dinheiro(g.preTotal)}</span></div>`:''}</div>`;}).join('');
-    if(porPeca)html+=`<div class="card"><div class="linha total" style="border:none;margin:0">
-      <span>Total final da semana</span><span>${dinheiro(meuGanhoSemana())}</span></div></div>`;
+      <div class="formula" style="background:#f7e8d5;border-radius:14px;padding:12px;margin-top:14px">Bônus: ${g.pecas.toLocaleString('pt-BR')} peças × ${dinheiro(b.bonus_per_piece)} = <b>${dinheiro(g.pecas*Number(b.bonus_per_piece||0))}</b>, dividido por ${b.people||6} pessoas = <b>${dinheiro(g.bonusDividido)} para você</b></div>
+      </div>
+      ${porPeca?`<label>Meu valor por peça neste corte (só eu vejo; o padrão entra sozinho)</label>
+      <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
+      <input type="number" step="0.01" min="0" id="valorPeca-${c.id}" value="${valorPecaDoCorte(c).toFixed(2)}" style="flex:1"></div>
+      <button class="btn bloco sec" onclick="mudarValorPecaCorte('${c.id}')">Usar este valor neste corte</button>`:''}
+      </div>`;}).join('');
+    if(porPeca){
+      const somaBase=cortes.reduce((a,c)=>a+ganhoDoCorte(c).base,0);
+      const somaBonus=cortes.reduce((a,c)=>a+ganhoDoCorte(c).bonusDividido,0);
+      html+=`<div class="card total-final"><div class="rot">Total final da semana · ${totalSemana().toLocaleString('pt-BR')} peças</div>
+        <div class="valor">${dinheiro(meuGanhoSemana())}</div>
+        <div class="det">Soma dos pré-totais de cada corte · salário ${dinheiro(somaBase)} + bônus ${dinheiro(somaBonus)}</div></div>
+        <p class="nota-costureiro">O bônus é por peça, igual para todos: peças × bônus, dividido entre as pessoas (padrão 6). O seu total é peças × seu valor privado + os bônus já divididos.</p>`;
+    }
+    html+=cardBonusPadrao;
   }
   html+=`<div class="card"><h2>Histórico do mês</h2><div id="histMes">Carregando…</div>
     <p class="pequeno-txt">Peças e ganho do mês, só para você.</p></div>`;
@@ -2561,6 +2873,13 @@ setTimeout(verificarVersao,15000);
 
 // ---------- Conferir foto do quadro (leitor do celular, sem IA externa) ----------
 $('btnQuadroFoto').onclick=()=>$('quadroFoto').click();
+$('quadroFoto').addEventListener('change',()=>{if($('quadroFoto').files.length)$('cardFotoQuadro').classList.remove('oculto');});
+$('btnConferirNumeros').onclick=()=>{
+  const nums=$('numerosQuadro').value.split(/[^0-9]+/).filter(Boolean).map(Number);
+  const soma=nums.reduce((a,n)=>a+n,0),total=totalSemana();
+  $('resultadoNumeros').innerHTML=!nums.length?'<div class="aviso">Escreva os números do quadro, um por linha.</div>'
+    :soma===total?`<div class="ok">✅ Bateu: quadro físico ${soma.toLocaleString('pt-BR')} = aplicativo ${total.toLocaleString('pt-BR')} peças.</div>`
+    :`<div class="aviso">Não bateu: quadro físico soma ${soma.toLocaleString('pt-BR')}, aplicativo tem ${total.toLocaleString('pt-BR')} peças. Diferença de ${Math.abs(soma-total).toLocaleString('pt-BR')}.</div>`;};
 $('quadroFoto').addEventListener('change',async e=>{
   const arquivo=e.target.files[0];if(!arquivo)return;
   const ui=html=>{const el=$('leituraQuadro');el.classList.remove('oculto');el.innerHTML=html;};
@@ -2659,7 +2978,7 @@ iniciar();
 (function(){
   var campo=document.getElementById('quadroFoto');
   var previa=document.getElementById('quadroFotoPrev');
-  var vazia=document.getElementById('quadroFotoVazia');
+  var vazia=document.getElementById('quadroFotoVazia');if(vazia)vazia.classList.add('oculto');
   if(!campo||!previa)return;
   var endereco=null;
   campo.addEventListener('change',function(){

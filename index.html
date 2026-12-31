@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d3a5f">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-26">
+<meta name="app-version" content="2026-12-30-28">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -475,6 +475,9 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
  header .sair{padding:10px 11px;font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){.btn,.btn-foto,.btn-galeria{transition:none}}
+/* Quadro legível: Arial 14 em todo o quadro, sem letra cursiva */
+.quadro,.quadro *{font-family:Arial,Helvetica,sans-serif!important;font-size:14px!important;line-height:1.45}
+.quadro h2,.quadro .pt,.quadro .q-linha b{font-weight:700}
 </style>
 </head>
 <body>
@@ -719,13 +722,12 @@ nav#abas button.sel{outline:2px dashed rgba(255,255,255,.65);outline-offset:-6px
 </nav>
 
 <div id="toast"></div>
-<div id="sireneRecado" class="oculto" role="alert" style="position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#b91c1c;color:#fff;border:3px dashed #ffd93d;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:17px">
-  <b>🚨 Recado novo do gerente</b>
-  <div id="sireneTexto" style="margin:6px 0 10px"></div>
+<div id="avisoRecado" class="oculto" role="alert" style="position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#b91c1c;color:#fff;border:3px dashed #ffd93d;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:17px">
+  <b>📣 Recado novo do gerente</b>
+  <div id="avisoRecadoTexto" style="margin:6px 0 10px"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn pequeno" id="btnPararSirene" type="button">Parar sirene</button>
-    <button class="btn sec pequeno" id="btnSilenciarSirene" type="button">Silenciar</button>
-    <button class="btn sec pequeno oculto" id="btnOuvirSirene" type="button">Toque para ouvir a sirene</button>
+    <button class="btn pequeno" id="btnFecharAvisoRecado" type="button">Entendi</button>
+    <button class="btn sec pequeno oculto" id="btnOuvirPlim" type="button">Toque para ouvir o plim</button>
   </div>
 </div>
 <div id="bloqueioFundo" role="alertdialog" aria-modal="true"><div class="bloqueio-caixa">
@@ -786,61 +788,50 @@ async function sairDaConta(){
 }
 $('btnSairEspera').onclick=sairDaConta;
 
-// ---------- Sirene de recado novo do gerente (aplicativo aberto) ----------
-// Toca sirene com WebAudio quando chega recado de outra pessoa. Se o
-// navegador bloquear som antes de um toque, mostra botão para ouvir e
-// não trava nada. Para sozinha em 30s ou no botão Parar/Silenciar.
-let audioSirene=null,oscSirene=null,ganhoSirene=null,relogioSirene=null,sireneSilenciadaAte=0;
-const recadosSireneVistos=new Set();
-function prepararAudioSirene(){
+// ---------- Plim de recado novo do gerente (aplicativo aberto) ----------
+// Toca uma vez só um "plim" curto, tipo notificação de iPhone, quando chega
+// recado de outra pessoa. Se o navegador bloquear som antes de um toque,
+// mostra botão para ouvir e não trava nada. A faixa fica até tocar Entendi.
+let audioPlim=null;
+const recadosAvisados=new Set();
+function prepararAudioPlim(){
   try{
-    if(!audioSirene)audioSirene=new (window.AudioContext||window.webkitAudioContext)();
-    if(audioSirene.state==='suspended')audioSirene.resume().catch(()=>{});
+    if(!audioPlim)audioPlim=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioPlim.state==='suspended')audioPlim.resume().catch(()=>{});
   }catch(e){}
 }
-document.addEventListener('pointerdown',prepararAudioSirene,{passive:true});
-document.addEventListener('keydown',prepararAudioSirene);
-function pararSirene(esconder){
-  if(relogioSirene){clearTimeout(relogioSirene);relogioSirene=null;}
-  try{if(oscSirene){oscSirene.stop();oscSirene.disconnect();}}catch(e){}
-  try{if(ganhoSirene)ganhoSirene.disconnect();}catch(e){}
-  oscSirene=null;ganhoSirene=null;
-  if(esconder!==false)$('sireneRecado').classList.add('oculto');
-}
-function tocarSirene(){
-  prepararAudioSirene();
-  if(!audioSirene||audioSirene.state!=='running'){
-    $('btnOuvirSirene').classList.remove('oculto');return false;}
-  $('btnOuvirSirene').classList.add('oculto');
-  pararSirene(false);
+document.addEventListener('pointerdown',prepararAudioPlim,{passive:true});
+document.addEventListener('keydown',prepararAudioPlim);
+function tocarPlim(){
+  prepararAudioPlim();
+  if(!audioPlim||audioPlim.state!=='running'){
+    $('btnOuvirPlim').classList.remove('oculto');return false;}
+  $('btnOuvirPlim').classList.add('oculto');
   try{
-    oscSirene=audioSirene.createOscillator();ganhoSirene=audioSirene.createGain();
-    oscSirene.type='triangle';ganhoSirene.gain.value=0.16;
-    const t=audioSirene.currentTime;
-    for(let i=0;i<40;i++){ // sobe e desce, jeito sirene, por até 30s
-      oscSirene.frequency.setValueAtTime(720,t+i*0.75);
-      oscSirene.frequency.linearRampToValueAtTime(1240,t+i*0.75+0.37);
-      oscSirene.frequency.linearRampToValueAtTime(720,t+i*0.75+0.75);}
-    oscSirene.connect(ganhoSirene);ganhoSirene.connect(audioSirene.destination);
-    oscSirene.start();
-    relogioSirene=setTimeout(()=>pararSirene(true),30000);
+    const t=audioPlim.currentTime;
+    // Duas notinhas curtas subindo (mi -> lá), com cauda suave: plim.
+    [[1318.5,0],[1760,0.12]].forEach(([freq,atraso])=>{
+      const osc=audioPlim.createOscillator(),ganho=audioPlim.createGain();
+      osc.type='sine';osc.frequency.value=freq;
+      ganho.gain.setValueAtTime(0.0001,t+atraso);
+      ganho.gain.exponentialRampToValueAtTime(0.22,t+atraso+0.015);
+      ganho.gain.exponentialRampToValueAtTime(0.0001,t+atraso+0.45);
+      osc.connect(ganho);ganho.connect(audioPlim.destination);
+      osc.start(t+atraso);osc.stop(t+atraso+0.5);
+    });
     return true;
-  }catch(e){$('btnOuvirSirene').classList.remove('oculto');return false;}
+  }catch(e){$('btnOuvirPlim').classList.remove('oculto');return false;}
 }
 function avisarRecadoNovo(recado){
   if(!recado||recado.author_id===eu.id)return;
-  if(recado.id){if(recadosSireneVistos.has(recado.id))return;recadosSireneVistos.add(recado.id);}
-  $('sireneTexto').textContent=recado.text||'Chegou um recado novo. Veja no topo da aba Notinha.';
-  $('sireneRecado').classList.remove('oculto');
-  try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,500]);}catch(e){}
-  if(Date.now()<sireneSilenciadaAte){$('btnOuvirSirene').classList.remove('oculto');return;}
-  tocarSirene();
+  if(recado.id){if(recadosAvisados.has(recado.id))return;recadosAvisados.add(recado.id);}
+  $('avisoRecadoTexto').textContent=recado.text||'Chegou um recado novo. Veja no topo da aba Notinha.';
+  $('avisoRecado').classList.remove('oculto');
+  try{if(navigator.vibrate)navigator.vibrate(120);}catch(e){}
+  tocarPlim();
 }
-$('btnPararSirene').onclick=()=>pararSirene(true);
-$('btnSilenciarSirene').onclick=()=>{sireneSilenciadaAte=Date.now()+10*60*1000;pararSirene(true);
-  toast('Sirene silenciada por 10 minutos. Recado novo ainda aparece na tela.');};
-$('btnOuvirSirene').onclick=()=>{sireneSilenciadaAte=0;prepararAudioSirene();
-  setTimeout(tocarSirene,60);};
+$('btnFecharAvisoRecado').onclick=()=>$('avisoRecado').classList.add('oculto');
+$('btnOuvirPlim').onclick=()=>{prepararAudioPlim();setTimeout(tocarPlim,60);};
 
 function popAviso(titulo,texto){
   if(estaEditando()||$('modalFundo').style.display==='flex')return toast(titulo+': '+texto);

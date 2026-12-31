@@ -20,7 +20,8 @@ const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_Feq
 const OWNER_EMAIL = 'joaopaulomarcelino60@gmail.com';
 // Projeto novo do AI Studio não acessa mais o 2.5 Flash-Lite (só projetos antigos);
 // padrão atual gratuito é o 3.5 Flash-Lite, com reservas se o modelo sair do ar.
-const MODELOS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean))];
+const MODELOS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean))];
+const esperar = ms => new Promise(r => setTimeout(r, ms));
 
 const LIMITE_CORPO = 6_500_000;       // bytes do JSON recebido (até 6 fotos comprimidas)
 const LIMITE_IMAGEM_B64 = 1_400_000;  // ~1 MB por foto
@@ -315,8 +316,10 @@ function detalheGemini(status, texto) {
   if (!msg) msg = String(texto || '').slice(0, 300);
   msg = msg.replace(/AIza[0-9A-Za-z_-]+/g, '[chave]').slice(0, 400);
   const baixo = msg.toLowerCase();
-  if (status === 429 || /quota|rate limit|resource_exhausted/.test(baixo))
-    return { codigo: 'LIMITE_IA', mensagem: 'Cota gratuita da IA acabou ou limite por minuto atingido. Espere e tente de novo.', detalhe: msg };
+  if (status === 429 || /quota|rate limit|resource_exhausted|high demand|overloaded|temporar|try again later|unavailable/.test(baixo))
+    return { codigo: 'LIMITE_IA', mensagem: 'A IA está lotada ou a cota gratuita acabou por agora. Tentei os outros modelos; espere um pouco e tente de novo.', detalhe: msg, temporario: true };
+  if (status >= 500)
+    return { codigo: 'IA_FALHOU', mensagem: 'A IA falhou por agora em todos os modelos tentados. Espere um pouco e tente de novo.', detalhe: msg, temporario: true };
   if (/api key not valid|api_key_invalid|invalid api key/.test(baixo))
     return { codigo: 'CHAVE_INVALIDA', mensagem: 'A chave colada na Vercel não foi aceita pelo Google. Confira se copiou a chave inteira do AI Studio, sem espaço, em GEMINI_API_KEY.', detalhe: msg };
   if (status === 404 || /model.*(not found|not supported|no longer available)|not found for api version/.test(baixo))
@@ -341,7 +344,9 @@ async function chamarGemini(chave, acao, corpo, perfil) {
     }
   }
   let ultimoErro = null;
-  for (const modelo of MODELOS) {
+  for (let i = 0; i < MODELOS.length; i++) {
+    const modelo = MODELOS[i];
+    if (i > 0) await esperar(700 * i); // espera curta entre modelos
     const controlador = new AbortController();
     const relogio = setTimeout(() => controlador.abort(), 45_000);
     let resposta;
@@ -354,13 +359,21 @@ async function chamarGemini(chave, acao, corpo, perfil) {
           body: JSON.stringify({ contents: [{ role: 'user', parts: partes }],
             generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseJsonSchema: schema } }) }
       );
+    } catch (e) {
+      // Rede/timeout num modelo: tenta o próximo em vez de desistir.
+      ultimoErro = Object.assign(new Error('A IA demorou ou a ligação falhou em todos os modelos tentados. Tente de novo.'),
+        { codigo: 'IA_DEMOROU', detalhe: String(e && e.message || e).slice(0, 200), modelo, status: 504 });
+      continue;
     } finally { clearTimeout(relogio); }
     if (!resposta.ok) {
       const detalhe = await resposta.text().catch(() => '');
       const info = detalheGemini(resposta.status, detalhe);
       ultimoErro = Object.assign(new Error(info.mensagem), { ...info, status: resposta.status, modelo });
-      // Só troca de modelo se este não existe/não libera para o projeto.
-      if (info.codigo === 'MODELO_INDISPONIVEL' || info.codigo === 'IA_SEM_PERMISSAO') continue;
+      // Lotado/cota/erro temporário ou modelo indisponível: próximo modelo.
+      // Chave inválida não adianta trocar: para na hora com motivo claro.
+      if (info.codigo === 'CHAVE_INVALIDA') throw ultimoErro;
+      if (info.temporario || [429, 500, 502, 503, 504].includes(resposta.status) ||
+          info.codigo === 'MODELO_INDISPONIVEL' || info.codigo === 'IA_SEM_PERMISSAO') continue;
       throw ultimoErro;
     }
     const json = await resposta.json();
@@ -368,14 +381,16 @@ async function chamarGemini(chave, acao, corpo, perfil) {
       ?.map(p => p.text || '').join('').trim();
     if (!texto) {
       const motivo = json.promptFeedback && json.promptFeedback.blockReason;
-      throw Object.assign(new Error(motivo ? 'A IA bloqueou essa foto/pedido (' + motivo + ').' : 'A IA respondeu vazio.'),
+      ultimoErro = Object.assign(new Error(motivo ? 'A IA bloqueou essa foto/pedido (' + motivo + ').' : 'A IA respondeu vazio em todos os modelos tentados.'),
         { codigo: 'IA_VAZIA', detalhe: motivo || 'sem candidatos na resposta', modelo });
+      if (motivo) throw ultimoErro;
+      continue;
     }
     let dados;
     try { dados = JSON.parse(texto); }
-    catch (e) { throw Object.assign(new Error('A IA respondeu fora do formato esperado.'), { codigo: 'IA_FORMATO', detalhe: texto.slice(0, 300), modelo }); }
+    catch (e) { ultimoErro = Object.assign(new Error('A IA respondeu fora do formato esperado em todos os modelos tentados.'), { codigo: 'IA_FORMATO', detalhe: texto.slice(0, 300), modelo }); continue; }
     const limpo = sanearResultado(acao, dados);
-    if (!limpo) throw Object.assign(new Error('A IA respondeu fora do formato esperado.'), { codigo: 'IA_FORMATO', modelo });
+    if (!limpo) { ultimoErro = Object.assign(new Error('A IA respondeu fora do formato esperado em todos os modelos tentados.'), { codigo: 'IA_FORMATO', modelo }); continue; }
     return limpo;
   }
   throw ultimoErro || Object.assign(new Error('Nenhum modelo de IA disponível.'), { codigo: 'MODELO_INDISPONIVEL' });

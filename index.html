@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-78">
+<meta name="app-version" content="2026-12-30-79">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-78">
+<link rel="manifest" href="manifest.json?v=2026-12-30-79">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -610,9 +610,14 @@ nav#abas button.sel::after{content:"";position:absolute;left:22%;right:22%;botto
 .meta-cab .meta-txt{flex:1;color:#a64b00;font-size:21px;font-weight:800;line-height:1.3}
 .btn-mudar-meta{background:#f7e8d5;color:#a64b00;border:none;border-radius:999px;padding:11px 18px;
  font-size:16px;font-weight:700;cursor:pointer;flex:none}
-.meta-barra{height:20px;border-radius:999px;background:#f3e3cf;overflow:hidden;margin:16px 0 12px}
-.meta-barra i{display:block;height:100%;border-radius:999px;
- background:repeating-linear-gradient(45deg,#c96a12 0 16px,#a64b00 16px 32px)}
+.meta-barra{display:flex;height:20px;border-radius:999px;background:#f3e3cf;overflow:hidden;margin:16px 0 12px}
+.meta-barra i{display:block;height:100%}
+.meta-seg-final{background:repeating-linear-gradient(45deg,#c96a12 0 16px,#a64b00 16px 32px)}
+.meta-seg-andamento{background:repeating-linear-gradient(45deg,rgba(37,99,235,.92) 0 10px,rgba(125,211,252,.75) 10px 20px)}
+.meta-legenda{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;color:#5a6a7a;font-size:15px;line-height:1.45}
+.meta-legenda .ponto{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.meta-legenda .ponto-final{background:#a64b00}
+.meta-legenda .ponto-andamento{background:repeating-linear-gradient(45deg,#2563eb 0 5px,#7dd3fc 5px 10px)}
 .meta-falta{color:#a64b00;font-size:18px;font-weight:700}
 /* Lançar corte: dois botões grandes + lançar na mão */
 .lancar-botoes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -1305,10 +1310,11 @@ body.menu-lateral-aberto #btnIAFlutuante,body.menu-lateral-aberto #avisoLento{
 .quadro-limpo-numero{color:#2c3542;font-size:34px;font-weight:900;line-height:1.12;margin-top:5px;overflow-wrap:anywhere}
 .quadro-limpo-nome{color:#2c3542;font-size:21px;font-weight:900;line-height:1.25;margin-top:6px;overflow-wrap:anywhere}
 .quadro-limpo-sub{color:#5a6a7a;font-size:15px;line-height:1.45;margin-top:5px;overflow-wrap:anywhere}
-.quadro-limpo-barra{height:14px;margin-top:12px;border-radius:999px;overflow:hidden;
+.quadro-limpo-barra{display:flex;height:14px;margin-top:12px;border-radius:999px;overflow:hidden;
  background:#f3e3cf;border:1px solid #e8c9a8}
-.quadro-limpo-barra i{display:block;height:100%;border-radius:inherit;
- background:linear-gradient(90deg,#ffb25e,#e8821e,#a64b00)}
+.quadro-limpo-barra i{display:block;height:100%}
+.quadro-limpo-barra .meta-seg-final{background:linear-gradient(90deg,#ffb25e,#e8821e,#a64b00)}
+.quadro-limpo-barra .meta-seg-andamento{background:repeating-linear-gradient(45deg,rgba(37,99,235,.92) 0 8px,rgba(125,211,252,.75) 8px 16px)}
 details.quadro-ferramentas{margin-top:18px}
 details.quadro-ferramentas>summary{list-style:none;cursor:pointer;display:flex;align-items:center;
  justify-content:space-between;gap:14px;color:#a64b00;font-size:20px;font-weight:900}
@@ -2015,6 +2021,7 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
         <button class="btn bloco verde" id="btnAtivarPush" type="button" style="margin-top:10px">Permitir notificações neste aparelho</button>
         <button class="btn bloco sec oculto" id="btnTestarPush" type="button" style="margin-top:10px">Enviar notificação de teste para mim</button>
         <button class="btn bloco sec oculto" id="btnDesativarPush" type="button" style="margin-top:10px">Desativar neste aparelho</button>
+        <button class="btn bloco sec oculto" id="btnServidorPush" type="button" style="margin-top:10px">Ativar notificações do servidor (administrador)</button>
         <p class="pequeno-txt" id="pushAjuda">Android (Chrome/Samsung Internet): permita quando o celular perguntar. iPhone: primeiro instale na tela inicial (Sugestão → Instalar), abra pelo ícone e permita aqui. O contador no ícone aparece só onde o celular/navegador suporta.</p>
       </div>
       <div class="card"><h2>Privacidade e seus dados</h2>
@@ -2215,8 +2222,8 @@ const podeMandarRecado=()=>ehGerente()||podePatroes();
 const rotuloCategoria=c=>c==='gerente'?'Gerente de produção':c==='costureiro'?'Costureiro':c==='auxiliar'?'Auxiliar':c==='patroes'?'Patrões':'';
 const classeSeloCargo=(c,administrador)=>'cargo-selo cargo-selo-'+(administrador?'administrador':['gerente','costureiro','auxiliar','patroes'].includes(c)?c:'sem');
 const seloCargoHTML=(c,administrador)=>`<span class="${classeSeloCargo(c,administrador)}">${esc(administrador?'Administrador':(rotuloCategoria(c)||'Aguardando categoria'))}</span>`;
-function atualizarConta(){if(!perfil)return;atualizarPixConta();const f=$('fotoAbaConta');if(f&&perfil.photo_data)f.src=perfil.photo_data;const n=$('contaNome');if(n)n.textContent=perfil.full_name||'';const e=$('contaEmail');if(e)e.textContent=perfil.email||(eu&&eu.email)||'';const c=$('contaCargo');if(c)c.textContent=ehDono()?'Administrador':(rotuloCategoria(perfil.category)||'Aguardando categoria');const t=$('contaTermos');if(t)t.textContent=perfil.consent_version===AVISO_VERSAO?'Termos aceitos ✓':'Ainda não aceitos';}
-function atualizarCheckTermos(){const el=$('termosTopo');if(el)el.classList.toggle('oculto',!(perfil&&perfil.consent_version===AVISO_VERSAO));const t=$('contaTermos');if(t&&perfil)t.textContent=perfil.consent_version===AVISO_VERSAO?'Termos aceitos ✓':'Ainda não aceitos';}
+function atualizarConta(){if(!perfil)return;atualizarPixConta();const f=$('fotoAbaConta');if(f&&perfil.photo_data)f.src=perfil.photo_data;const n=$('contaNome');if(n)n.textContent=perfil.full_name||'';const e=$('contaEmail');if(e)e.textContent=perfil.email||(eu&&eu.email)||'';const c=$('contaCargo');if(c)c.textContent=ehDono()?'Administrador':(rotuloCategoria(perfil.category)||'Aguardando categoria');const t=$('contaTermos');if(t)t.textContent=termosAceitos()?'Termos aceitos ✓':'Ainda não aceitos';}
+function atualizarCheckTermos(){const el=$('termosTopo');if(el)el.classList.toggle('oculto',!termosAceitos());const t=$('contaTermos');if(t&&perfil)t.textContent=termosAceitos()?'Termos aceitos ✓':'Ainda não aceitos';}
 async function carregarMeuConsentimento(alvo){
   if(!alvo)return alvo;
   try{
@@ -2770,7 +2777,7 @@ window.addEventListener('resize',()=>{
     ajustarEspacadorSininho(lista);
 });
 
-// ---------- Push na barra do celular (v78) ----------
+// ---------- Push na barra do celular (v78/v79 sem segredo no chat) ----------
 // Service worker + assinatura por aparelho guardada no banco com RLS
 // (só a própria pessoa). Quem envia é o servidor (gatilho no banco ->
 // /api/push com segredo compartilhado); ninguém forja push para outro.
@@ -2834,9 +2841,27 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 }
 async function atualizarPushConta(){
   const estado=$('pushEstado'),ativar=$('btnAtivarPush'),
-        testar=$('btnTestarPush'),desativar=$('btnDesativarPush');
+        testar=$('btnTestarPush'),desativar=$('btnDesativarPush'),
+        servidor=$('btnServidorPush');
   if(!estado||!eu||!perfil)return;
+  const config=await buscarConfigPush();
+  const configurado=!!(config&&config.configurado);
+  if(servidor){
+    servidor.classList.toggle('oculto',!ehDono());
+    servidor.textContent=configurado
+      ?'Recriar chaves do servidor (administrador)'
+      :'Ativar notificações do servidor (administrador)';
+  }
   const st=await estadoPushAtual();
+  if(!configurado){
+    estado.textContent=ehDono()
+      ?'Servidor ainda não ativado: toque em “Ativar notificações do servidor” uma vez. Depois permita neste aparelho.'
+      :'Notificações do celular ainda não liberadas pelo administrador. O sininho dentro do aplicativo continua funcionando.';
+    if(ativar)ativar.classList.toggle('oculto',!ehDono());
+    if(testar)testar.classList.add('oculto');
+    if(desativar)desativar.classList.add('oculto');
+    return 'servidor-pendente';
+  }
   const textos={
     'ativo':'✅ Notificações ativas neste aparelho: recado chega na barra do celular, mesmo com o aplicativo fechado.',
     'desativado':'Notificações ainda não permitidas neste aparelho.',
@@ -2849,14 +2874,37 @@ async function atualizarPushConta(){
   if(desativar)desativar.classList.toggle('oculto',st!=='ativo');
   return st;
 }
+async function configurarServidorPush(recriar){
+  if(!ehDono())return false;
+  try{
+    const {data}=await sb.auth.getSession();
+    const token=data&&data.session&&data.session.access_token;
+    if(!token)return false;
+    const r=await fetch('/api/push',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({acao:'setup',recriar:!!recriar})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.configurado){
+      toast('Não consegui ativar as notificações do servidor agora.');
+      return false;
+    }
+    toast(recriar?'Chaves do servidor recriadas. Todo mundo precisa permitir de novo.':'Notificações do servidor ativadas ✓');
+    atualizarPushConta();
+    return true;
+  }catch(e){toast('Não consegui ativar as notificações do servidor agora.');return false;}
+}
 async function ativarPush(){
   if(!pushSuportado())
     return toast(ehIOS()&&!appInstalado()
       ?'No iPhone, instale na tela inicial primeiro e abra pelo ícone.'
       :'Este navegador não suporta notificação na barra do celular.');
-  const config=await buscarConfigPush();
+  let config=await buscarConfigPush();
+  if((!config||!config.configurado||!config.chavePublica)&&ehDono()){
+    if(!await configurarServidorPush())return;
+    config=await buscarConfigPush();
+  }
   if(!config||!config.configurado||!config.chavePublica)
-    return toast('Notificação no celular ainda não liberada no servidor. Avise o Arthur.');
+    return toast('Notificação no celular ainda não liberada pelo administrador.');
   const permissao=await Notification.requestPermission().catch(()=>'denied');
   if(permissao!=='granted'){
     atualizarPushConta();
@@ -2892,9 +2940,10 @@ async function testarPush(){
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
       body:JSON.stringify({acao:'teste'})});
     const j=await r.json().catch(()=>({}));
-    toast(r.ok&&j.enviados>0
-      ?'Teste enviado: olhe a barra de notificações do celular ✓'
-      :'Teste não saiu agora. Confira se as notificações estão ativas neste aparelho.');
+    toast(r.ok&&j.ok
+      ?'Teste criado: olhe a barra de notificações do celular ✓'
+      :(j&&j.codigo==='AGUARDE'?'Aguarde um pouco para testar de novo.'
+        :'Teste não saiu agora. Confira se as notificações estão ativas neste aparelho.'));
   }catch(e){toast('Teste não saiu agora. Confira a internet e tente de novo.');}
 }
 // Pop-up ao entrar (uma vez por sessão, só quem ainda não permitiu):
@@ -3064,10 +3113,14 @@ function contextoIA(){
     semana:semana?('Semana '+semana.week_no+' '+MESES[semana.month-1]+' '+semana.year):'',
     total_pecas_selecionadas:total,total_pecas_contando_meta:totalMeta,
     pecas_proximo_fila_nao_contam_meta:total-totalMeta,
-    regra_meta:'Só corte em andamento ou finalizado conta para a meta. Corte próximo da fila, só lançado, não conta.',
+    regra_meta:'Finalizado é parte firme da meta; em andamento (azul) ainda não terminou e a meta só bate com finalizadas. Próximo da fila não conta.',
+    pecas_finalizadas:dadosMetaSemana().finalizadas,
+    pecas_em_andamento:dadosMetaSemana().andamento,
+    meta_batida:dadosMetaSemana().batida,
     meta_semanal:meta,
-    falta_para_meta:meta?Math.max(0,meta-totalMeta):null,
-    passou_da_meta:meta?Math.max(0,totalMeta-meta):null,
+    falta_para_meta:meta?dadosMetaSemana().faltaFinalizadas:null,
+    falta_com_andamento:meta?dadosMetaSemana().faltaComAndamento:null,
+    passou_da_meta:meta?Math.max(0,dadosMetaSemana().finalizadas-meta):null,
     categoria:ehDono()?'administrador':(perfil?perfil.category:''),
     cortes:cortes.map((c,i)=>({posicao:i+1,titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],pagamento:cortePago(c)?'pago':'a receber',pagamento_detalhe:textoPagamentoCorte(c),
       pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
@@ -4324,6 +4377,45 @@ const totalSemana=()=>cortes.reduce((s,c)=>s+pecasSelecionadas(c.id),0);
 // histórico continuam com o cálculo de antes, sem esta trava.
 const corteContaMeta=c=>['andamento','finalizado'].includes(statusDoCorte(c));
 const totalMetaSemana=()=>cortes.filter(corteContaMeta).reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+// v79 (João): finalizado é parte firme da meta; em andamento aparece em
+// azul listrado porque ainda não terminou. Progresso continua somando
+// andamento+finalizado, mas meta batida/confete só com finalizadas.
+// Próximo da fila continua fora.
+const pecasPorStatusSemana=st=>cortes.filter(c=>statusDoCorte(c)===st)
+  .reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+function dadosMetaSemana(){
+  const finalizadas=pecasPorStatusSemana('finalizado');
+  const andamento=pecasPorStatusSemana('andamento');
+  const meta=Number(semana&&semana.goal||0);
+  return {finalizadas,andamento,total:finalizadas+andamento,meta,
+    faltaFinalizadas:meta?Math.max(0,meta-finalizadas):0,
+    faltaComAndamento:meta?Math.max(0,meta-finalizadas-andamento):0,
+    batida:!!meta&&finalizadas>=meta,
+    fechaComAndamento:!!meta&&finalizadas<meta&&finalizadas+andamento>=meta};
+}
+function htmlBarraMeta(d,classe){
+  const pctFinal=d.meta?Math.min(100,d.finalizadas/d.meta*100):0;
+  const pctAnd=d.meta?Math.max(0,Math.min(100-pctFinal,d.andamento/d.meta*100)):0;
+  const rotulo='Meta: '+d.finalizadas.toLocaleString('pt-BR')+' peças finalizadas, '
+    +d.andamento.toLocaleString('pt-BR')+' em andamento ainda não finalizadas'
+    +(d.meta?', meta de '+d.meta.toLocaleString('pt-BR')+' peças':'');
+  return `<div class="${classe}" role="img" aria-label="${rotulo}">`
+    +`<i class="meta-seg-final" style="width:${pctFinal}%"></i>`
+    +`<i class="meta-seg-andamento" style="width:${pctAnd}%"></i></div>`
+    +`<div class="meta-legenda"><span><span class="ponto ponto-final"></span><b>${d.finalizadas.toLocaleString('pt-BR')} finalizadas</b> (parte firme da meta)</span>`
+    +`<span><span class="ponto ponto-andamento"></span><b>${d.andamento.toLocaleString('pt-BR')} em andamento</b> (azul: ainda não terminou)</span></div>`;
+}
+function textoFaltaMeta(d){
+  if(!d.meta)return d.total.toLocaleString('pt-BR')+' peças em andamento ou finalizadas';
+  if(d.batida)return '🎉 Meta batida com '+d.finalizadas.toLocaleString('pt-BR')
+    +' peças finalizadas! Passou '+(d.finalizadas-d.meta).toLocaleString('pt-BR')+' da meta.';
+  if(d.fechaComAndamento)return 'Ainda não bateu a meta: faltam '
+    +d.faltaFinalizadas.toLocaleString('pt-BR')+' peças finalizadas. '
+    +'As '+d.andamento.toLocaleString('pt-BR')+' em andamento (azul) fecham a conta quando o corte finalizar.';
+  return 'Faltam '+d.faltaFinalizadas.toLocaleString('pt-BR')
+    +' peças finalizadas para bater a meta'
+    +(d.andamento?' (com as em andamento, faltariam '+d.faltaComAndamento.toLocaleString('pt-BR')+')':'')+'.';
+}
 const pecasProximoFilaSemana=()=>cortes.filter(c=>statusDoCorte(c)==='proximo')
   .reduce((s,c)=>s+pecasSelecionadas(c.id),0);
 function chaveAvisoMeta(tipo){
@@ -4372,26 +4464,26 @@ function soltarConfetesMeta(){
 function verificarAvisosMeta(totalMeta){
   registrarSemanaEncerrando();
   if(!semana||!semana.goal||!eu)return;
-  const meta=semana.goal,falta=meta-totalMeta;
-  if(totalMeta>=meta){
+  const d=dadosMetaSemana(),meta=d.meta;
+  if(d.batida){
     registrarNotificacaoMeta('meta_batida');
     if(!avisoMetaJaMostrado('meta-batida')){
       marcarAvisoMeta('meta-batida');
       soltarConfetesMeta();
-      popAviso('🎉 Meta batida','Bateu a meta da semana com '+totalMeta.toLocaleString('pt-BR')+
-        ' peças contando para a meta (corte em andamento ou finalizado). '+textoMeuGanhoMeta());
+      popAviso('🎉 Meta batida','Bateu a meta da semana com '+d.finalizadas.toLocaleString('pt-BR')+
+        ' peças finalizadas. '+textoMeuGanhoMeta());
     }
     return;
   }
-  // Se voltar para baixo da meta, pode comemorar de novo ao bater outra vez.
   limparAvisoMeta('meta-batida');
-  if(totalMeta>0&&falta<=200){
+  const faltaComAndamento=d.faltaComAndamento;
+  if(d.total>0&&faltaComAndamento>0&&faltaComAndamento<=200){
     registrarNotificacaoMeta('meta_200');
     if(!avisoMetaJaMostrado('meta-200')){
     marcarAvisoMeta('meta-200');
-    popAviso('🎯 Quase lá','Faltam '+falta.toLocaleString('pt-BR')+
+    popAviso('🎯 Quase lá','Faltam '+faltaComAndamento.toLocaleString('pt-BR')+
       ' peças para a meta de '+meta.toLocaleString('pt-BR')+
-      '. Só conta corte em andamento ou finalizado; próximo da fila ainda não conta.');
+      ' contando o corte em andamento (azul). A meta só bate quando finalizar; próximo da fila ainda não conta.');
     }
   }
 }
@@ -4601,19 +4693,15 @@ function desenharAba(nome){
   _abasDesenhadas.add(nome);
 }
 function desenharMeta(){
-  const el=$('metaTopo');const total=totalMetaSemana(),proximo=pecasProximoFilaSemana();
-  verificarAvisosMeta(total);
+  const el=$('metaTopo');const d=dadosMetaSemana(),proximo=pecasProximoFilaSemana();
+  verificarAvisosMeta(d.total);
   el.classList.remove('oculto');
-  const meta=semana.goal||0,pct=meta?Math.min(100,Math.round(total/meta*100)):0;
+  const meta=d.meta;
   let txt=`<div class="meta-cab"><div class="meta-txt">Meta da semana: ${meta?meta.toLocaleString('pt-BR'):'—'} peças</div>
     ${podeMudarMeta()?'<button class="btn-mudar-meta" id="btnMudarMeta" type="button">Mudar meta</button>':''}</div>
-    <div class="meta-barra"><i style="width:${pct}%"></i></div>`;
-  if(meta){
-    const dif=meta-total;
-    txt+=dif>0?`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças contando para a meta · faltam ${dif.toLocaleString('pt-BR')} para bater a meta</div>`
-              :`<div class="meta-falta">🎉 ${total.toLocaleString('pt-BR')} peças contando para a meta · meta batida! Passou ${Math.abs(dif).toLocaleString('pt-BR')}</div>`;
-  }else txt+=`<div class="meta-falta">${total.toLocaleString('pt-BR')} peças contando para a meta</div>`;
-  txt+=`<div style="margin-top:6px;color:#5a6a7a">Só conta corte <b>em andamento</b> ou <b>finalizado</b>.${proximo?` <b>${proximo.toLocaleString('pt-BR')} peças</b> em <b>Próximo da fila</b> ainda não contam; entram quando o corte começar ou finalizar.`:''}</div>`;
+    ${htmlBarraMeta(d,'meta-barra')}
+    <div class="meta-falta" style="margin-top:10px">${textoFaltaMeta(d)}</div>`;
+  txt+=`<div style="margin-top:6px;color:#5a6a7a">Laranja é corte <b>finalizado</b>; azul listrado é corte <b>em andamento</b>, que ainda não terminou.${proximo?` <b>${proximo.toLocaleString('pt-BR')} peças</b> em <b>Próximo da fila</b> ainda não contam; entram quando o corte começar ou finalizar.`:''}</div>`;
   const proxInfo=infoProximaSemana(semana);
   const proxSemana=semanasTodas.find(w=>w.year===proxInfo.year&&w.month===proxInfo.month&&w.week_no===proxInfo.week_no);
   if(proxSemana&&(totaisSemanas[proxSemana.id]||0)>0){
@@ -5627,12 +5715,8 @@ window.apagarCorteOutraSemana=async id=>{
 // ---------- Quadro ----------
 function desenharQuadroLimpo(){
   const el=$('quadroLimpo');if(!el)return;
-  const meta=Number(semana&&semana.goal||0),total=totalMetaSemana();
-  const pct=meta?Math.min(100,Math.round(total/meta*100)):0;
-  const dif=meta-total;
-  const metaSub=!meta?'Meta ainda não definida para esta semana.'
-    :dif>0?'Faltam '+dif.toLocaleString('pt-BR')+' peças para bater a meta.'
-    :'Meta batida! Passou '+Math.abs(dif).toLocaleString('pt-BR')+' peças.';
+  const d=dadosMetaSemana(),meta=d.meta,total=d.total;
+  const metaSub=!meta?'Meta ainda não definida para esta semana.':textoFaltaMeta(d);
   const agora=cortes.filter(c=>statusDoCorte(c)==='andamento');
   const proximos=cortes.filter(c=>statusDoCorte(c)==='proximo');
   const blocoCorte=(rotulo,lista,vazio)=>{
@@ -5647,9 +5731,9 @@ function desenharQuadroLimpo(){
   el.innerHTML=`<div class="quadro-limpo">
     <div class="quadro-limpo-card quadro-limpo-meta">
       <div class="quadro-limpo-rotulo">🎯 Meta da semana</div>
-      <div class="quadro-limpo-numero">${total.toLocaleString('pt-BR')}${meta?' de '+meta.toLocaleString('pt-BR'):''} peças</div>
-      <div class="quadro-limpo-barra" aria-hidden="true"><i style="width:${pct}%"></i></div>
-      <div class="quadro-limpo-sub">${metaSub} Só conta corte em andamento ou finalizado.</div>
+      <div class="quadro-limpo-numero">${d.finalizadas.toLocaleString('pt-BR')} finalizadas${meta?' de '+meta.toLocaleString('pt-BR'):''}</div>
+      ${htmlBarraMeta(d,'quadro-limpo-barra')}
+      <div class="quadro-limpo-sub">${metaSub}</div>
     </div>
     ${blocoCorte('▶️ Agora',agora,'Nenhum corte em andamento')}
     ${blocoCorte('⏭️ Próximo',proximos,'Nenhum corte na fila')}
@@ -7139,11 +7223,10 @@ function respostaLocalIA(pergunta){
   if(!livre&&(/^(quanto falta|falta quanto|falta pra|falta para|meta|bateu a meta|passou da meta)/.test(t)
       ||/^quanto falta para a meta\??$/.test(t))){
     if(!meta)return 'Ainda não tem meta definida nesta semana. Já tem '+total.toLocaleString('pt-BR')+' peças contando para a meta (em andamento ou finalizado).';
-    const dif=meta-total;
+    const d=dadosMetaSemana();
     const fila=pecasProximoFilaSemana();
     const notaFila=fila?' '+fila.toLocaleString('pt-BR')+' peças em Próximo da fila ainda não contam.':'';
-    return dif>0?('Faltam '+dif.toLocaleString('pt-BR')+' peças para a meta de '+meta.toLocaleString('pt-BR')+'. Já tem '+total.toLocaleString('pt-BR')+' peças contando para a meta.'+notaFila)
-      :('🎉 Meta batida! Tem '+total.toLocaleString('pt-BR')+' peças contando para a meta, '+(total-meta).toLocaleString('pt-BR')+' acima da meta de '+meta.toLocaleString('pt-BR')+'.'+notaFila);
+    return textoFaltaMeta(d)+' São '+d.finalizadas.toLocaleString('pt-BR')+' finalizadas e '+d.andamento.toLocaleString('pt-BR')+' em andamento (azul, ainda não terminou).'+notaFila;
   }
   if(!livre&&/(quanto (eu )?vou (ganhar|receber)|meu ganho|quanto ganho|quanto recebo|meu salario)/.test(t)){
     if(ehPatroes()){
@@ -7205,6 +7288,10 @@ async function enviarChatIA(){
 // Responsável e canal oficial ainda dependem de o João confirmar; por
 // enquanto o pedido de exclusão vai para o administrador dentro do aplicativo.
 const AVISO_VERSAO='2026-12-31-v78';
+// v79: quem já aceitou versão recente não vê termos de novo a cada entrada
+// nem a cada atualização. Só quem nunca aceitou vê uma vez.
+const ACEITES_ACEITOS=['2026-12-30','2026-12-31-v72','2026-12-31-v74','2026-12-31-v78'];
+const termosAceitos=()=>!!(perfil&&ACEITES_ACEITOS.includes(perfil.consent_version));
 function textoPrivacidadeHTML(){
   return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
   <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho, e, se você permitir, o endereço de notificação deste aparelho (para o aviso chegar na barra do celular; pode desativar na Conta), sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago ou A receber, data e quem confirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, se você cadastrar, sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
@@ -7227,12 +7314,12 @@ function abrirPrivacidade(){
 // mostra o aviso de segurança e as regras de novo, sem liberar o app.
 // Sair da conta continua possível (ninguém fica preso, nem o administrador).
 function exigirAceiteRegras(){
-  if(!perfil||perfil.consent_version===AVISO_VERSAO)return Promise.resolve(true);
+  if(!perfil||termosAceitos())return Promise.resolve(true);
   return new Promise(res=>{
     const mostrar=recusou=>{
       modal(`<h2>Privacidade e regras de uso</h2>
       ${recusou?'<div class="erro" style="margin-top:10px">Para sua e nossa segurança, precisamos que você aceite para continuar</div>':''}
-      <p style="margin-top:8px;font-size:16px">Leia e toque em <strong>Concordo</strong> para entrar. É uma vez só nesta versão das regras.</p>
+      <p style="margin-top:8px;font-size:16px">Leia e toque em <strong>Concordo</strong> para entrar. É uma vez só; depois não aparece de novo.</p>
       ${textoPrivacidadeHTML()}
       <div id="aceiteMsg"></div>
       <div class="acoes"><button class="btn sec" id="btnNaoConcordo" type="button">Não concordo</button><button class="btn" id="btnConcordo" type="button">Concordo</button></div>
@@ -7242,12 +7329,20 @@ function exigirAceiteRegras(){
       $('btnSairAceite').onclick=async()=>{await sb.auth.signOut();location.reload();};
       $('btnConcordo').onclick=async()=>{
         const b=$('btnConcordo');b.disabled=true;b.textContent='Salvando…';
-        const agora=new Date().toISOString();
-        const {error}=await sb.from('profiles')
-          .update({consent_version:AVISO_VERSAO,consent_at:agora}).eq('id',eu.id);
-        if(!error)await carregarMeuConsentimento(perfil);
-        if(error||perfil.consent_version!==AVISO_VERSAO){
-          $('aceiteMsg').innerHTML='<div class="erro" style="margin-top:10px">Não consegui gravar seu aceite agora. Confira a internet e toque em Concordo de novo. Se continuar, avise o João/Arthur. Você também pode sair da conta abaixo.</div>';
+        let erroAceite=null;
+        const rpc=await sb.rpc('aceitar_termos');
+        if(rpc.error){
+          erroAceite=rpc.error;
+          const agora=new Date().toISOString();
+          const upd=await sb.from('profiles')
+            .update({consent_version:AVISO_VERSAO,consent_at:agora}).eq('id',eu.id);
+          if(!upd.error)erroAceite=null;else erroAceite=upd.error;
+        }
+        await carregarMeuConsentimento(perfil);
+        if(!termosAceitos()){
+          $('aceiteMsg').innerHTML='<div class="erro" style="margin-top:10px">Não consegui gravar seu aceite agora'
+            +(erroAceite?' ('+esc(erroAceite.message||erroAceite.code||'erro')+')':'')
+            +'. Confira a internet e toque em Concordo de novo. Se continuar, avise o João/Arthur. Você também pode sair da conta abaixo.</div>';
           b.disabled=false;b.textContent='Concordo';return;
         }
         atualizarCheckTermos();
@@ -7265,6 +7360,13 @@ function exigirAceiteRegras(){
  const bAtivarPush=$('btnAtivarPush');if(bAtivarPush)bAtivarPush.onclick=ativarPush;
  const bTestarPush=$('btnTestarPush');if(bTestarPush)bTestarPush.onclick=testarPush;
  const bDesativarPush=$('btnDesativarPush');if(bDesativarPush)bDesativarPush.onclick=desativarPush;
+ const bServidorPush=$('btnServidorPush');if(bServidorPush)bServidorPush.onclick=async()=>{
+   const config=await buscarConfigPush();
+   if(config&&config.configurado){
+     if(await confirmar('Recriar chaves do servidor','Recriar as chaves faz todo mundo precisar permitir as notificações de novo. Continuar?','Recriar'))
+       await configurarServidorPush(true);
+   }else if(await configurarServidorPush(false))await ativarPush();
+ };
  const bCopiarPix=$('btnCopiarMeuPix');
  if(bCopiarPix)bCopiarPix.onclick=()=>{if(meuPixCnpj)copiarTextoPix(meuPixCnpj,bCopiarPix,'Meu Pix copiado ✓');};}
 function msgPrivacidade(txt,ok){const m=$('privacidadeMsg');if(m)m.innerHTML=`<div class="${ok?'ok':'erro'}" style="margin-top:10px">${esc(txt)}</div>`;}

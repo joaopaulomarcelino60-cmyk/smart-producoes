@@ -491,21 +491,16 @@ gravadas não mudam. A coluna gerada `profiles.administrador` só marca quem
 
 ## Versão 78 — conferência antes de pagar + push no celular + sininho
 
-Local, ainda NÃO publicada nesta nota. Ordem de publicação:
+Publicada (SQL Success, Vercel Ready); push ficou sem configurar e a v79 resolve sem segredo no chat. Registro:
 
-1. **Supabase SQL:** rodar só a seção final `Versão 78` do `schema.sql`
+1. **Supabase SQL:** seção final `Versão 78` do `schema.sql`
    (do cabeçalho da v78 até `Fim da seção da versão 78`). Idempotente.
    Cria `push_subscriptions` (RLS: só a própria pessoa), `push_config`
    privada, `notifications.push_sent_at`, `claim_push` (dedupe),
    gatilho `notifications_push` via pg_net, consentimento v78 e folha
    dos Patrões com `cortes_detalhe` restaurado.
-2. **Segredos (nunca no chat/código):** gerar o par VAPID e um segredo
-   aleatório longo. Na Vercel (Production): `VAPID_PUBLIC_KEY`,
-   `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (ex.: `mailto:` do João) e
-   `PUSH_WEBHOOK_SECRET`. No Supabase SQL Editor, uma vez, gravar o
-   MESMO segredo em `push_config` (substituir o marcador na hora, sem
-   commitar): `update public.push_config set webhook_secret = '<segredo>' where id;`
-   Sem isso, push não sai e o sininho continua funcionando.
+2. **Segredos:** substituído pela v79 — não criar variável na Vercel;
+   segredo nasce no banco e VAPID é ativado pelo administrador na Conta.
 3. **GitHub/Vercel:** subir `index.html`, `schema.sql`, `sw.js`,
    `api/push.js`, `package.json`, `manifest.json`, `vercel.json`
    (dependência `web-push` instala no deploy). Conferir Ready + login.
@@ -520,3 +515,35 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
 5. Regras v78: aceite uma vez de novo (push/assinatura do aparelho).
    Pix CNPJ salvo some do pop-up/sininho/Conta e não volta; só volta
    se a pessoa apagar os valores privados.
+
+## Versão 79 — meta diferenciada + push sem segredo no chat + termos uma vez
+
+Local, ainda NÃO publicada nesta nota. Ordem de publicação:
+
+1. **Supabase SQL:** rodar só a seção final `Versão 79` do `schema.sql`
+   (do cabeçalho da v79 até `Fim da seção da versão 79`). Idempotente.
+   Gera o segredo do gatilho no banco se vazio, cria colunas VAPID
+   privadas em `push_config`, RPCs `push_public_config` (só pública),
+   `push_setup_vapid` (só administrador), `push_criar_teste`,
+   `aceitar_termos`, e meta batida só com finalizadas no servidor.
+2. **Sem variável na Vercel:** não criar `VAPID_*`/`PUSH_WEBHOOK_SECRET`.
+   Depois de publicar, João entra, aba Conta → **Ativar notificações
+   do servidor (administrador)** uma vez (o servidor gera o par VAPID e
+   grava no banco; chave privada nunca aparece na tela/chat), depois
+   **Permitir notificações neste aparelho** e **Enviar notificação de
+   teste**. Equipe: pop-up ao entrar só aparece depois disso.
+3. **GitHub/Vercel:** subir `index.html`, `schema.sql`, `api/push.js`
+   (e `sw.js`/`package.json` se ainda não estiverem na v78 publicada).
+   Conferir Ready + login + versão 79.
+4. **Meta:** laranja = finalizadas (parte firme); azul listrado = em
+   andamento (ainda não terminou). Meta batida/confete só com
+   finalizadas; aviso de 200 pelo total andamento+finalizado;
+   próximo da fila fora. Exemplo 1.162 + 354, meta 2.000: faltam 838
+   finalizadas (484 contando o andamento), meta ainda não batida.
+5. **Termos:** quem aceitou 2026-12-30/v72/v74/v78 não vê de novo;
+   só quem nunca aceitou vê uma vez. Não concordo bloqueia com aviso
+   de segurança e regras de novo. Sem novo aceite na v79.
+6. **Teste no aparelho:** aceitar→sair→entrar sem pop-up de termos;
+   conta sem aceite negar→bloqueado; João ativa servidor+aparelho+
+   teste; outra conta recado com app fechado; contador no ícone;
+   barra da meta laranja/azul com legenda.

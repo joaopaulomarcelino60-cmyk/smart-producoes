@@ -4826,3 +4826,292 @@ end $$;
 revoke all on function public.patroes_payroll(uuid) from public, anon;
 grant execute on function public.patroes_payroll(uuid) to authenticated;
 -- Fim da seção da versão 78.
+
+-- ---------- Versão 79: meta diferenciada + push sem segredo no chat + termos uma vez ----------
+-- Meta: meta batida só com peças finalizadas; aviso de 200 pelo total
+-- em andamento+finalizado. Push: segredo nasce no banco, VAPID gravado
+-- só pelo administrador via RPC, nada de variável na Vercel/chat.
+-- Termos: quem aceitou v72/v74/v78 (ou 2026-12-30) não vê de novo.
+-- Idempotente, não apaga dados, sem novo aceite obrigatório.
+create extension if not exists pgcrypto;
+create extension if not exists pg_net;
+
+alter table public.push_config
+  add column if not exists vapid_public text,
+  add column if not exists vapid_private text,
+  add column if not exists vapid_subject text,
+  add column if not exists configured_at timestamptz,
+  add column if not exists configured_by uuid;
+alter table public.push_config enable row level security;
+revoke all on public.push_config from public, anon, authenticated;
+insert into public.push_config (id) values (true) on conflict (id) do nothing;
+-- Segredo do gatilho gerado no banco, se ainda vazio. Nunca sai daqui:
+-- só o gatilho lê e manda no cabeçalho para /api/push, e claim_push confere.
+update public.push_config
+   set webhook_secret = encode(gen_random_bytes(32), 'hex')
+ where id and (webhook_secret is null or webhook_secret = '');
+
+-- Público: só diz se está configurado e a chave PÚBLICA.
+create or replace function public.push_public_config()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'configurado', coalesce(webhook_secret <> '' and vapid_public <> ''
+      and vapid_private <> '', false),
+    'chave_publica', case when webhook_secret <> '' and vapid_public <> ''
+      and vapid_private <> '' then vapid_public else null end)
+  from public.push_config where id
+$$;
+revoke all on function public.push_public_config() from public;
+grant execute on function public.push_public_config() to anon, authenticated;
+
+-- Setup/rotate VAPID: só João Administrador (is_owner pelo JWT no banco).
+-- Devolve só configurado + chave pública; privada nunca volta.
+create or replace function public.push_setup_vapid(
+  p_public text, p_private text, p_subject text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_owner() then
+    raise exception 'só o administrador configura as notificações do servidor';
+  end if;
+  if p_public is null or p_public !~ '^[A-Za-z0-9_-]{80,120}$'
+     or p_private is null or p_private !~ '^[A-Za-z0-9_-]{40,60}$'
+     or p_subject is null
+     or p_subject !~ '^(mailto:[^[:space:]]+@[^[:space:]]+|https://[^[:space:]]+)$' then
+    raise exception 'chaves de notificação inválidas';
+  end if;
+  insert into public.push_config (id) values (true) on conflict (id) do nothing;
+  update public.push_config set
+    vapid_public = p_public, vapid_private = p_private,
+    vapid_subject = p_subject, configured_at = now(),
+    configured_by = auth.uid(),
+    webhook_secret = case when webhook_secret is null or webhook_secret = ''
+      then encode(gen_random_bytes(32), 'hex') else webhook_secret end
+  where id;
+  return jsonb_build_object('configurado', true, 'chave_publica', p_public);
+end $$;
+revoke all on function public.push_setup_vapid(text,text,text) from public, anon;
+grant execute on function public.push_setup_vapid(text,text,text) to authenticated;
+
+-- claim_push v79: exige segredo e só então devolve VAPID + assinaturas.
+create or replace function public.claim_push(
+  p_notification_id uuid, p_secret text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_cfg record; v_notif record; v_assinaturas jsonb; v_nao_lidas int;
+begin
+  select * into v_cfg from public.push_config where id;
+  if v_cfg.webhook_secret is null or v_cfg.webhook_secret = ''
+     or p_secret is distinct from v_cfg.webhook_secret then
+    raise exception 'segredo de push inválido';
+  end if;
+  update public.notifications
+     set push_sent_at = now()
+   where id = p_notification_id and push_sent_at is null
+   returning * into v_notif;
+  if v_notif.id is null then return null; end if; -- já enviado: dedupe
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)), '[]'::jsonb)
+    into v_assinaturas
+    from public.push_subscriptions s
+    join public.profiles p on p.id = s.user_id
+   where s.user_id = v_notif.user_id
+     and (p.status = 'approved'
+          or lower(p.email) = 'joaopaulomarcelino60@gmail.com');
+  select count(*)::int into v_nao_lidas
+    from public.notifications
+   where user_id = v_notif.user_id and read_at is null;
+  return jsonb_build_object(
+    'id', v_notif.id, 'kind', v_notif.kind, 'title', v_notif.title,
+    'body', v_notif.body, 'target_tab', v_notif.target_tab,
+    'target_id', v_notif.target_id, 'nao_lidas', v_nao_lidas,
+    'assinaturas', v_assinaturas,
+    'vapid_publica', v_cfg.vapid_public,
+    'vapid_privada', v_cfg.vapid_private,
+    'vapid_subject', v_cfg.vapid_subject);
+end $$;
+revoke all on function public.claim_push(uuid,text) from public, anon;
+grant execute on function public.claim_push(uuid,text) to authenticated, anon;
+
+-- Gatilho só chama com segredo + VAPID + assinatura do destinatário.
+create or replace function public.notify_push_trigger() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_cfg record;
+begin
+  select * into v_cfg from public.push_config where id;
+  if v_cfg.webhook_secret is null or v_cfg.webhook_secret = ''
+     or v_cfg.vapid_public is null or v_cfg.vapid_public = ''
+     or v_cfg.vapid_private is null or v_cfg.vapid_private = '' then
+    return new;
+  end if;
+  if not exists (select 1 from public.push_subscriptions s
+                  where s.user_id = new.user_id) then return new; end if;
+  perform net.http_post(
+    url := 'https://smart-producoes.vercel.app/api/push',
+    body := jsonb_build_object('notification_id', new.id),
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-push-secret', v_cfg.webhook_secret),
+    timeout_milliseconds := 8000);
+  return new;
+exception when others then
+  return new; -- push nunca pode travar recado/corte
+end $$;
+revoke all on function public.notify_push_trigger() from public, anon, authenticated;
+drop trigger if exists notifications_push on public.notifications;
+create trigger notifications_push after insert on public.notifications
+  for each row execute function public.notify_push_trigger();
+
+-- Teste de push: logado/aprovado cria aviso só para si (gatilho envia).
+-- Sem chave privada na mão de usuário; trava de 30s contra spam.
+create or replace function public.push_criar_teste()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); v_cfg record;
+begin
+  if uid is null or not public.is_approved() then
+    return jsonb_build_object('ok', false, 'codigo', 'SEM_LOGIN');
+  end if;
+  select * into v_cfg from public.push_config where id;
+  if v_cfg.vapid_public is null or v_cfg.vapid_public = ''
+     or v_cfg.vapid_private is null or v_cfg.vapid_private = '' then
+    return jsonb_build_object('ok', false, 'codigo', 'PUSH_NAO_CONFIGURADO');
+  end if;
+  if not exists (select 1 from public.push_subscriptions where user_id = uid) then
+    return jsonb_build_object('ok', false, 'codigo', 'SEM_ASSINATURA');
+  end if;
+  if exists (select 1 from public.notifications
+              where user_id = uid and kind = 'conta'
+                and dedupe_key like 'push-teste:%'
+                and created_at > now() - interval '30 seconds') then
+    return jsonb_build_object('ok', false, 'codigo', 'AGUARDE');
+  end if;
+  perform public.notify_insert(uid, 'conta', 'Smart Produções',
+    'Notificação de teste: está funcionando neste aparelho ✓',
+    'conta', null, 'push-teste:' || gen_random_uuid()::text);
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.push_criar_teste() from public, anon;
+grant execute on function public.push_criar_teste() to authenticated;
+
+-- Termos uma vez: aceites recentes valem; gravação pela própria pessoa
+-- via RPC (não depende de grant/RLS da tabela), ninguém grava por outro.
+create or replace function public.profiles_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    new.email := lower(trim(new.email));
+    if new.email = 'joaopaulomarcelino60@gmail.com' then
+      new.status := 'approved';
+      if new.category is null then new.category := 'gerente'; end if;
+    else
+      new.status := 'pending';
+      new.category := null;
+    end if;
+    return new;
+  end if;
+  new.id := old.id;
+  new.email := old.email;
+  new.created_at := old.created_at;
+  -- Aceite: só a própria pessoa grava o seu, e só versão conhecida.
+  if auth.uid() is distinct from old.id
+     or new.consent_version is null
+     or new.consent_version not in
+       ('2026-12-30','2026-12-31-v72','2026-12-31-v74','2026-12-31-v78') then
+    new.consent_version := old.consent_version;
+    new.consent_at := old.consent_at;
+  end if;
+  if lower(old.email) = 'joaopaulomarcelino60@gmail.com' then
+    new.status := 'approved';
+    if new.category is null then new.category := 'gerente'; end if;
+  elsif not public.is_owner() then
+    new.status := old.status;
+    new.category := old.category;
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_guard_trg on public.profiles;
+create trigger profiles_guard_trg before insert or update on public.profiles
+  for each row execute function public.profiles_guard();
+
+create or replace function public.aceitar_termos()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); v_versao text; v_quando timestamptz;
+begin
+  if uid is null then raise exception 'sem login'; end if;
+  select consent_version, consent_at into v_versao, v_quando
+    from public.profiles where id = uid;
+  if not found then raise exception 'perfil não encontrado'; end if;
+  if v_versao in ('2026-12-30','2026-12-31-v72','2026-12-31-v74','2026-12-31-v78') then
+    return jsonb_build_object('ok', true, 'consent_version', v_versao,
+      'consent_at', v_quando, 'ja_aceito', true);
+  end if;
+  update public.profiles
+     set consent_version = '2026-12-31-v78', consent_at = now()
+   where id = uid
+   returning consent_version, consent_at into v_versao, v_quando;
+  return jsonb_build_object('ok', true, 'consent_version', v_versao,
+    'consent_at', v_quando, 'ja_aceito', false);
+end $$;
+revoke all on function public.aceitar_termos() from public, anon;
+grant execute on function public.aceitar_termos() to authenticated;
+
+create or replace function public.my_consent_status()
+returns table (consent_version text, consent_at timestamptz, termos_aceitos boolean)
+language sql stable security definer set search_path = public as $$
+  select p.consent_version, p.consent_at,
+         (p.consent_version in
+           ('2026-12-30','2026-12-31-v72','2026-12-31-v74','2026-12-31-v78'))
+  from public.profiles p
+  where p.id = auth.uid()
+$$;
+revoke all on function public.my_consent_status() from public, anon;
+grant execute on function public.my_consent_status() to authenticated;
+drop function if exists public.owner_profiles();
+create function public.owner_profiles()
+returns table (id uuid, email text, full_name text, photo_data text,
+               status text, category text, created_at timestamptz,
+               termos_aceitos boolean)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.email, p.full_name, p.photo_data, p.status, p.category,
+         p.created_at,
+         (p.consent_version in
+           ('2026-12-30','2026-12-31-v72','2026-12-31-v74','2026-12-31-v78'))
+  from public.profiles p
+  where public.is_owner()
+  order by p.created_at
+$$;
+revoke all on function public.owner_profiles() from public, anon;
+grant execute on function public.owner_profiles() to authenticated;
+
+-- Meta diferenciada no servidor: batida só finalizado; 200 pelo total.
+create or replace function public.notify_my_goal(p_week_id uuid, p_kind text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare uid uuid:=auth.uid(); meta int; finalizadas bigint; total bigint; falta bigint;
+begin
+  if uid is null or not public.is_approved()
+     or p_kind not in ('meta_batida','meta_200') then return false; end if;
+  select goal into meta from public.weeks where id=p_week_id;
+  if meta is null or meta<=0 then return false; end if;
+  select coalesce(sum(p.qty) filter (where c.status='finalizado'),0),
+         coalesce(sum(p.qty),0)
+    into finalizadas, total
+    from public.cuts c join public.packages p on p.cut_id=c.id and p.selected
+   where c.week_id=p_week_id and c.status in ('andamento','finalizado');
+  falta:=meta-total;
+  if p_kind='meta_batida' and finalizadas>=meta then
+    perform public.notify_insert(uid,'meta_batida','Meta batida 🎉',
+      'Bateu a meta da semana com '||finalizadas::text||
+      ' peças finalizadas.',
+      'quadro',p_week_id,'meta-batida:'||p_week_id::text||':'||meta::text);
+    return true;
+  end if;
+  if p_kind='meta_200' and total>0 and falta>0 and falta<=200 then
+    perform public.notify_insert(uid,'meta_200','Quase lá 🎯',
+      'Faltam '||falta::text||' peças para a meta de '||meta::text||
+      ' contando o corte em andamento. A meta só bate quando finalizar; próximo da fila ainda não conta.',
+      'quadro',p_week_id,'meta-200:'||p_week_id::text||':'||meta::text);
+    return true;
+  end if;
+  return false;
+end $$;
+revoke all on function public.notify_my_goal(uuid,text) from public, anon;
+grant execute on function public.notify_my_goal(uuid,text) to authenticated;
+-- Fim da seção da versão 79.

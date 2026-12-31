@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-67">
+<meta name="app-version" content="2026-12-30-69">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-67">
+<link rel="manifest" href="manifest.json?v=2026-12-30-69">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1391,6 +1391,77 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
 #menuLateral.aberto .menu-lateral-topo{flex-direction:row;gap:12px}
 #menuLateral.aberto .logo-menu-lateral{width:52px;height:52px;border-radius:16px}
 @media (prefers-reduced-motion:reduce){.logo-abertura{animation:none}}
+
+/* v68: sem hambúrguer no topo e trilho lateral espremido.
+   A setinha do próprio trilho expande; conteúdo ganha largura, fica
+   centralizado no espaço restante e não corta nem rola para o lado. */
+body.painel-ativo{padding-left:calc(58px + env(safe-area-inset-left))}
+#menuLateral{width:58px;padding-left:max(5px,env(safe-area-inset-left));padding-right:5px;
+ border-radius:0 22px 22px 0}
+body.painel-ativo #menuLateral.aberto{width:min(84vw,310px);padding-left:max(12px,env(safe-area-inset-left));padding-right:12px}
+header{width:min(612px,calc(100% - 16px));padding:14px 16px}
+main{padding-left:10px;padding-right:max(10px,env(safe-area-inset-right))}
+.menu-lateral-topo{gap:6px;padding:0 0 7px}
+.logo-menu-lateral{width:38px;height:38px;border-radius:12px}
+.btn-fechar-menu{width:38px;height:38px;font-size:27px}
+nav#abas{padding:1px}
+nav#abas button{min-height:50px;padding:6px 2px;margin:1px 0;border-radius:16px}
+nav#abas button .ic,nav#abas button .foto-aba-conta{width:32px;height:32px;font-size:21px}
+#menuLateral.aberto .menu-lateral-topo{gap:10px;padding:3px 1px 13px}
+#menuLateral.aberto .logo-menu-lateral{width:46px;height:46px;border-radius:14px}
+#menuLateral.aberto .btn-fechar-menu{width:42px;height:42px}
+#menuLateral.aberto nav#abas button{gap:12px;min-height:58px;padding:8px 12px;margin:2px 0}
+#menuLateral.aberto nav#abas button .ic,#menuLateral.aberto nav#abas button .foto-aba-conta{width:36px;height:36px;font-size:23px}
+@media (max-width:380px){
+ body.painel-ativo{padding-left:calc(54px + env(safe-area-inset-left))}
+ #menuLateral{width:54px;padding-left:max(4px,env(safe-area-inset-left));padding-right:4px}
+ body.painel-ativo #menuLateral.aberto{width:min(86vw,300px);padding-left:max(10px,env(safe-area-inset-left));padding-right:10px}
+ header{width:calc(100% - 12px);margin-top:10px;padding:13px 14px}
+ main{padding-left:8px;padding-right:max(8px,env(safe-area-inset-right))}
+ .logo-menu-lateral{width:35px;height:35px;border-radius:11px}
+ .btn-fechar-menu{width:35px;height:35px;font-size:25px}
+ nav#abas button{min-height:47px;padding:5px 1px}
+ nav#abas button .ic,nav#abas button .foto-aba-conta{width:30px;height:30px;font-size:20px}
+ #menuLateral.aberto nav#abas button{min-height:55px;padding:7px 10px;gap:10px}
+ #menuLateral.aberto nav#abas button .ic,#menuLateral.aberto nav#abas button .foto-aba-conta{width:34px;height:34px;font-size:22px}
+}
+
+/* v69: passkey compacta na Conta + chavinha Faltou costureiro. */
+#pag-conta .perfil-card{align-items:flex-start}
+#pag-conta .passkey-box{width:100%;max-width:none;padding:12px 14px;margin-top:12px;border-radius:16px}
+#pag-conta .passkey-box p{font-size:15px;line-height:1.35;margin:0}
+#pag-conta .passkey-box .btn{margin-top:10px;min-height:46px}
+@media(max-width:520px){
+ #pag-conta .perfil-card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px}
+ #pag-conta .perfil-card img{width:76px;height:76px}
+ #pag-conta .btn-editar{grid-column:2;justify-self:start}
+ #pag-conta .passkey-box{grid-column:1/-1;width:100%}
+}
+.faltou-box{margin-top:16px;background:linear-gradient(165deg,#fffaf2,#f7e8d5);border:2px solid #e8c9a8;border-radius:20px;padding:14px}
+.faltou-linha{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.faltou-titulo{font-weight:900;color:#7a3d05;font-size:17px}
+.faltou-estado{font-weight:900;color:#8a6a4a;min-width:34px;text-align:right}
+.chavinha{position:relative;flex:none;width:76px;height:42px;border:0;border-radius:999px;cursor:pointer;
+ background:linear-gradient(145deg,#d8dee8,#aeb9c8);box-shadow:inset 0 3px 8px rgba(30,45,70,.35),0 4px 12px rgba(80,45,5,.16);
+ transition:background .28s ease,transform .18s ease}
+.chavinha::before{content:"";position:absolute;inset:4px;border-radius:999px;background:rgba(255,255,255,.28);box-shadow:inset 0 1px 2px #fff}
+.chavinha .bolinha{position:absolute;z-index:1;top:5px;left:5px;width:32px;height:32px;border-radius:50%;
+ background:radial-gradient(circle at 32% 28%,#fff,#f4f6fa 55%,#c7d0dd);box-shadow:0 4px 10px rgba(30,45,70,.35),inset 0 -3px 6px rgba(90,110,140,.25);
+ transition:transform .34s cubic-bezier(.34,1.56,.64,1),width .18s ease}
+.chavinha:active .bolinha{width:40px}
+.chavinha[aria-checked="true"]{background:linear-gradient(145deg,#ffb25e,#d97706)}
+.chavinha[aria-checked="true"] .bolinha{transform:translateX(34px)}
+.chavinha[aria-checked="true"]:active .bolinha{transform:translateX(26px)}
+.chavinha:focus-visible{outline:3px solid #124374;outline-offset:3px}
+.faltou-lista{display:grid;gap:9px;margin-top:13px}
+.faltou-pessoa{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:10px;align-items:center;background:#fff;border:2px solid #ecd8bd;border-radius:15px;padding:10px}
+.faltou-pessoa label{display:flex;gap:9px;align-items:center;font-weight:800;color:#3d4756;margin:0;min-width:0}
+.faltou-pessoa input[type=checkbox]{width:25px;height:25px;flex:none;accent-color:#e8821e}
+.faltou-pessoa .valor-falta{display:flex;align-items:center;gap:5px}
+.faltou-pessoa .valor-falta input{width:100%;min-width:0;padding:10px;border-radius:11px;border:2px solid #e0a05c;font-size:16px}
+.faltou-resumo{margin-top:11px;line-height:1.45;color:#5a4632;font-weight:700}
+@media(max-width:430px){.faltou-pessoa{grid-template-columns:1fr}.faltou-pessoa .valor-falta{margin-left:34px}}
+@media(prefers-reduced-motion:reduce){.chavinha,.chavinha .bolinha{transition:none}}
 </style>
 </head>
 <body>
@@ -1461,7 +1532,6 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
 </script>
 <header>
   <div class="topo-linha">
-    <button class="btn-menu-lateral oculto" id="btnMenuLateral" type="button" aria-label="Abrir menu" aria-controls="menuLateral" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
     <div class="data" id="dataTopo"></div>
   </div>
   <div class="data-linha"><span class="pilula-semana" id="semanaTopo"></span>
@@ -1703,13 +1773,13 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
             <div class="email" id="emailTopo"></div>
             <div class="termos-check oculto" id="termosTopo" title="Privacidade e regras de uso aceitas">Termos aceitos <span aria-hidden="true">✓</span></div>
             <button class="link-sair" id="btnSair" type="button">↪ Sair da conta</button>
-            <div class="passkey-box oculto" id="passkeyPerfilBox">
-              <p><strong>Entrar com biometria/PIN</strong><br>Ative uma vez neste aparelho. Nas próximas vezes, confirme no celular para entrar. Email e senha continuam como reserva.</p>
-              <button class="btn bloco sec" id="btnAtivarPasskey" type="button">🔐 Ativar passkey</button>
-              <p class="pequeno-txt oculto" id="passkeyPerfilMsg"></p>
-            </div>
           </div>
           <button class="btn-editar" id="btnEditarPerfil" type="button">Editar</button>
+          <div class="passkey-box oculto" id="passkeyPerfilBox">
+            <p><strong>🔐 Biometria/PIN:</strong> ative uma vez neste aparelho. Email e senha continuam como reserva.</p>
+            <button class="btn bloco sec" id="btnAtivarPasskey" type="button">Ativar passkey</button>
+            <p class="pequeno-txt oculto" id="passkeyPerfilMsg"></p>
+          </div>
         </div>
       </div>
       <div class="card"><h2>Informações da conta</h2>
@@ -1896,6 +1966,7 @@ let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
 let equipeRecado=[], autoresRecado={}, respostasRecado=[], recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
 let sugestoesPacotes=[], semanaDestinoLancamento=null;
+let faltasResumo={}, faltasDetalhe={}, equipeCostura=[];
 let notificacoes=[], notificacoesDisponiveis=true; const _notifMetaPedidas=new Set(); let _notifSemanaPedida='';
 let filtroQuadro='semana';
 let cortesTodas=[],pacotesTodas=[],historicoModo='semanas',historicoSelecionado='';
@@ -2441,7 +2512,7 @@ function contextoIA(){
     }else{
       ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
       if(ajustes.pay_type==='peca'){
-        ctx.meu_valor_por_peca=valorPecaSalvo?Number(ajustes.piece_value||0):null;
+        ctx.meu_valor_por_peca=Number(ajustes.piece_value||0.40);
         ctx.valor_peca_salvo=!!valorPecaSalvo;
       }
     }
@@ -2449,7 +2520,7 @@ function contextoIA(){
   if(!ehAuxiliar()&&!ehPatroes()){
     ctx.bonus_por_corte=cortes.map(c=>{const b=bonus[c.id]||{};const g=ganhoDoCorte(c);
       return{titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
-        bonus_por_peca:Number(b.bonus_per_piece||0),pessoas:b.people||6,
+        bonus_por_peca:Number(b.bonus_per_piece||0),pessoas_total_equipe:g.totalEquipe,participantes:g.participantes,faltaram:g.faltaram,eu_faltei:g.euFaltei,meu_extra_falta:Number(g.extraFalta.toFixed(2)),
         meu_valor_por_peca_neste_corte:Number(valorPecaDoCorte(c).toFixed(2)),
         pecas_selecionadas:g.pecas,ganho_base:Number(g.base.toFixed(2)),
         meu_bonus_dividido:Number(g.bonusDividido.toFixed(2)),
@@ -3306,7 +3377,7 @@ async function iniciar(){
       :'Seu cadastro foi enviado. O João precisa aprovar para você ver os cortes.';
     $('telaEspera').classList.remove('oculto');return;
   }
-  document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuLateral').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
+  document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
   $('abaUsuarios').classList.remove('oculto');
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.toggle('oculto',!ehPatroes());
@@ -3431,7 +3502,7 @@ async function carregarTudo(silencioso){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
     }else semana=await garantirSemana();
     const consultar=async()=>{
-      let [c,cf,cfp,p,ct,b,r,aj,sw,bp]=await Promise.all([
+      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
@@ -3441,7 +3512,10 @@ async function carregarTudo(silencioso){
         sb.from('messages').select('id,author_id,text,kind,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
         sb.from('private_settings').select('user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,updated_at').eq('user_id',eu.id).maybeSingle(),
         sb.from('weeks').select(CAMPOS_SEMANA).order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}),
-        (ehAuxiliar()||ehPatroes())?Promise.resolve({data:null}):sb.from('app_settings').select('id,bonus_per_piece,people,updated_at').eq('id',1).maybeSingle()
+        (ehAuxiliar()||ehPatroes())?Promise.resolve({data:null}):sb.from('app_settings').select('id,bonus_per_piece,people,updated_at').eq('id',1).maybeSingle(),
+        (ehAuxiliar()||ehPatroes())?Promise.resolve({data:[]}):sb.rpc('cut_absence_summary'),
+        ehGerente()?sb.from('cut_absences').select('cut_id,user_id,piece_value,created_by,created_at,updated_at'):Promise.resolve({data:[]}),
+        ehGerente()?sb.from('profiles').select('id,full_name,category,status').eq('status','approved').in('category',['gerente','costureiro']).order('full_name'):Promise.resolve({data:[]})
       ]);
       if(c.error){ // banco antigo sem status/ordem/cut_date: lista básica continua abrindo
         c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,created_by,created_at')
@@ -3452,9 +3526,9 @@ async function carregarTudo(silencioso){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
           .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false});
       }
-      return[c,cf,cfp,p,ct,b,r,aj,sw,bp];
+      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq];
     };
-    let [c,cf,cfp,p,ct,b,r,aj,sw,bp]=await consultar();
+    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
     const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
@@ -3462,7 +3536,7 @@ async function carregarTudo(silencioso){
       // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
       semana=semanaReal;
       try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
-      [c,cf,cfp,p,ct,b,r,aj,sw,bp]=await consultar();
+      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq]=await consultar();
       semanasTodas=sw.data||[];
     }else if(semanaReal)semana=semanaReal;
     else if(!semana.goal)semana=await garantirSemana();
@@ -3481,9 +3555,17 @@ async function carregarTudo(silencioso){
         totaisMetaSemanas[semanaDoCorte[x.cut_id]]=(totaisMetaSemanas[semanaDoCorte[x.cut_id]]||0)+x.qty;
     }});
     bonus={};(b.data||[]).forEach(x=>bonus[x.cut_id]=x);
+    faltasResumo={};((fr&&fr.data)||[]).forEach(x=>{faltasResumo[x.cut_id]={
+      faltaram:Number(x.absent_count||0),valorTotal:Number(x.absent_piece_value_total||0),euFaltei:!!x.eu_faltei};});
+    faltasDetalhe={};((fd&&fd.data)||[]).forEach(x=>{
+      (faltasDetalhe[x.cut_id]=faltasDetalhe[x.cut_id]||[]).push(x);});
+    equipeCostura=(eq&&eq.data)||[];
+    if(ehGerente()&&perfil&&!equipeCostura.some(x=>x.id===eu.id))
+      equipeCostura=[{id:eu.id,full_name:perfil.full_name,category:'gerente',status:'approved'},...equipeCostura];
     if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};
     recados=(r.data||[]).filter(recadoEhParaMim);
-    ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
+    ajustes=aj.data||{user_id:eu.id,piece_value:0.40,pay_type:'peca',daily_value:0,weekly_value:0};
+    if(!(Number(ajustes.piece_value)>0))ajustes.piece_value=0.40;
     valorPecaSalvo=!!(aj.data&&Number(aj.data.piece_value)>0);
     const _inicioComplementos=performance.now();
     respostasRecado=[];
@@ -3531,6 +3613,7 @@ function ligarRealtime(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'cuts'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'cut_absences'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
       if(payload.new.author_id!==eu.id&&recadoEhParaMim(payload.new)){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}agendarCarregarRealtime();})
     .on('postgres_changes',{event:'*',schema:'public',table:'message_replies'},()=>agendarCarregarRealtime())
@@ -3604,7 +3687,7 @@ function limparAvisoMeta(tipo){
 function textoMeuGanhoMeta(){
   if(ehPatroes())return 'Produção da equipe registrada no quadro.';
   if(!ajustes)return 'Seu ganho continua privado, só você vê.';
-  if(ajustes.pay_type==='peca'&&!ehAuxiliar()&&!valorPecaSalvo)
+  if(false)
     return 'Seu ganho é privado: salve o valor da sua peça na aba Costureiro para ver o total aqui.';
   const valor=meuGanhoSemana();
   if(!(valor>0))return 'Seu ganho continua privado, só você vê.';
@@ -3659,12 +3742,91 @@ function valorPecaDoCorte(c){
   const mapa=(ajustes&&ajustes.piece_values)||{};
   return mapa[c.id]!==undefined?Number(mapa[c.id]):Number(ajustes.piece_value||0);
 }
-function ganhoDoCorte(c){
-  const pecas=pecasSelecionadas(c.id),b=bonus[c.id]||{bonus_per_piece:0,people:6};
-  const base=pecas*valorPecaDoCorte(c);
-  const bonusDividido=pecas*Number(b.bonus_per_piece||0)/Math.max(1,b.people||6);
-  return{pecas,base,bonusDividido,preTotal:base+bonusDividido};
+function ganhoDoCorte(c,pecasInformadas){
+  const pecas=pecasInformadas===undefined?pecasSelecionadas(c.id):Number(pecasInformadas||0);
+  const b=bonus[c.id]||{bonus_per_piece:0,people:6};
+  const totalEquipe=Math.max(1,Number(b.people||6));
+  const falta=faltasResumo[c.id]||{faltaram:0,valorTotal:0,euFaltei:false};
+  const faltaram=Math.min(Math.max(0,Number(falta.faltaram||0)),Math.max(0,totalEquipe-1));
+  const participantes=Math.max(1,totalEquipe-faltaram);
+  const euFaltei=!!falta.euFaltei;
+  const base=euFaltei?0:pecas*valorPecaDoCorte(c);
+  const bonusDividido=euFaltei?0:pecas*Number(b.bonus_per_piece||0)/participantes;
+  const extraFalta=euFaltei?0:pecas*Number(falta.valorTotal||0)/participantes;
+  return{pecas,base,bonusDividido,extraFalta,totalEquipe,participantes,faltaram,euFaltei,
+    valorFaltaTotal:Number(falta.valorTotal||0),preTotal:base+bonusDividido+extraFalta};
 }
+function htmlFaltouCostureiro(c,prefixo){
+  if(!ehGerente())return '';
+  const detalhes=faltasDetalhe[c.id]||[];
+  const ativa=detalhes.length>0;
+  const b=bonus[c.id]||{people:6};const total=Math.max(1,Number(b.people||6));
+  const pessoas=equipeCostura.length?equipeCostura:[{id:eu.id,full_name:perfil?perfil.full_name:'Eu',category:'gerente'}];
+  const linhas=pessoas.map(pessoa=>{
+    const falta=detalhes.find(x=>x.user_id===pessoa.id);
+    return `<div class="faltou-pessoa">
+      <label><input type="checkbox" data-falta-user="${pessoa.id}" ${falta?'checked':''}>
+      <span>${esc(pessoa.full_name)}<br><small>${rotuloCategoria(pessoa.category)}</small></span></label>
+      <div class="valor-falta"><span>R$</span><input type="number" step="0.01" min="0" max="100"
+        data-falta-valor="${pessoa.id}" value="${Number(falta?falta.piece_value:0.40).toFixed(2)}"
+        aria-label="Valor por peça de quem faltou"></div></div>`;}).join('');
+  return `<div class="faltou-box" data-faltou-box="${prefixo}-${c.id}">
+    <div class="faltou-linha"><div><div class="faltou-titulo">Faltou costureiro</div>
+    <div class="pequeno-txt">Padrão: Não. Ative só se alguém faltou neste corte.</div></div>
+    <span class="faltou-estado" data-falta-estado>${ativa?'Sim':'Não'}</span>
+    <button type="button" class="chavinha" role="switch" aria-checked="${ativa?'true':'false'}"
+      aria-label="Faltou costureiro" onclick="alternarFaltouCostureiro(this)"><span class="bolinha"></span></button></div>
+    <div data-falta-conteudo class="${ativa?'':'oculto'}">
+      <p class="pequeno-txt">Marque quem faltou (gerente também é costureiro) e confira os centavos da pessoa. O valor dela é dividido entre quem participou; o bônus também.</p>
+      <div class="faltou-lista">${linhas}</div>
+      <div class="faltou-resumo" data-falta-resumo>Equipe ${total} · faltaram ${detalhes.length} · participantes ${Math.max(1,total-detalhes.length)}</div>
+      <button type="button" class="btn bloco" onclick="salvarFaltasCorte('${c.id}',this)">Salvar falta deste corte</button>
+    </div></div>`;
+}
+window.alternarFaltouCostureiro=btn=>{
+  const box=btn.closest('[data-faltou-box]');if(!box)return;
+  const ativa=btn.getAttribute('aria-checked')!=='true';
+  btn.setAttribute('aria-checked',ativa?'true':'false');
+  const estado=box.querySelector('[data-falta-estado]');if(estado)estado.textContent=ativa?'Sim':'Não';
+  const conteudo=box.querySelector('[data-falta-conteudo]');
+  if(conteudo)conteudo.classList.toggle('oculto',!ativa);
+  if(!ativa)box.querySelectorAll('[data-falta-user]').forEach(x=>x.checked=false);
+};
+window.salvarFaltasCorte=async(cutId,btn)=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(semana&&semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (dono) muda falta nela. Obrigado.');
+  const box=btn.closest('[data-faltou-box]');if(!box)return;
+  const chavinha=box.querySelector('.chavinha');
+  const ativa=chavinha&&chavinha.getAttribute('aria-checked')==='true';
+  const marcados=ativa?[...box.querySelectorAll('[data-falta-user]:checked')]:[];
+  const b=bonus[cutId]||{people:6};const total=Math.max(1,Number(b.people||6));
+  if(ativa&&!marcados.length)return toast('Marque quem faltou ou volte a chavinha para Não.');
+  if(marcados.length>=total)return toast('Precisa sobrar pelo menos 1 participante. Confira o total da equipe no bônus.');
+  const registros=marcados.map(input=>{
+    const campo=box.querySelector(`[data-falta-valor="${input.dataset.faltaUser}"]`);
+    return{cut_id:cutId,user_id:input.dataset.faltaUser,
+      piece_value:Math.max(0,Number(campo&&campo.value)||0.40),created_by:eu.id,
+      updated_at:new Date().toISOString()};});
+  if(registros.some(x=>x.piece_value>100))return toast('Confira o valor por peça de quem faltou.');
+  btn.disabled=true;const texto=btn.textContent;btn.textContent='Salvando…';
+  if(registros.length){
+    const salvar=await sb.from('cut_absences').upsert(registros,{onConflict:'cut_id,user_id'}).select();
+    if(salvar.error){btn.disabled=false;btn.textContent=texto;
+      return toast(/cut_absences|relation|schema cache/i.test(salvar.error.message||'')
+        ?'Falta ainda não liberada no banco. Avise o Arthur para rodar o SQL da versão 69.'
+        :traduzErro(salvar.error.message));}
+  }
+  let apagarQ=sb.from('cut_absences').delete().eq('cut_id',cutId);
+  if(registros.length)apagarQ=apagarQ.not('user_id','in','('+registros.map(x=>x.user_id).join(',')+')');
+  const apagar=await apagarQ.select();
+  if(apagar.error){btn.disabled=false;btn.textContent=texto;
+    return toast(/cut_absences|relation|schema cache/i.test(apagar.error.message||'')
+      ?'Falta ainda não liberada no banco. Avise o Arthur para rodar o SQL da versão 69.'
+      :traduzErro(apagar.error.message));}
+  toast(registros.length?'Falta salva. Bônus e valor de quem faltou já dividem entre os participantes.'
+    :'Falta removida. Este corte voltou ao cálculo normal.');
+  await carregarTudo(true);
+};
 function meuGanhoSemana(){
   if(ajustes.pay_type==='diaria')return Number(ajustes.daily_value||0)*6;
   if(ajustes.pay_type==='semana')return Number(ajustes.weekly_value||0);
@@ -4387,6 +4549,7 @@ function mostrarConfirmacaoCortePronto(corte,resultado,erroIA){
     <div class="aviso" style="margin-top:12px"><b>${esc(tituloIA)}</b><br>${esc(resumo)}
     ${sinais?`<ul style="margin:8px 0 0 18px">${sinais}</ul>`:''}
     ${avisos?`<ul style="margin:8px 0 0 18px">${avisos}</ul>`:''}</div>
+    ${htmlFaltouCostureiro(corte,'concluir')}
     <p style="margin-top:10px">A IA não conclui sozinha. Só marca <b>Finalizado</b> se você confirmar. A foto fica salva no histórico para a equipe ver e o próximo da fila passa para <b>Em andamento</b>.</p>
     <div class="acoes"><button class="btn sec" id="mCorteProntoOutra" type="button">Tirar outra foto</button>
     <button class="btn sec" onclick="fecharModal()" type="button">Ainda não</button></div>
@@ -4825,22 +4988,25 @@ function montarTextoResumoWhatsApp(incluirGanho){
     }
     return txt;
   }
-  let somaPecas=0,somaBonus=0;
+  let somaPecas=0,somaBonus=0,somaExtra=0;
   const contas=cortes.map(c=>{
     const g=ganhoDoCorte(c),b=bonus[c.id]||{bonus_per_piece:0,people:6};
     const bonusPorPeca=Number(b.bonus_per_piece||0);
-    const pessoas=Math.max(1,b.people||6);
-    somaPecas+=g.base;somaBonus+=g.bonusDividido;
+    const pessoas=g.participantes;
+    somaPecas+=g.base;somaBonus+=g.bonusDividido;somaExtra+=g.extraFalta;
+    if(g.euFaltei)return `• ${c.title}: ${num(g.pecas)} peças\n  Não participei deste corte: R$ 0,00\n  Pré-total deste corte: R$ 0,00`;
     return `• ${c.title}: ${num(g.pecas)} peças\n`
       +`  Peças: ${num(g.pecas)} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)}\n`
       +`  Bônus: ${num(g.pecas)} × ${dinheiro(bonusPorPeca)} = ${dinheiro(g.pecas*bonusPorPeca)} ÷ ${pessoas} ${pessoas===1?'pessoa':'pessoas'} = ${dinheiro(g.bonusDividido)}\n`
-      +`  Pré-total deste corte: ${dinheiro(g.base)} + ${dinheiro(g.bonusDividido)} = ${dinheiro(g.preTotal)}`;
+      +(g.extraFalta>0?`  Extra de quem faltou: ${num(g.pecas)} × ${dinheiro(g.valorFaltaTotal)} = ${dinheiro(g.pecas*g.valorFaltaTotal)} ÷ ${pessoas} participantes = ${dinheiro(g.extraFalta)}\n`:'')
+      +`  Pré-total deste corte: ${dinheiro(g.base)} + ${dinheiro(g.bonusDividido)}${g.extraFalta>0?' + '+dinheiro(g.extraFalta):''} = ${dinheiro(g.preTotal)}`;
   });
   txt+='\n\nMinha conta (só meu ganho):'
     +(contas.length?'\n'+contas.join('\n'):'\n• Nenhum corte nesta semana.')
     +`\nSoma das peças: ${dinheiro(somaPecas)}`
     +`\nSoma dos bônus divididos: ${dinheiro(somaBonus)}`
-    +`\nTotal final que vou receber: ${dinheiro(somaPecas)} + ${dinheiro(somaBonus)} = ${dinheiro(meuGanhoSemana())}`;
+    +(somaExtra>0?`\nSoma do extra de quem faltou: ${dinheiro(somaExtra)}`:'')
+    +`\nTotal final que vou receber: ${dinheiro(somaPecas)} + ${dinheiro(somaBonus)}${somaExtra>0?' + '+dinheiro(somaExtra):''} = ${dinheiro(meuGanhoSemana())}`;
   return txt;
 }
 $('btnZap').onclick=()=>{
@@ -4910,8 +5076,7 @@ function dadosHistorico(){
     if(ajustes.pay_type==='diaria')return Number(ajustes.daily_value||0)*6;
     if(ajustes.pay_type==='semana')return Number(ajustes.weekly_value||0);
     if(ehAuxiliar()||ehPatroes())return 0;
-    return lista.reduce((s,c)=>{const n=porCorte[c.id]||0,b=bonus[c.id]||{bonus_per_piece:0,people:6};
-      return s+n*valorPecaDoCorte(c)+n*Number(b.bonus_per_piece||0)/Math.max(1,b.people||6);},0);
+    return lista.reduce((s,c)=>s+ganhoDoCorte(c,porCorte[c.id]||0).preTotal,0);
   };
   return [...semanasTodas].sort((a,b)=>a.year-b.year||a.month-b.month||a.week_no-b.week_no).map(w=>{
     const lista=cortesTodas.filter(c=>c.week_id===w.id);
@@ -5011,7 +5176,7 @@ function desenharCostureiro(){
     html+=`<label>Meu valor por peça padrão (salvo na minha conta)</label>
       <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
       <input type="number" step="0.01" min="0" id="valorPeca" value="${Number(ajustes.piece_value).toFixed(2)}" style="flex:1"></div>
-      <p class="pequeno-txt">Cada pessoa coloca o seu uma vez e fica salvo na conta dela: um ganha 0,50, outro 0,40, outro 0,30… Esse valor entra sozinho em cada corte, sem precisar mudar toda hora. Só você vê o seu valor; as quantidades e o bônus todo mundo vê. Se um corte específico tiver valor diferente, mude só naquele corte aqui embaixo.</p>
+      <p class="pequeno-txt">Conta nova ou sem valor salvo começa com R$ 0,40 por peça. Quem já salvou outro valor, como R$ 0,50, continua com o seu. Esse valor entra sozinho em cada corte. Só você vê o seu valor; as quantidades e o bônus todo mundo vê. Se um corte específico tiver valor diferente, mude só naquele corte aqui embaixo.</p>
       <button class="btn bloco sec" id="btnValorPeca">Usar este valor</button>`;
   }else{
     html+=`<label>Valor da diária</label><input type="number" step="0.01" min="0" id="auxDiaria" value="${ajustes.daily_value||''}">
@@ -5037,19 +5202,20 @@ function desenharCostureiro(){
         <div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)}</div>
         <div style="color:#5a6a7a;font-size:16px">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças</div>
       </div>${porPeca?`<div class="dir"><div class="rot">Pré-total deste corte</div><div class="val">${dinheiro(g.preTotal)}</div></div>`:''}</div>
-      ${porPeca?`<div class="formula">${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)} + bônus dividido ${dinheiro(g.bonusDividido)}</div>`:''}
+      ${porPeca?`<div class="formula">${g.euFaltei?'Você não participou deste corte: R$ 0,00':`${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)} + bônus dividido ${dinheiro(g.bonusDividido)}${g.extraFalta>0?' + extra de quem faltou '+dinheiro(g.extraFalta):''}`}</div>`:''}
       <div class="bonus-caixa"><h3>✂ Valor do bônus por peça</h3>
       <label>Bônus por peça — ${esc(c.title)} ${ehGerente()?'':'(só gerente muda)'}</label>
       <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
       <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${ehGerente()?'':'disabled'} style="flex:1"></div>
       <p class="pequeno-txt">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças · ex.: 1,40. Deixe R$ 0,00 se este corte não tiver bônus.</p>
       ${porPeca?`<div class="pre-total">Pré-total deste corte: ${dinheiro(g.preTotal)}</div>`:''}
-      <label>Dividir o bônus entre quantas pessoas</label>
+      <label>Total da equipe neste corte (antes de tirar quem faltou)</label>
       <div class="escolha pessoas" data-corte="${c.id}">${[1,2,3,4,5,6,7,8,9,10].map(n=>
         `<button data-n="${n}" class="${b.people===n?'sel':''}" ${ehGerente()?'':'disabled'}>${n}</button>`).join('')}</div>
       ${ehGerente()?`<button class="btn bloco" onclick="salvarBonus('${c.id}')">Salvar bônus</button>`:''}
-      <div class="formula" style="background:#f7e8d5;border-radius:14px;padding:12px;margin-top:14px">Bônus: ${g.pecas.toLocaleString('pt-BR')} peças × ${dinheiro(b.bonus_per_piece)} = <b>${dinheiro(g.pecas*Number(b.bonus_per_piece||0))}</b>, dividido por ${b.people||6} pessoas = <b>${dinheiro(g.bonusDividido)} para você</b></div>
+      <div class="formula" style="background:#f7e8d5;border-radius:14px;padding:12px;margin-top:14px">Bônus: ${g.pecas.toLocaleString('pt-BR')} peças × ${dinheiro(b.bonus_per_piece)} = <b>${dinheiro(g.pecas*Number(b.bonus_per_piece||0))}</b>, dividido por ${g.participantes} participantes = <b>${dinheiro(g.bonusDividido)} para você</b>${g.extraFalta>0?`<br>Extra de quem faltou: ${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(g.valorFaltaTotal)} ÷ ${g.participantes} = <b>${dinheiro(g.extraFalta)}</b>`:''}</div>
       </div>
+      ${htmlFaltouCostureiro(c,'costureiro')}
       ${porPeca?`<label>Meu valor por peça neste corte (só eu vejo; o padrão entra sozinho)</label>
       <div style="display:flex;gap:8px;align-items:center"><span style="color:#5a6a7a;font-weight:700">R$</span>
       <input type="number" step="0.01" min="0" id="valorPeca-${c.id}" value="${valorPecaDoCorte(c).toFixed(2)}" style="flex:1"></div>
@@ -5058,10 +5224,11 @@ function desenharCostureiro(){
     if(porPeca){
       const somaBase=cortes.reduce((a,c)=>a+ganhoDoCorte(c).base,0);
       const somaBonus=cortes.reduce((a,c)=>a+ganhoDoCorte(c).bonusDividido,0);
+      const somaExtra=cortes.reduce((a,c)=>a+ganhoDoCorte(c).extraFalta,0);
       html+=`<div class="card total-final"><div class="rot">Total final da semana · ${totalSemana().toLocaleString('pt-BR')} peças</div>
         <div class="valor">${dinheiro(meuGanhoSemana())}</div>
-        <div class="det">Soma dos pré-totais de cada corte · salário ${dinheiro(somaBase)} + bônus ${dinheiro(somaBonus)}</div></div>
-        <p class="nota-costureiro">O bônus é por peça, igual para todos: peças × bônus, dividido entre as pessoas (padrão 6). O seu total é peças × seu valor privado + os bônus já divididos.</p>`;
+        <div class="det">Soma dos pré-totais de cada corte · salário ${dinheiro(somaBase)} + bônus ${dinheiro(somaBonus)}${somaExtra>0?' + extra de quem faltou '+dinheiro(somaExtra):''}</div></div>
+        <p class="nota-costureiro">O bônus é por peça: peças × bônus, dividido entre os participantes. Se alguém faltou, o valor dessa pessoa também é dividido entre quem participou; quem faltou não recebe deste corte.</p>`;
     }
     html+=cardBonusPadrao;
   }
@@ -5332,13 +5499,11 @@ window.bloquearUsuario=async(id,nome)=>{
 // ---------- Painel 5 (v66): trilho de ícones que expande ----------
 // Recolhido, o trilho fica sempre visível na lateral só com ícones (e a
 // foto da Conta); tocar nos três risquinhos ou na setinha expande e mostra
-// os nomes. Escolher uma aba, tocar fora ou Esc recolhe de volta ao trilho.
+// os nomes. Sem hambúrguer no topo: só a setinha do trilho expande.
 function menuLateralAberto(){return $('menuLateral').classList.contains('aberto');}
 function sincronizarPainel(){
   const aberto=menuLateralAberto(), ativo=document.body.classList.contains('painel-ativo');
   $('menuLateral').setAttribute('aria-hidden',ativo?'false':'true');
-  $('btnMenuLateral').setAttribute('aria-expanded',aberto?'true':'false');
-  $('btnMenuLateral').setAttribute('aria-label','Expandir menu');
   $('btnFecharMenuLateral').setAttribute('aria-expanded',aberto?'true':'false');
   $('btnFecharMenuLateral').setAttribute('aria-label',aberto?'Fechar menu':'Expandir menu');
   $('btnFecharMenuLateral').textContent=aberto?'✕':'›';
@@ -5353,9 +5518,8 @@ function fecharMenuLateral(devolverFoco){
   const estavaAberto=menuLateralAberto();
   $('menuLateral').classList.remove('aberto');sincronizarPainel();
   requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
-  if(estavaAberto&&devolverFoco)$('btnMenuLateral').focus({preventScroll:true});
+  if(estavaAberto&&devolverFoco)$('btnFecharMenuLateral').focus({preventScroll:true});
 }
-$('btnMenuLateral').onclick=()=>abrirMenuLateral();
 $('btnFecharMenuLateral').onclick=()=>menuLateralAberto()?fecharMenuLateral(true):abrirMenuLateral();
 $('fundoMenuLateral').onclick=()=>fecharMenuLateral(true);
 
@@ -5572,7 +5736,7 @@ function abrirChatIA(){
   if(!chatIAAbertoUmaVez){chatIAAbertoUmaVez=true;
     const nome=(perfil&&perfil.full_name||'').split(' ')[0];
     bolhaIA('Oi'+(nome?', '+nome:'')+'! Sou a Smart Jeans ✨\nPergunte do seu jeito: meta, ganho, “se eu fizer mais 354 peças?”, contas ou dúvida geral. Eu explico e calculo com os seus dados.');
-    if(!ehAuxiliar()&&!ehPatroes()&&ajustes&&ajustes.pay_type==='peca'&&!valorPecaSalvo){
+    if(false){
       aguardandoValorPeca=true;
       bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
     }
@@ -5710,7 +5874,7 @@ function simulacaoPecasIA(pergunta){
     linhas.push('• Seu ganho continua '+dinheiro(ganhoAtual)+', porque seu pagamento é por '+(ajustes.pay_type==='diaria'?'diária':'semana')+', não por peça.');
     return linhas.join('\n');
   }
-  if(!valorPecaSalvo){
+  if(false){
     aguardandoValorPeca=true;
     linhas.push('Para estimar o ganho dessas peças, qual é o valor da sua peça? Escreva, por exemplo, 0,50. Salvo na sua conta e não pergunto de novo.');
     return linhas.join('\n');
@@ -5722,7 +5886,7 @@ function simulacaoPecasIA(pergunta){
   const corteAtivo=cortes.find(c=>statusDoCorte(c)==='andamento'&&Number((bonus[c.id]||{}).bonus_per_piece||0)>0);
   let bonusExtra=0,contaBonus='';
   if(corteAtivo){
-    const b=bonus[corteAtivo.id]||{},pessoas=Math.max(1,b.people||6);
+    const b=bonus[corteAtivo.id]||{},pessoas=ganhoDoCorte(corteAtivo).participantes;
     bonusExtra=extra*Number(b.bonus_per_piece||0)/pessoas;
     contaBonus='bônus do corte “'+corteAtivo.title+'” em andamento: '+fmt(Math.abs(extra))+' × '+dinheiro(b.bonus_per_piece)+' ÷ '+pessoas+' pessoas = '+dinheiro(Math.abs(bonusExtra));
   }else if(totalSemana()>0){
@@ -5762,13 +5926,13 @@ function respostaLocalIA(pergunta){
       return v>0?('Pelo seu valor de diária/semana salvo, você recebe '+dinheiro(v)+' nesta semana. Só você vê esse valor.')
         :'Você ainda não salvou seu valor de diária/semana. Coloque na aba Costureiro que eu passo a responder aqui.';
     }
-    if(ajustes&&ajustes.pay_type==='peca'&&!valorPecaSalvo){aguardandoValorPeca=true;
+    if(false){aguardandoValorPeca=true;
       return 'Para calcular, qual é o valor da sua peça? Escreva aqui, por exemplo 0,50. Salvo na sua conta e não pergunto de novo.';}
     const g=meuGanhoSemana();
     const detalhe=cortes.map(c=>{const x=ganhoDoCorte(c);
       return '• '+c.title+': '+x.pecas.toLocaleString('pt-BR')+' peças = '+dinheiro(x.preTotal);}).join('\n');
     return 'Você vai ganhar '+dinheiro(g)+' nesta semana.'+(detalhe?'\n'+detalhe:'')+
-      (ajustes&&ajustes.pay_type==='peca'?'\nSeu valor salvo: '+dinheiro(ajustes.piece_value)+' por peça, mais o bônus dividido.':'');
+      (ajustes&&ajustes.pay_type==='peca'?'\nSeu valor por peça: '+dinheiro(ajustes.piece_value)+(valorPecaSalvo?' (salvo)':' (padrão)')+', mais bônus e extra de quem faltou, quando houver.':'');
   }
   if(!livre&&/(quantas pecas|quantos pacotes|pecas e pacotes|lista.*(corte|pacote)|quais pacotes)/.test(t)){
     if(!cortes.length)return 'Ainda não tem corte lançado nesta semana.';
@@ -5805,7 +5969,7 @@ async function enviarChatIA(){
 const AVISO_VERSAO='2026-12-30';
 function textoPrivacidadeHTML(){
   return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
-  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, recados, notificações do sininho, sugestões, histórico de alterações da produção (só o dono vê, por 180 dias, sem ganho privado) e, só para você, seu valor por peça, diária/semana e ganho calculado. A senha fica no serviço de login (Supabase) e não aparece para o dono nem para a equipe.</p>
+  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho, sugestões, histórico de alterações da produção (só o dono vê, por 180 dias, sem ganho privado) e, só para você, seu valor por peça, diária/semana e ganho calculado. A senha fica no serviço de login (Supabase) e não aparece para o dono nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor por peça e seu ganho não são mostrados para outra pessoa; auxiliar não vê bônus de costureiro.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do dono, para aprovar e organizar. Sugestão recebida só o dono lê. Recado selecionado só quem foi marcado e quem mandou.</p>
   <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha, foto do perfil e ganho de outra pessoa não são enviados. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>

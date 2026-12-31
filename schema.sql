@@ -20,7 +20,7 @@ create table if not exists public.profiles (
 
 create table if not exists public.private_settings (
   user_id uuid primary key references public.profiles(id) on delete cascade,
-  piece_value numeric(10,2) not null default 0.50 check (piece_value >= 0 and piece_value <= 100),
+  piece_value numeric(10,2) not null default 0.40 check (piece_value >= 0 and piece_value <= 100),
   pay_type text not null default 'peca' check (pay_type in ('peca','diaria','semana')),
   daily_value numeric(10,2) not null default 0 check (daily_value >= 0),
   weekly_value numeric(10,2) not null default 0 check (weekly_value >= 0),
@@ -2073,3 +2073,283 @@ create trigger audit_package_suggestions_trg
   after insert or update on public.package_suggestions
   for each row execute function public.audit_package_suggestions();
 -- Fim da seção da versão 53.
+
+-- ---------- Versão 60: sininho do dono (2026-12-31) ----------
+-- RODAR ESTA SEÇÃO INTEIRA, do marcador acima até o fim do arquivo, no
+-- SQL Editor do Supabase, ANTES de publicar o index.html versão 60.
+-- Causa do dono sem avisos: os gatilhos excluíam quem fez a ação. Como o
+-- João lança corte/manda recado/muda status, a equipe recebia e ele não.
+-- Agora o dono recebe cópia dos avisos gerais mesmo sendo o autor.
+-- Privacidade preservada: recado selecionado sem marcar o dono continua
+-- sem chegar ao dono; sugestão/cadastro do próprio dono não gera autoaviso.
+create or replace function public.owner_profile_id() returns uuid
+language sql stable security definer set search_path = public as $$
+  select id from public.profiles
+  where lower(email)='joaopaulomarcelino60@gmail.com' limit 1
+$$;
+revoke all on function public.owner_profile_id() from public, anon, authenticated;
+
+create or replace function public.notify_approved(
+  p_except uuid, p_kind text, p_title text, p_body text,
+  p_tab text, p_target uuid, p_dedupe text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.notifications
+    (user_id,kind,title,body,target_tab,target_id,dedupe_key)
+  select p.id,p_kind,left(p_title,160),left(p_body,700),p_tab,p_target,left(p_dedupe,240)
+  from public.profiles p
+  where (p.status='approved' or lower(p.email)='joaopaulomarcelino60@gmail.com')
+    and (p_except is null or p.id<>p_except
+         or lower(p.email)='joaopaulomarcelino60@gmail.com')
+  on conflict (user_id,dedupe_key) do nothing;
+end $$;
+revoke all on function public.notify_approved(uuid,text,text,text,text,uuid,text)
+  from public, anon, authenticated;
+
+create or replace function public.notify_message_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare autor text;
+begin
+  select full_name into autor from public.profiles where id=new.author_id;
+  insert into public.notifications
+    (user_id,kind,title,body,target_tab,target_id,dedupe_key)
+  select p.id,
+         case when new.kind='corte_caminho' then 'corte_caminho' else 'recado' end,
+         case when new.kind='corte_caminho'
+              then '🚚 O corte já está a caminho'
+              else 'Recado de '||coalesce(autor,'equipe') end,
+         new.text,'recado',new.id,'recado:'||new.id::text
+  from public.profiles p
+  where (p.status='approved' or lower(p.email)='joaopaulomarcelino60@gmail.com')
+    and (new.recipient_ids is null or p.id=any(new.recipient_ids))
+    and (p.id<>new.author_id
+         or (new.recipient_ids is null
+             and lower(p.email)='joaopaulomarcelino60@gmail.com'))
+  on conflict (user_id,dedupe_key) do nothing;
+  return new;
+end $$;
+drop trigger if exists notifications_message_insert on public.messages;
+create trigger notifications_message_insert after insert on public.messages
+  for each row execute function public.notify_message_insert();
+
+-- Resposta rápida também chega ao dono mesmo se ele respondeu/é o autor.
+create or replace function public.notify_reply_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare quem text; rotulo text; autor uuid; dono uuid;
+begin
+  if tg_op='UPDATE' and new.response is not distinct from old.response then
+    return new;
+  end if;
+  select full_name into quem from public.profiles where id=new.user_id;
+  select author_id into autor from public.messages where id=new.message_id;
+  dono:=public.owner_profile_id();
+  rotulo:=case new.response when 'ok' then 'OK'
+                            when 'entendi' then 'Entendi'
+                            when 'a_caminho' then 'Já estou a caminho'
+                            else 'Já terminei' end;
+  perform public.notify_insert(autor,'resposta_recado','Resposta no recado',
+    coalesce(quem,'Alguém')||' respondeu: '||rotulo,'recado',new.message_id,
+    'resposta:'||new.message_id::text||':'||new.user_id::text||':'||new.response||':'||
+      extract(epoch from new.updated_at)::bigint::text);
+  if dono is not null and dono is distinct from autor then
+    perform public.notify_insert(dono,'resposta_recado','Resposta no recado',
+      coalesce(quem,'Alguém')||' respondeu: '||rotulo,'recado',new.message_id,
+      'resposta:'||new.message_id::text||':'||new.user_id::text||':'||new.response||':'||
+        extract(epoch from new.updated_at)::bigint::text);
+  end if;
+  return new;
+end $$;
+drop trigger if exists notifications_reply_change on public.message_replies;
+create trigger notifications_reply_change after insert or update on public.message_replies
+  for each row execute function public.notify_reply_change();
+
+-- Recuperação única dos avisos recentes do dono que faltaram (inclusive
+-- cadastros aguardando e sugestões, que o backfill antigo não cobria).
+-- O marcador impede ressuscitar aviso apagado se a seção rodar de novo.
+create table if not exists public.notification_backfill_runs (
+  id text primary key, created_at timestamptz not null default now());
+alter table public.notification_backfill_runs enable row level security;
+revoke all on public.notification_backfill_runs from public, anon, authenticated;
+
+insert into public.notifications
+  (user_id,kind,title,body,target_tab,target_id,dedupe_key,created_at)
+select dono.id,'corte_novo','Corte novo: '||c.title,
+       'Foi lançado um corte novo. Toque para ver os pacotes e o resto.',
+       'notinha',c.id,'corte:'||c.id::text,c.created_at
+from public.cuts c
+cross join public.profiles dono
+where lower(dono.email)='joaopaulomarcelino60@gmail.com'
+  and c.created_at>=now()-interval '14 days'
+  and not exists (select 1 from public.notification_backfill_runs b where b.id='v60-owner')
+on conflict (user_id,dedupe_key) do nothing;
+
+insert into public.notifications
+  (user_id,kind,title,body,target_tab,target_id,dedupe_key,created_at)
+select dono.id,
+       case when m.kind='corte_caminho' then 'corte_caminho' else 'recado' end,
+       case when m.kind='corte_caminho' then '🚚 O corte já está a caminho'
+            else 'Recado de '||coalesce(a.full_name,'equipe') end,
+       m.text,'recado',m.id,'recado:'||m.id::text,m.created_at
+from public.messages m
+left join public.profiles a on a.id=m.author_id
+cross join public.profiles dono
+where lower(dono.email)='joaopaulomarcelino60@gmail.com'
+  and m.created_at>=now()-interval '14 days'
+  and (m.recipient_ids is null or dono.id=any(m.recipient_ids))
+  and not exists (select 1 from public.notification_backfill_runs b where b.id='v60-owner')
+on conflict (user_id,dedupe_key) do nothing;
+
+insert into public.notifications
+  (user_id,kind,title,body,target_tab,target_id,dedupe_key,created_at)
+select dono.id,'conta','Cadastro aguardando aprovação',
+       p.full_name||' criou conta e aguarda aprovação e categoria.',
+       'usuarios',p.id,'cadastro:'||p.id::text,p.created_at
+from public.profiles p
+cross join public.profiles dono
+where lower(dono.email)='joaopaulomarcelino60@gmail.com'
+  and p.status='pending' and p.id<>dono.id
+  and not exists (select 1 from public.notification_backfill_runs b where b.id='v60-owner')
+on conflict (user_id,dedupe_key) do nothing;
+
+insert into public.notifications
+  (user_id,kind,title,body,target_tab,target_id,dedupe_key,created_at)
+select dono.id,'sugestao','Sugestão nova',
+       s.name||' enviou uma sugestão. Toque para ler.',
+       'sugestao',s.id,'sugestao:'||s.id::text,s.created_at
+from public.suggestions s
+cross join public.profiles dono
+where lower(dono.email)='joaopaulomarcelino@gmail.com'
+  and s.user_id<>dono.id and s.created_at>=now()-interval '30 days'
+  and not exists (select 1 from public.notification_backfill_runs b where b.id='v60-owner')
+on conflict (user_id,dedupe_key) do nothing;
+
+insert into public.notifications
+  (user_id,kind,title,body,target_tab,target_id,dedupe_key,created_at)
+select dono.id,'sugestao_pacotes','Sugestão de pacotes dos Patrões',
+       coalesce(ps.author_name,'Patrões')||' sugeriu pacotes em "'||
+       ps.cut_title||'". Toque para aceitar ou recusar.',
+       'recado',ps.id,'sugestao-pacotes:'||ps.id::text,ps.created_at
+from public.package_suggestions ps
+cross join public.profiles dono
+where lower(dono.email)='joaopaulomarcelino60@gmail.com'
+  and ps.status='pending' and ps.author_id<>dono.id
+  and not exists (select 1 from public.notification_backfill_runs b where b.id='v60-owner')
+on conflict (user_id,dedupe_key) do nothing;
+
+insert into public.notification_backfill_runs(id) values ('v60-owner')
+on conflict (id) do nothing;
+-- Fim da seção da versão 60.
+
+
+-- ---------- Versão 69: Faltou costureiro + padrão R$ 0,40 (2026-12-31) ----------
+-- RODAR ESTA SEÇÃO INTEIRA, do marcador acima até o fim do arquivo, no
+-- SQL Editor do Supabase, ANTES de publicar o index.html versão 69.
+-- Conta nova/sem valor salvo começa em R$ 0,40; valor já salvo (ex. João
+-- R$ 0,50) NÃO é sobrescrito. Só linhas sem valor útil (<= 0) viram 0,40.
+alter table public.private_settings alter column piece_value set default 0.40;
+update public.private_settings set piece_value=0.40, updated_at=now()
+where piece_value is null or piece_value<=0;
+
+-- Falta por corte. piece_value aqui é o valor informado pelo gerente para
+-- dividir entre os participantes; não lê nem expõe private_settings.
+create table if not exists public.cut_absences (
+  cut_id uuid not null references public.cuts(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  piece_value numeric(10,2) not null default 0.40
+    check (piece_value >= 0 and piece_value <= 100),
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (cut_id,user_id)
+);
+create index if not exists idx_cut_absences_user on public.cut_absences(user_id);
+alter table public.cut_absences enable row level security;
+revoke all on public.cut_absences from public, anon;
+grant select, insert, update, delete on public.cut_absences to authenticated;
+
+-- Detalhe (nome/valor de cada falta) só gerente/dono. Costureiro comum usa
+-- o resumo abaixo, sem nome nem valor individual de outra pessoa.
+drop policy if exists cut_absences_select_manager on public.cut_absences;
+create policy cut_absences_select_manager on public.cut_absences for select
+  using (public.is_manager());
+drop policy if exists cut_absences_write_manager on public.cut_absences;
+create policy cut_absences_write_manager on public.cut_absences for all
+  using (public.is_manager() and (public.is_owner() or not exists (
+    select 1 from public.cuts c join public.weeks w on w.id=c.week_id
+    where c.id=cut_id and w.locked)))
+  with check (public.is_manager() and (public.is_owner() or not exists (
+    select 1 from public.cuts c join public.weeks w on w.id=c.week_id
+    where c.id=cut_id and w.locked)
+    and exists (select 1 from public.profiles p where p.id=user_id
+      and p.status='approved' and p.category in ('gerente','costureiro'))));
+
+create or replace function public.cut_absences_guard() returns trigger
+language plpgsql security definer set search_path=public as $$
+begin
+  if tg_op='INSERT' then new.created_by:=auth.uid(); end if;
+  new.updated_at:=now();
+  return new;
+end $$;
+revoke all on function public.cut_absences_guard() from public, anon, authenticated;
+drop trigger if exists cut_absences_guard_trg on public.cut_absences;
+create trigger cut_absences_guard_trg before insert or update on public.cut_absences
+  for each row execute function public.cut_absences_guard();
+
+-- Resumo seguro para costureiro/gerente/dono calcularem o próprio ganho:
+-- quantidade de faltas, soma dos valores informados e se EU faltei.
+-- Auxiliar/Patrões não recebem nada.
+create or replace function public.cut_absence_summary()
+returns table(cut_id uuid, absent_count int,
+              absent_piece_value_total numeric, eu_faltei boolean)
+language sql stable security definer set search_path=public as $$
+  select a.cut_id, count(*)::int, coalesce(sum(a.piece_value),0),
+         bool_or(a.user_id=auth.uid())
+  from public.cut_absences a
+  where public.can_see_bonus()
+  group by a.cut_id
+$$;
+revoke all on function public.cut_absence_summary() from public, anon;
+grant execute on function public.cut_absence_summary() to authenticated;
+
+-- Auditoria (só dono lê audit_log): registrar/remover/alterar falta.
+create or replace function public.audit_cut_absences() returns trigger
+language plpgsql security definer set search_path=public as $$
+declare v_cut text; v_name text; v_user uuid;
+begin
+  v_user:=case when tg_op='DELETE' then old.user_id else new.user_id end;
+  select title into v_cut from public.cuts
+   where id=case when tg_op='DELETE' then old.cut_id else new.cut_id end;
+  select full_name into v_name from public.profiles where id=v_user;
+  if tg_op='INSERT' then
+    perform public.audit_event(auth.uid(),new.user_id,'falta_corte_registrada',
+      'falta_corte',new.cut_id::text,
+      'Registrou falta de '||coalesce(v_name,'costureiro')||' em "'||coalesce(v_cut,'corte')||'"',
+      '{}'::jsonb,
+      jsonb_build_object('corte',v_cut,'quem_faltou',v_name,
+        'valor_por_peca_informado',new.piece_value));
+    return new;
+  elsif tg_op='DELETE' then
+    perform public.audit_event(auth.uid(),old.user_id,'falta_corte_removida',
+      'falta_corte',old.cut_id::text,
+      'Removeu falta de '||coalesce(v_name,'costureiro')||' em "'||coalesce(v_cut,'corte')||'"',
+      jsonb_build_object('corte',v_cut,'quem_faltou',v_name,
+        'valor_por_peca_informado',old.piece_value),
+      '{}'::jsonb);
+    return old;
+  end if;
+  if old.piece_value is distinct from new.piece_value then
+    perform public.audit_event(auth.uid(),new.user_id,'falta_corte_alterada',
+      'falta_corte',new.cut_id::text,
+      'Alterou valor da falta de '||coalesce(v_name,'costureiro')||' em "'||coalesce(v_cut,'corte')||'"',
+      jsonb_build_object('corte',v_cut,'quem_faltou',v_name,
+        'valor_por_peca_informado',old.piece_value),
+      jsonb_build_object('corte',v_cut,'quem_faltou',v_name,
+        'valor_por_peca_informado',new.piece_value));
+  end if;
+  return new;
+end $$;
+revoke all on function public.audit_cut_absences() from public, anon, authenticated;
+drop trigger if exists audit_cut_absences_trg on public.cut_absences;
+create trigger audit_cut_absences_trg after insert or update or delete
+  on public.cut_absences for each row execute function public.audit_cut_absences();
+-- Fim da seção da versão 69.

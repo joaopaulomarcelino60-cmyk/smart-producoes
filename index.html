@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-69">
+<meta name="app-version" content="2026-12-30-71">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-69">
+<link rel="manifest" href="manifest.json?v=2026-12-30-71">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1462,6 +1462,102 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:32px;height:32px;font-
 .faltou-resumo{margin-top:11px;line-height:1.45;color:#5a4632;font-weight:700}
 @media(max-width:430px){.faltou-pessoa{grid-template-columns:1fr}.faltou-pessoa .valor-falta{margin-left:34px}}
 @media(prefers-reduced-motion:reduce){.chavinha,.chavinha .bolinha{transition:none}}
+
+/* v70: modais/notificações acima do trilho lateral, sem cortar texto.
+   O trilho fica em z-index 96 e a Smart Jeans em 9000; antes o modal
+   (95) passava por baixo do trilho e a animação de flutuar mantinha a
+   Smart Jeans visível por cima do sininho. */
+.modal-fundo{z-index:9600;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.modal-fundo .modal{max-width:min(460px,100%)}
+.modal-fundo.notif-tela-cheia{left:0;right:0;width:100dvw;max-width:100dvw;padding:0}
+.modal-fundo.notif-tela-cheia .modal{width:100dvw;max-width:100dvw}
+#telaEspera{z-index:9650}
+#bloqueioFundo{z-index:9700}
+#confetesMeta{z-index:9550}
+body.modal-aberta{overflow:hidden}
+body.modal-aberta #btnIAFlutuante,body.modal-aberta #avisoLento,
+body.notif-tela-aberta #btnIAFlutuante,body.notif-tela-aberta #avisoLento{
+ visibility:hidden;opacity:0;pointer-events:none;animation:none}
+body.painel-ativo #avisoCorteNovo,body.painel-ativo .alerta-caminho,
+body.painel-ativo #toast{left:calc(70px + env(safe-area-inset-left))}
+body.painel-ativo #avisoRecado{left:calc(70px + env(safe-area-inset-left))!important}
+@media(max-width:380px){
+ body.painel-ativo #avisoCorteNovo,body.painel-ativo .alerta-caminho,
+ body.painel-ativo #toast{left:calc(66px + env(safe-area-inset-left))}
+ body.painel-ativo #avisoRecado{left:calc(66px + env(safe-area-inset-left))!important}
+}
+/* v71: menu popup flutuante embaixo, sem trilho lateral apertando o app.
+   Fechado, só fica o botão compacto de três risquinhos no canto inferior
+   esquerdo; ele gira, vira X e abre o menu liquid glass logo acima dele.
+   Conteúdo usa a largura toda, sem empurrar nem cortar nas bordas. */
+body.painel-ativo{padding-left:0;padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+header{width:min(612px,calc(100% - 24px));padding:14px 16px}
+main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+#btnMenuPopup{position:fixed;left:max(14px,env(safe-area-inset-left));
+ bottom:calc(16px + env(safe-area-inset-bottom));z-index:9700;width:60px;height:60px;
+ border-radius:21px;border:1px solid rgba(255,226,180,.82);cursor:pointer;color:#fff;
+ background:
+  radial-gradient(ellipse 90% 55% at 25% 0%,rgba(255,255,255,.38),transparent 62%),
+  linear-gradient(160deg,rgba(52,91,134,.82),rgba(18,38,63,.90) 58%,rgba(9,20,36,.94));
+ backdrop-filter:blur(20px) saturate(1.55);-webkit-backdrop-filter:blur(20px) saturate(1.55);
+ box-shadow:0 16px 38px rgba(8,20,38,.46),inset 0 1px 0 rgba(255,255,255,.42),
+  inset 0 -12px 22px rgba(0,0,0,.24),0 0 0 1px rgba(255,178,94,.18);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ transform-origin:center;transition:transform .48s cubic-bezier(.3,1.35,.45,1),box-shadow .25s ease}
+#btnMenuPopup.oculto{display:none!important}
+#btnMenuPopup span{display:block;width:25px;height:3px;border-radius:99px;background:#ffd9ad;
+ box-shadow:0 1px 5px rgba(0,0,0,.42),0 0 8px rgba(255,178,94,.45);
+ transition:transform .38s cubic-bezier(.3,1.4,.45,1),opacity .2s ease}
+#btnMenuPopup:active{transform:scale(.93)}
+#btnMenuPopup[aria-expanded="true"]{transform:rotate(180deg);
+ box-shadow:0 18px 42px rgba(8,20,38,.52),0 0 24px rgba(255,150,40,.38),inset 0 1px 0 rgba(255,255,255,.42)}
+#btnMenuPopup[aria-expanded="true"] span:nth-child(1){transform:translateY(8px) rotate(45deg)}
+#btnMenuPopup[aria-expanded="true"] span:nth-child(2){opacity:0;transform:scaleX(.2)}
+#btnMenuPopup[aria-expanded="true"] span:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+#btnMenuPopup:focus-visible{outline:3px solid rgba(255,178,94,.95);outline-offset:3px}
+body.painel-ativo #menuLateral{top:auto;bottom:calc(88px + env(safe-area-inset-bottom));
+ left:max(12px,env(safe-area-inset-left));width:min(84vw,330px);
+ max-height:calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ padding:14px;border:1px solid rgba(255,205,150,.48);border-radius:28px;
+ transform:translateY(20px) scale(.92) rotate(-2deg);transform-origin:34px 100%;
+ opacity:0;visibility:hidden;pointer-events:none;
+ transition:transform .42s cubic-bezier(.28,1.18,.38,1),opacity .28s ease,visibility 0s linear .42s}
+body.painel-ativo #menuLateral.aberto{width:min(84vw,330px);
+ padding:14px;transform:translateY(0) scale(1) rotate(0);opacity:1;visibility:visible;pointer-events:auto;
+ transition:transform .42s cubic-bezier(.28,1.18,.38,1),opacity .24s ease,visibility 0s}
+#menuLateral .menu-lateral-topo{flex-direction:row;justify-content:flex-start;gap:12px;padding:2px 2px 13px}
+#menuLateral .menu-lateral-titulo{max-width:220px;opacity:1}
+#menuLateral .logo-menu-lateral{width:48px;height:48px;border-radius:15px}
+#menuLateral .btn-fechar-menu{width:42px;height:42px;font-size:20px;font-weight:900}
+#menuLateral nav#abas button{justify-content:flex-start;gap:13px;min-height:57px;padding:8px 12px;margin:2px 0}
+#menuLateral nav#abas button .rotulo-aba{max-width:190px;opacity:1}
+#menuLateral nav#abas button .ic,#menuLateral nav#abas button .foto-aba-conta{width:37px;height:37px;font-size:23px}
+#btnIAFlutuante{right:max(14px,env(safe-area-inset-right));
+ bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 104px)}
+body.painel-ativo #avisoCorteNovo,body.painel-ativo .alerta-caminho,
+body.painel-ativo #toast{left:12px}
+body.painel-ativo #avisoRecado{left:12px!important}
+body.menu-lateral-aberto #btnIAFlutuante{visibility:hidden;animation:none}
+body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
+ visibility:hidden;opacity:0;pointer-events:none}
+@media(max-width:380px){
+ body.painel-ativo{padding-left:0}
+ header{width:calc(100% - 16px);margin-top:10px;padding:13px 14px}
+ main{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ #btnMenuPopup{left:max(11px,env(safe-area-inset-left));width:56px;height:56px;border-radius:19px}
+ body.painel-ativo #menuLateral,body.painel-ativo #menuLateral.aberto{
+  left:max(9px,env(safe-area-inset-left));bottom:calc(82px + env(safe-area-inset-bottom));
+  width:min(88vw,318px);padding:12px;border-radius:25px}
+ #menuLateral nav#abas button{min-height:54px;padding:7px 10px;gap:11px}
+ #menuLateral nav#abas button .ic,#menuLateral nav#abas button .foto-aba-conta{width:35px;height:35px;font-size:22px}
+ #btnIAFlutuante{right:max(11px,env(safe-area-inset-right));max-width:calc(100vw - 94px)}
+ body.painel-ativo #avisoCorteNovo,body.painel-ativo .alerta-caminho,
+ body.painel-ativo #toast{left:12px}
+ body.painel-ativo #avisoRecado{left:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #btnMenuPopup,#btnMenuPopup span,body.painel-ativo #menuLateral{transition:none}
+}
 </style>
 </head>
 <body>
@@ -1810,7 +1906,7 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:32px;height:32px;font-
   <div class="menu-lateral-topo">
     <img class="logo-menu-lateral" src="logo-sp-v67.webp" alt="Logo SP do Smart Produções" width="512" height="512">
     <div class="menu-lateral-titulo"><b>Smart Produções</b><small>Menu</small></div>
-    <button class="btn-fechar-menu" id="btnFecharMenuLateral" type="button" aria-label="Expandir menu" aria-expanded="false">›</button>
+    <button class="btn-fechar-menu" id="btnFecharMenuLateral" type="button" aria-label="Fechar menu">✕</button>
   </div>
 <nav id="abas" class="oculto" aria-label="Abas do aplicativo">
   <button data-pag="quadro" class="sel" aria-current="page" aria-label="Quadro" title="Quadro"><span class="ic">🖥️</span><span class="rotulo-aba">Quadro</span></button>
@@ -1823,7 +1919,7 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:32px;height:32px;font-
   <button data-pag="usuarios" id="abaUsuarios" class="oculto" aria-label="Usuários" title="Usuários"><span class="ic">👤👤</span><span class="rotulo-aba">Usuários</span></button>
 </nav>
 </aside>
-
+<button id="btnMenuPopup" class="oculto" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menuLateral"><span></span><span></span><span></span></button>
 
 <button id="btnIAFlutuante" class="oculto" type="button" aria-label="Falar com a Smart Jeans"><span class="ia-estrela" aria-hidden="true">✨</span><span class="ia-nome">Smart Jeans</span></button>
 <div id="chatIA" class="oculto" role="dialog" aria-modal="true" aria-label="Conversa com a Smart Jeans">
@@ -2416,12 +2512,12 @@ function toast(txt,opcoes={}){
 let modalObrigatorio=false,recusarModalObrigatorio=null;
 function modal(html,obrigatorio=false,classe=''){modalObrigatorio=!!obrigatorio;
   $('modalFundo').className='modal-fundo'+(classe?' '+classe:'');
-  document.body.classList.toggle('notif-tela-aberta',classe==='notif-tela-cheia');
+  document.body.classList.add('modal-aberta');document.body.classList.toggle('notif-tela-aberta',classe==='notif-tela-cheia');
   $('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;}
 function fecharModal(forcado=false,peloHistorico=false){
   if(modalObrigatorio&&forcado!==true){if(recusarModalObrigatorio)recusarModalObrigatorio();return;}
   modalObrigatorio=false;recusarModalObrigatorio=null;$('modalFundo').style.display='none';
-  $('modalFundo').className='modal-fundo';document.body.classList.remove('notif-tela-aberta');
+  $('modalFundo').className='modal-fundo';document.body.classList.remove('modal-aberta','notif-tela-aberta');
   if(typeof notifTelaAberta!=='undefined'&&notifTelaAberta){
     notifTelaAberta=false;
     if(notifHistorico&&!peloHistorico){notifHistorico=false;try{history.back();}catch(e){}}
@@ -3377,7 +3473,7 @@ async function iniciar(){
       :'Seu cadastro foi enviado. O João precisa aprovar para você ver os cortes.';
     $('telaEspera').classList.remove('oculto');return;
   }
-  document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
+  document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuPopup').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
   $('abaUsuarios').classList.remove('oculto');
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.toggle('oculto',!ehPatroes());
@@ -5496,17 +5592,19 @@ window.bloquearUsuario=async(id,nome)=>{
   mudarUsuario(id,{status:'blocked'});};
 
 
-// ---------- Painel 5 (v66): trilho de ícones que expande ----------
-// Recolhido, o trilho fica sempre visível na lateral só com ícones (e a
-// foto da Conta); tocar nos três risquinhos ou na setinha expande e mostra
-// os nomes. Sem hambúrguer no topo: só a setinha do trilho expande.
+// ---------- Menu popup flutuante (v71) ----------
+// Sem trilho lateral: fechado, só o botão compacto de três risquinhos no
+// canto inferior esquerdo. Ele gira, vira X e abre o menu liquid glass
+// acima dele, com logo, ícones, nomes e foto da Conta. Selecionar uma aba
+// navega e fecha o menu sozinho; tocar fora, no X ou Esc também fecha.
 function menuLateralAberto(){return $('menuLateral').classList.contains('aberto');}
 function sincronizarPainel(){
-  const aberto=menuLateralAberto(), ativo=document.body.classList.contains('painel-ativo');
-  $('menuLateral').setAttribute('aria-hidden',ativo?'false':'true');
-  $('btnFecharMenuLateral').setAttribute('aria-expanded',aberto?'true':'false');
-  $('btnFecharMenuLateral').setAttribute('aria-label',aberto?'Fechar menu':'Expandir menu');
-  $('btnFecharMenuLateral').textContent=aberto?'✕':'›';
+  const aberto=menuLateralAberto();
+  $('menuLateral').setAttribute('aria-hidden',aberto?'false':'true');
+  $('btnMenuPopup').setAttribute('aria-expanded',aberto?'true':'false');
+  $('btnMenuPopup').setAttribute('aria-label',aberto?'Fechar menu':'Abrir menu');
+  $('btnFecharMenuLateral').setAttribute('aria-label','Fechar menu');
+  $('btnFecharMenuLateral').textContent='✕';
   $('fundoMenuLateral').classList.toggle('aberto',aberto);
   document.body.classList.toggle('menu-lateral-aberto',aberto);
 }
@@ -5518,14 +5616,17 @@ function fecharMenuLateral(devolverFoco){
   const estavaAberto=menuLateralAberto();
   $('menuLateral').classList.remove('aberto');sincronizarPainel();
   requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
-  if(estavaAberto&&devolverFoco)$('btnFecharMenuLateral').focus({preventScroll:true});
+  if(estavaAberto&&devolverFoco)$('btnMenuPopup').focus({preventScroll:true});
 }
-$('btnFecharMenuLateral').onclick=()=>menuLateralAberto()?fecharMenuLateral(true):abrirMenuLateral();
+$('btnMenuPopup').onclick=()=>menuLateralAberto()?fecharMenuLateral(true):abrirMenuLateral();
+$('btnFecharMenuLateral').onclick=()=>fecharMenuLateral(true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuLateralAberto())fecharMenuLateral(true);});
 $('fundoMenuLateral').onclick=()=>fecharMenuLateral(true);
 
 // ---------- Abas (cada uma sua página) ----------
 document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=async()=>{
-  // Painel expandido continua aberto ao navegar; fecha só fora ou no X.
+  // Selecionar navega e o menu popup fecha sozinho.
+  fecharMenuLateral(false);
   document.querySelectorAll('nav#abas button').forEach(x=>{
     x.classList.toggle('sel',x===b);
     if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');

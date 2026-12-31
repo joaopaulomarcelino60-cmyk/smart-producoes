@@ -18,13 +18,17 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.s
 // Chave publishable é pública (a mesma do index.html); pode ser trocada por env.
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_FeqRZrF_7q_SRETPsjuUSw_c_AeflrR';
 const OWNER_EMAIL = 'joaopaulomarcelino60@gmail.com';
-// Resposta exata para quem não é o dono e pergunta de configuração/auditoria.
+// Resposta exata para quem não é o administrador e pergunta de configuração/auditoria.
 const RESPOSTA_SEM_ADMIN = 'Permissão não concedida por falta de acesso de administrador.';
+function textoAdministrador(txt) {
+  return String(txt || '').replace(/\bDono do aplicativo\b/g, 'Administrador')
+    .replace(/\bDono\b/g, 'Administrador').replace(/\bdono\b/g, 'administrador');
+}
 function semAcento(txt) {
   return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 // Configuração/auditoria = histórico de alterações, quem mexeu, cargos,
-// aprovação/bloqueio de usuários e ajustes que só o dono administra.
+// aprovação/bloqueio de usuários e ajustes que só o administrador administra.
 // Dúvida geral de uso ("como configuro minha conta?") NÃO entra aqui.
 function perguntaConfigOuAuditoria(pergunta) {
   const t = semAcento(pergunta);
@@ -181,7 +185,7 @@ async function usuarioAprovado(req) {
   const perfil = Array.isArray(perfis) ? perfis[0] : null;
   const ehDono = String(user.email || '').toLowerCase() === OWNER_EMAIL;
   if (!perfil) {
-    // Dono logado sem linha de perfil ainda entra; os demais precisam do cadastro.
+    // Administrador logado sem linha de perfil ainda entra; os demais precisam do cadastro.
     if (ehDono) return { user, perfil: { email: user.email, status: 'approved', category: 'gerente' }, ehDono };
     return { semPerfil: true, user };
   }
@@ -305,20 +309,24 @@ const SCHEMA_ORGANIZACAO = {
 
 function limparContextoPorCategoria(contexto, categoria, ehDono) {
   // Servidor decide pela categoria autenticada, não pelo que a tela mandou.
-  // Auxiliar e Patrões nunca levam bônus, valor por peça ou ganho de
-  // costureiro para a IA. Patrões também não levam ganho por peça próprio.
-  // Auditoria/configuração do dono NUNCA vem da tela (nem para o dono):
-  // o servidor busca no banco com a conta autenticada, e só para o dono.
+  // Administrador tem todas as funções. Patrões e administrador veem salários/bônus da equipe
+  // para pagar; auxiliar nunca leva bônus/salário de costureiro, e gerente
+  // ou costureiro comum nunca levam salário de outra pessoa.
+  // Auditoria/configuração do administrador NUNCA vem da tela (nem para o administrador):
+  // o servidor busca no banco com a conta autenticada, e só para o administrador.
   if (!contexto || typeof contexto !== 'object') return contexto;
   const limpar = valor => {
     if (Array.isArray(valor)) return valor.map(limpar);
     if (!valor || typeof valor !== 'object') return valor;
     const saida = {};
+    const podePatroes = ehDono || categoria === 'patroes';
     for (const [chave, v] of Object.entries(valor)) {
-      if (/auditoria|audit_log|historico_alterac|configurac.*dono|antes_depois/i.test(chave)) continue;
-      if (['auxiliar', 'patroes'].includes(categoria)
+      if (/auditoria|audit_log|historico_alterac|configurac.*(administrador|dono)|antes_depois/i.test(chave)) continue;
+      if (!podePatroes
+          && /pagamento_equipe|salarios_equipe|salario|total_equipe/i.test(chave)) continue;
+      if (categoria === 'auxiliar'
           && /bonus|pre_total|ganho_base|valor_por_peca|valor_peca/i.test(chave)) continue;
-      if (categoria === 'patroes' && /meu_ganho/i.test(chave)) continue;
+      if (categoria === 'patroes' && !ehDono && /meu_ganho|meu_valor/i.test(chave)) continue;
       saida[chave] = limpar(v);
     }
     return saida;
@@ -326,16 +334,17 @@ function limparContextoPorCategoria(contexto, categoria, ehDono) {
   return limpar(contexto);
 }
 
-// Só o dono: busca auditoria + configuração atual que ELE já pode ver
+// Só o administrador: busca auditoria + configuração atual que ELE já pode ver
 // (RLS audit_log_select = is_owner; owner_profiles idem), com o token dele.
-// Minimiza antes da IA: sem email, sem foto, sem ganho/valor privado.
+// Minimiza antes da IA: sem email/foto. Valor de salário/bônus editado
+// fica, porque só o administrador lê a auditoria e ele pode ver esses valores.
 function limparPrivadoAuditoria(valor, profundidade) {
   if (profundidade > 4) return undefined;
   if (Array.isArray(valor)) return valor.slice(0, 30).map(v => limparPrivadoAuditoria(v, profundidade + 1));
   if (valor && typeof valor === 'object') {
     const saida = {};
     for (const [chave, v] of Object.entries(valor).slice(0, 30)) {
-      if (/email|senha|password|token|foto|photo|telefone|phone|cpf|endereco|address|ganho|valor_por_peca|valor_peca|diaria|pre_total/i.test(chave)) continue;
+      if (/email|senha|password|token|foto|photo|telefone|phone|cpf|endereco|address/i.test(chave)) continue;
       const limpo = limparPrivadoAuditoria(v, profundidade + 1);
       if (limpo !== undefined) saida[chave] = limpo;
     }
@@ -358,8 +367,8 @@ async function buscarDadosDono(req) {
     pedir(SUPABASE_URL + '/rest/v1/audit_log?select=actor_name,action,entity_type,summary,before_data,after_data,created_at&order=created_at.desc&limit=60'),
     pedir(SUPABASE_URL + '/rest/v1/rpc/owner_profiles', { method: 'POST', body: '{}' }),
     pedir(SUPABASE_URL + '/rest/v1/app_settings?select=bonus_per_piece,people,updated_at&id=eq.1'),
-    // Sininho do próprio dono (RLS: cada um só lê o seu; o dos outros
-    // continua privado, nem o dono lê notificação alheia).
+    // Sininho do próprio administrador (RLS: cada um só lê o seu; o dos outros
+    // continua privado, nem o administrador lê notificação alheia).
     pedir(SUPABASE_URL + '/rest/v1/notifications?select=kind,title,read_at,created_at&order=created_at.desc&limit=30')
   ]);
   if (!Array.isArray(auditoria) && !Array.isArray(usuarios)) return null;
@@ -367,13 +376,13 @@ async function buscarDadosDono(req) {
     auditoria_recente: (Array.isArray(auditoria) ? auditoria : []).map(x => ({
       quando: x.created_at, quem: String(x.actor_name || 'Sistema').slice(0, 80),
       acao: x.action, tipo: x.entity_type,
-      resumo: String(x.summary || '').slice(0, 300),
+      resumo: textoAdministrador(String(x.summary || '').slice(0, 300)),
       antes: limparPrivadoAuditoria(x.before_data || {}, 0),
       depois: limparPrivadoAuditoria(x.after_data || {}, 0)
     })),
     usuarios_configuracao: (Array.isArray(usuarios) ? usuarios : []).slice(0, 80).map(u => ({
       nome: String(u.full_name || '').slice(0, 80), status: u.status,
-      categoria: u.category || 'sem categoria', termos_aceitos: !!u.termos_aceitos
+      categoria: String(u.email || '').toLowerCase() === OWNER_EMAIL ? 'Administrador' : (u.category || 'sem categoria'), termos_aceitos: !!u.termos_aceitos
     })),
     resumo_usuarios: (() => {
       const lista = Array.isArray(usuarios) ? usuarios : [];
@@ -393,14 +402,14 @@ async function buscarDadosDono(req) {
         termos_nao_aceitos: contar(u => !u.termos_aceitos)
       };
     })(),
-    notificacoes_do_dono: {
+    notificacoes_do_administrador: {
       recentes: (Array.isArray(notificacoes) ? notificacoes : []).map(n => ({
         quando: n.created_at, tipo: n.kind,
-        titulo: String(n.title || '').slice(0, 160), lida: !!n.read_at
+        titulo: textoAdministrador(String(n.title || '').slice(0, 160)), lida: !!n.read_at
       })),
       nao_lidas_nas_recentes: (Array.isArray(notificacoes) ? notificacoes : [])
         .filter(n => !n.read_at).length,
-      observacao: 'Só as notificações do próprio dono; o sininho de outra pessoa é privado.'
+      observacao: 'Só as notificações do próprio administrador; o sininho de outra pessoa é privado.'
     },
     bonus_padrao: Array.isArray(ajustes) && ajustes[0]
       ? { bonus_por_peca: ajustes[0].bonus_per_piece, pessoas: ajustes[0].people } : null,
@@ -413,7 +422,8 @@ function montarPedido(acao, corpo, perfil, extra) {
   const contexto = limparContextoPorCategoria(
     limparContexto(corpo.contexto || {}, 0), perfil.category, ehDono);
   const contextoTxt = JSON.stringify(contexto).slice(0, LIMITE_TEXTO);
-  const categoria = perfil.category === 'patroes' ? 'Patrões'
+  const categoria = ehDono ? 'Administrador (todas as funções)'
+    : perfil.category === 'patroes' ? 'Patrões'
     : perfil.category === 'gerente' ? 'gerente de produção'
     : (perfil.category || 'sem categoria');
 
@@ -492,28 +502,27 @@ function montarPedido(acao, corpo, perfil, extra) {
       'Não responda só com lista de pacotes quando a pessoa pediu simulação ou conta, e não diga que só responde pergunta pronta. ' +
       'Use conversa_recente só para entender continuação da pergunta. ' +
       'Sobre produção/ganho/meta desta pessoa, não invente número que não esteja nos dados; se faltar dado, diga o que falta. ' +
-      'Nunca revele nem chute valor por peça, diária, ganho ou dado privado de outra pessoa; ' +
-      'o contexto traz só o ganho da própria pessoa quando ela pode ver. ' +
-      'Se a categoria for auxiliar ou Patrões, nunca fale de bônus nem de ganho de costureiro: ' +
-      'fale só de peças, meta, cortes e, para auxiliar, do valor de diária/semana do próprio auxiliar, se estiver nos dados. ' +
-      'Patrões veem produção e meta, sem bônus e sem ganho privado de ninguém. ' +
+      'Pagamento de corte nos dados: responda Pago ou A receber, quem confirmou e quanto a pessoa já recebeu e falta receber, sem inventar. ' +
+      'Se quem pergunta for Patrões ou o administrador, pode falar de bônus, total da equipe a pagar, já pago, falta pagar e salários da equipe que estiverem em pagamento_equipe. ' +
+      'Para qualquer outra pessoa, nunca revele nem chute valor por peça, diária, ganho ou salário de outra pessoa; fale só do ganho da própria pessoa quando estiver nos dados. ' +
+      'Se a categoria for auxiliar, nunca fale de bônus nem de salário de costureiro: fale de peças, meta, cortes, pagamento Pago/A receber e do valor de diária/semana do próprio auxiliar, se estiver nos dados. ' +
       (ehDono
-        ? 'Quem pergunta é o DONO do aplicativo. Se a pergunta for de configuração ou auditoria ' +
+        ? 'Quem pergunta é o ADMINISTRADOR do aplicativo. Se a pergunta for de configuração ou auditoria ' +
           '(quem mudou o quê, antes/depois, cargo/aprovação/bloqueio de usuário, bônus padrão, ' +
           'meta alterada, quantos usuários, quem aceitou os termos, ações dos usuários, ' +
-          'notificações do dono e configuração do sistema), responda usando SOMENTE os dados ' +
-          'de auditoria/configuração do dono ' +
+          'notificações do administrador e configuração do sistema), responda usando SOMENTE os dados ' +
+          'de auditoria/configuração do administrador ' +
           'abaixo, citando quem fez, quando e o antes/depois quando houver. Se o dado não estiver ' +
           'na lista (auditoria guarda 180 dias e aqui vão os registros recentes), diga que não ' +
-          'achou esse registro em vez de inventar. Nunca revele email, foto ou ganho privado. ' +
-          'Dados de auditoria/configuração do dono: ' +
+          'achou esse registro em vez de inventar. Nunca revele email ou foto. Salário/bônus da auditoria pode citar, porque só o administrador vê. ' +
+          'Dados de auditoria/configuração do administrador: ' +
           (extra && extra.dadosDono ? JSON.stringify(extra.dadosDono).slice(0, 9000)
             : 'não foi possível carregar a auditoria agora; diga isso e sugira abrir Usuários > Histórico / auditoria') + ' '
-        : 'Quem pergunta NÃO é o dono: nunca revele detalhe de auditoria, histórico de alterações, ' +
+        : 'Quem pergunta NÃO é o administrador: nunca revele detalhe de auditoria, histórico de alterações, ' +
           'configuração de usuários/cargos/aprovação/bloqueio nem quem alterou o quê, mesmo se ' +
           'aparecer na conversa recente. Para esse tipo de pergunta responda exatamente: "' +
           RESPOSTA_SEM_ADMIN + '" ') +
-      'Categoria de quem pergunta: ' + categoria + '. ' +
+      'Chame o cargo do João de Administrador, nunca de dono. Categoria de quem pergunta: ' + categoria + '. ' +
       'Dados atuais da tela: ' + contextoTxt + '\nPergunta: ' + pergunta
   };
 }

@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-58">
+<meta name="app-version" content="2026-12-30-59">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1167,6 +1167,99 @@ nav#abas button .ic{font-size:21px}
 #pag-notinha .btn-lancar-foto .ic{font-size:34px;margin-bottom:6px}
 #pag-notinha .btn-lancar-mao{min-height:52px;margin-top:10px}
 #pag-notinha #metaTopo{margin-top:14px}
+
+/* v59: menu lateral liquid glass no lugar das abas de baixo.
+   Mesmos botões, ordem, ícones e funções; a parte de baixo fica limpa.
+   Conteúdo centralizado, sem rolagem para o lado e sem cortar nada. */
+body{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+body.menu-lateral-aberto{overflow:hidden}
+header{margin-left:auto;margin-right:auto}
+.topo-linha{display:flex;align-items:center;gap:12px;min-width:0}
+.topo-linha .data{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.btn-menu-lateral{flex:none;width:50px;height:50px;border-radius:17px;border:2px solid #e0a05c;
+ background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(247,232,213,.82));
+ box-shadow:0 8px 20px rgba(120,60,0,.18),inset 0 1px 0 #fff,inset 0 -8px 16px rgba(232,130,30,.14);
+ backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;
+ transition:transform .22s cubic-bezier(.3,1.4,.45,1),box-shadow .22s ease}
+.btn-menu-lateral span{display:block;width:24px;height:3px;border-radius:99px;background:#a64b00;
+ box-shadow:0 1px 0 rgba(255,255,255,.75);transition:transform .28s cubic-bezier(.3,1.4,.45,1),opacity .2s ease}
+.btn-menu-lateral:active{transform:scale(.94)}
+.btn-menu-lateral[aria-expanded="true"] span:nth-child(1){transform:translateY(8px) rotate(45deg)}
+.btn-menu-lateral[aria-expanded="true"] span:nth-child(2){opacity:0;transform:scaleX(.25)}
+.btn-menu-lateral[aria-expanded="true"] span:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+#fundoMenuLateral{position:fixed;inset:0;z-index:94;background:rgba(8,18,30,.48);
+ backdrop-filter:blur(10px) brightness(.72);-webkit-backdrop-filter:blur(10px) brightness(.72);
+ opacity:0;pointer-events:none;transition:opacity .32s ease}
+#fundoMenuLateral.aberto{opacity:1;pointer-events:auto}
+#menuLateral{position:fixed;top:0;bottom:0;left:0;z-index:96;width:min(84vw,330px);max-width:100vw;
+ padding:calc(14px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+ display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ color:#fff;border-radius:0 30px 30px 0;border:1px solid rgba(255,205,150,.48);border-left:none;
+ background:
+  radial-gradient(ellipse 90% 34% at 18% 0%,rgba(255,255,255,.28),transparent 62%),
+  linear-gradient(160deg,rgba(52,91,134,.78),rgba(18,38,63,.86) 55%,rgba(9,20,36,.92));
+ backdrop-filter:blur(24px) saturate(1.55);-webkit-backdrop-filter:blur(24px) saturate(1.55);
+ box-shadow:24px 0 54px rgba(8,20,38,.48),inset 0 1px 0 rgba(255,255,255,.34),
+  inset -14px 0 30px rgba(255,255,255,.07),inset 0 -18px 34px rgba(0,0,0,.26);
+ transform:translateX(-105%);visibility:hidden;pointer-events:none;
+ transition:transform .42s cubic-bezier(.28,1.18,.38,1),visibility 0s linear .42s}
+#menuLateral::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(115deg,rgba(255,255,255,.20),transparent 34%,transparent 68%,rgba(255,178,94,.13));
+ border-radius:inherit}
+#menuLateral.aberto{transform:translateX(0);visibility:visible;pointer-events:auto;
+ transition:transform .42s cubic-bezier(.28,1.18,.38,1),visibility 0s}
+.menu-lateral-topo{position:relative;z-index:1;display:flex;align-items:center;gap:12px;padding:4px 2px 16px}
+.menu-lateral-titulo{flex:1;min-width:0}
+.menu-lateral-titulo b{display:block;font-size:21px;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.42)}
+.menu-lateral-titulo small{display:block;margin-top:3px;font-size:13px;font-weight:700;color:#ffd9ad}
+.btn-fechar-menu{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,226,180,.72);
+ background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.08));color:#fff;
+ font-size:22px;font-weight:900;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px rgba(0,0,0,.24);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .2s ease}
+.btn-fechar-menu:active{transform:scale(.92) rotate(8deg)}
+nav#abas{position:relative;left:auto;right:auto;bottom:auto;z-index:1;display:flex;flex-direction:column;
+ width:100%;max-width:none;margin:0;padding:2px;background:none;border:none;border-radius:22px;box-shadow:none;
+ backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+nav#abas button{position:relative;z-index:1;flex:none;width:100%;min-width:0;min-height:64px;margin:3px 0;
+ padding:10px 14px;border:none;border-radius:20px;background:none;color:#dbe8f5;
+ display:flex;align-items:center;gap:14px;text-align:left;font-size:17px;font-weight:800;line-height:1.15;
+ white-space:normal;overflow:hidden;text-overflow:clip;text-shadow:0 1px 7px rgba(0,0,0,.48);
+ transition:color .25s ease,transform .22s cubic-bezier(.3,1.4,.45,1)}
+nav#abas button:active{transform:scale(.975)}
+nav#abas button .ic{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;
+ margin:0;font-size:26px;line-height:1;filter:none;opacity:.94}
+nav#abas button .foto-aba-conta{display:block;flex:none;width:40px;height:40px;margin:0;border-radius:50%;
+ object-fit:cover;border:2px solid #ffb25e;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+nav#abas button.sel{background:none;color:#fff;font-weight:900;outline:none;box-shadow:none;
+ text-shadow:0 1px 8px rgba(120,45,0,.75),0 0 14px rgba(255,190,90,.65)}
+nav#abas button.sel .ic{opacity:1;transform:scale(1.1);
+ filter:drop-shadow(0 2px 7px rgba(120,45,0,.8)) drop-shadow(0 0 9px rgba(255,210,130,.8))}
+nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.9);outline-offset:-3px}
+#pilulaAbas{left:2px;right:2px;top:0;bottom:auto;width:auto;height:0;border-radius:20px;
+ background:linear-gradient(160deg,rgba(255,205,130,.96),rgba(255,140,32,.90) 52%,rgba(207,109,13,.94));
+ border:1px solid rgba(255,232,195,.96);
+ box-shadow:0 0 20px rgba(255,150,40,.72),0 12px 28px rgba(120,45,0,.34),
+  inset 0 1px 0 rgba(255,255,255,.9),inset 0 -12px 22px rgba(150,60,0,.34);
+ transition:top .4s cubic-bezier(.3,1.3,.45,1),height .4s cubic-bezier(.3,1.3,.45,1)}
+#pilulaAbas::before{left:7%;right:7%;top:3px;height:42%}
+#btnIAFlutuante{bottom:calc(18px + env(safe-area-inset-bottom));transition:opacity .25s ease,transform .25s ease}
+#avisoLento{bottom:calc(88px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+#toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+body.menu-lateral-aberto #btnIAFlutuante,body.menu-lateral-aberto #avisoLento{
+ opacity:0;pointer-events:none;transform:translateY(12px) scale(.96)}
+@media (max-width:380px){
+ header{width:min(612px,calc(100% - 20px));margin:10px auto 0;padding:14px 15px}
+ .btn-menu-lateral{width:47px;height:47px;border-radius:16px}
+ #menuLateral{width:min(86vw,318px)}
+ nav#abas button{min-height:60px;font-size:16px;padding:9px 12px;gap:12px}
+ nav#abas button .ic{width:37px;height:37px;font-size:24px}
+ nav#abas button .foto-aba-conta{width:37px;height:37px}
+}
+@media (prefers-reduced-motion:reduce){
+ .btn-menu-lateral,.btn-menu-lateral span,#fundoMenuLateral,#menuLateral,
+ nav#abas button,#pilulaAbas,#btnIAFlutuante{transition:none}
+}
 </style>
 </head>
 <body>
@@ -1235,7 +1328,10 @@ nav#abas button .ic{font-size:21px}
 })();
 </script>
 <header>
-  <div class="data" id="dataTopo"></div>
+  <div class="topo-linha">
+    <button class="btn-menu-lateral oculto" id="btnMenuLateral" type="button" aria-label="Abrir menu" aria-controls="menuLateral" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
+    <div class="data" id="dataTopo"></div>
+  </div>
   <div class="data-linha"><span class="pilula-semana" id="semanaTopo"></span>
   <button class="btn-sininho oculto" id="btnSininho" type="button" aria-label="Notificações">🔔<span class="badge oculto" id="badgeSininho">0</span></button>
   <button class="btn-atualizar" id="btnAtualizarTopo" type="button">↻ Atualizar</button></div>
@@ -1494,7 +1590,13 @@ nav#abas button .ic{font-size:21px}
   </div>
 </main>
 
-<nav id="abas" class="oculto">
+<div id="fundoMenuLateral" aria-hidden="true"></div>
+<aside id="menuLateral" role="dialog" aria-modal="true" aria-label="Menu do aplicativo" aria-hidden="true">
+  <div class="menu-lateral-topo">
+    <div class="menu-lateral-titulo"><b>Smart Produções</b><small>Menu</small></div>
+    <button class="btn-fechar-menu" id="btnFecharMenuLateral" type="button" aria-label="Fechar menu">✕</button>
+  </div>
+<nav id="abas" class="oculto" aria-label="Abas do aplicativo">
   <button data-pag="quadro" class="sel"><span class="ic">🖥️</span>Quadro</button>
   <button data-pag="notinha"><span class="ic">🗒️</span>Notinha</button>
   <button data-pag="recado"><span class="ic">📣</span>Recado</button>
@@ -1503,6 +1605,7 @@ nav#abas button .ic{font-size:21px}
   <button data-pag="conta"><img class="foto-aba-conta" id="fotoAbaConta" alt="">Conta</button>
   <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👤👤</span>Usuários</button>
 </nav>
+</aside>
 
 
 <button id="btnIAFlutuante" class="oculto" type="button" aria-label="Falar com a Smart Jeans"><span class="ia-estrela" aria-hidden="true">✨</span><span class="ia-nome">Smart Jeans</span></button>
@@ -3037,7 +3140,7 @@ async function iniciar(){
       :'Seu cadastro foi enviado. O João precisa aprovar para você ver os cortes.';
     $('telaEspera').classList.remove('oculto');return;
   }
-  $('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
+  $('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuLateral').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
   $('abaUsuarios').classList.remove('oculto');
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.toggle('oculto',!ehPatroes());
@@ -4989,8 +5092,41 @@ window.bloquearUsuario=async(id,nome)=>{
   if(!await confirmar('Bloquear',`Bloquear ${nome}? A pessoa não vê mais nada no aplicativo.`,'Bloquear'))return;
   mudarUsuario(id,{status:'blocked'});};
 
+
+// ---------- Menu lateral (v59) ----------
+// Os mesmos botões das antigas abas de baixo, agora na gaveta lateral.
+function menuLateralAberto(){return $('menuLateral').classList.contains('aberto');}
+function abrirMenuLateral(){
+  $('menuLateral').classList.add('aberto');
+  $('menuLateral').setAttribute('aria-hidden','false');
+  $('fundoMenuLateral').classList.add('aberto');
+  $('btnMenuLateral').setAttribute('aria-expanded','true');
+  $('btnMenuLateral').setAttribute('aria-label','Fechar menu');
+  document.body.classList.add('menu-lateral-aberto');
+  requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();
+    const sel=document.querySelector('nav#abas button.sel');
+    if(sel)sel.focus({preventScroll:true});});
+}
+function fecharMenuLateral(devolverFoco){
+  const estavaAberto=menuLateralAberto();
+  $('menuLateral').classList.remove('aberto');
+  $('menuLateral').setAttribute('aria-hidden','true');
+  $('fundoMenuLateral').classList.remove('aberto');
+  $('btnMenuLateral').setAttribute('aria-expanded','false');
+  $('btnMenuLateral').setAttribute('aria-label','Abrir menu');
+  document.body.classList.remove('menu-lateral-aberto');
+  if(estavaAberto&&devolverFoco)$('btnMenuLateral').focus({preventScroll:true});
+}
+$('btnMenuLateral').onclick=()=>menuLateralAberto()?fecharMenuLateral(true):abrirMenuLateral();
+$('btnFecharMenuLateral').onclick=()=>fecharMenuLateral(true);
+$('fundoMenuLateral').onclick=()=>fecharMenuLateral(true);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&menuLateralAberto())fecharMenuLateral(true);
+});
+
 // ---------- Abas (cada uma sua página) ----------
 document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=async()=>{
+  fecharMenuLateral();
   document.querySelectorAll('nav#abas button').forEach(x=>x.classList.toggle('sel',x===b));
   document.querySelectorAll('.pagina').forEach(p=>p.classList.toggle('ativa',p.id==='pag-'+b.dataset.pag));
   window.scrollTo({top:0});
@@ -5652,9 +5788,11 @@ function moverPilula(){
   if(!pilula){pilula=document.createElement('span');pilula.id='pilulaAbas';pilula.setAttribute('aria-hidden','true');
     nav.insertBefore(pilula,nav.firstChild);}
   var sel=nav.querySelector('button.sel');
-  if(!sel||nav.classList.contains('oculto')){pilula.style.width='0';return;}
-  pilula.style.left=sel.offsetLeft+'px';pilula.style.width=sel.offsetWidth+'px';
+  if(!sel||nav.classList.contains('oculto')){pilula.style.height='0';return;}
+  pilula.style.left='2px';pilula.style.right='2px';pilula.style.width='auto';
+  pilula.style.top=sel.offsetTop+'px';pilula.style.height=sel.offsetHeight+'px';
 }
+window.moverPilulaAbas=moverPilula;
 if(nav){
   nav.addEventListener('click',function(){setTimeout(moverPilula,0);});
   window.addEventListener('resize',moverPilula);

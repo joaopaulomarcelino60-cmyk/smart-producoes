@@ -235,6 +235,18 @@ const SCHEMA_QUADRO = {
   required: ['linhas', 'resumo', 'avisos']
 };
 
+const SCHEMA_CORTE_PRONTO = {
+  type: 'object',
+  properties: {
+    parece_pronto: { type: ['boolean', 'null'] },
+    confianca: { type: 'string', enum: ['alta', 'media', 'baixa'] },
+    resumo: { type: 'string' },
+    sinais: { type: 'array', items: { type: 'string' } },
+    avisos: { type: 'array', items: { type: 'string' } }
+  },
+  required: ['parece_pronto', 'confianca', 'resumo', 'sinais', 'avisos']
+};
+
 const SCHEMA_AJUDA = {
   type: 'object',
   properties: { resposta: { type: 'string' } },
@@ -264,10 +276,33 @@ const SCHEMA_ORGANIZACAO = {
   required: ['resumo', 'ordem_sugerida', 'meta', 'proximos_passos', 'avisos']
 };
 
+function limparContextoPorCategoria(contexto, categoria) {
+  // Servidor decide pela categoria autenticada, não pelo que a tela mandou.
+  // Auxiliar e Patrões nunca levam bônus, valor por peça ou ganho de
+  // costureiro para a IA. Patrões também não levam ganho por peça próprio.
+  if (!contexto || typeof contexto !== 'object') return contexto;
+  if (!['auxiliar', 'patroes'].includes(categoria)) return contexto;
+  const limpar = valor => {
+    if (Array.isArray(valor)) return valor.map(limpar);
+    if (!valor || typeof valor !== 'object') return valor;
+    const saida = {};
+    for (const [chave, v] of Object.entries(valor)) {
+      if (/bonus|pre_total|ganho_base|valor_por_peca|valor_peca/i.test(chave)) continue;
+      if (categoria === 'patroes' && /meu_ganho/i.test(chave)) continue;
+      saida[chave] = limpar(v);
+    }
+    return saida;
+  };
+  return limpar(contexto);
+}
+
 function montarPedido(acao, corpo, perfil) {
-  const contexto = limparContexto(corpo.contexto || {}, 0);
+  const contexto = limparContextoPorCategoria(
+    limparContexto(corpo.contexto || {}, 0), perfil.category);
   const contextoTxt = JSON.stringify(contexto).slice(0, LIMITE_TEXTO);
-  const categoria = perfil.category || 'sem categoria';
+  const categoria = perfil.category === 'patroes' ? 'Patrões'
+    : perfil.category === 'gerente' ? 'gerente de produção'
+    : (perfil.category || 'sem categoria');
 
   if (acao === 'notinha') {
     return {
@@ -294,6 +329,19 @@ function montarPedido(acao, corpo, perfil) {
         'false se algo difere, null se não deu para conferir. diferenca = total lido no quadro menos total do aplicativo, ' +
         'ou null. resumo curto em português dizendo se bateu e o que conferir. ' +
         'Dados atuais do aplicativo (só desta pessoa/equipe, sem dado privado de outra pessoa): ' + contextoTxt
+    };
+  }
+  if (acao === 'corte_pronto') {
+    return {
+      schema: SCHEMA_CORTE_PRONTO,
+      prompt:
+        'Você confere foto de corte de confecção de jeans que a pessoa diz estar pronto. ' +
+        'Olhe se as peças/pacotes parecem costurados, organizados e terminados, ou se parece faltar costura, ' +
+        'acabamento, peça solta/inacabada ou pacote misturado. Compare só de forma visual com os pacotes ' +
+        'selecionados abaixo: foto não prova quantidade exata, então não certifique contagem que não dá para contar. ' +
+        'parece_pronto true só se visualmente parecer tudo feito; false se parecer faltar algo; null se a foto ' +
+        'não mostrar o suficiente. resumo curto em português, sinais do que viu e avisos do que conferir na mão. ' +
+        'Você NÃO conclui o corte: a pessoa confirma depois. Não use ganho/valor privado. Dados do corte: ' + contextoTxt
     };
   }
   if (acao === 'organizacao') {
@@ -333,8 +381,9 @@ function montarPedido(acao, corpo, perfil) {
       'Sobre produção/ganho/meta desta pessoa, não invente número que não esteja nos dados; se faltar dado, diga o que falta. ' +
       'Nunca revele nem chute valor por peça, diária, ganho ou dado privado de outra pessoa; ' +
       'o contexto traz só o ganho da própria pessoa quando ela pode ver. ' +
-      'Se a categoria for auxiliar, nunca fale de bônus nem de ganho de costureiro: ' +
-      'fale só de peças, meta, cortes e do valor de diária/semana do próprio auxiliar, se estiver nos dados. ' +
+      'Se a categoria for auxiliar ou Patrões, nunca fale de bônus nem de ganho de costureiro: ' +
+      'fale só de peças, meta, cortes e, para auxiliar, do valor de diária/semana do próprio auxiliar, se estiver nos dados. ' +
+      'Patrões veem produção e meta, sem bônus e sem ganho privado de ninguém. ' +
       'Categoria de quem pergunta: ' + categoria + '. ' +
       'Dados atuais da tela: ' + contextoTxt + '\nPergunta: ' + pergunta
   };
@@ -366,6 +415,15 @@ function sanearResultado(acao, dados) {
       diferenca: Number.isFinite(Number(dados.diferenca)) && dados.diferenca !== null ? Math.round(Number(dados.diferenca)) : null,
       resumo: String(dados.resumo || '').slice(0, 1000),
       avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 12)
+    };
+  }
+  if (acao === 'corte_pronto') {
+    return {
+      parece_pronto: typeof dados.parece_pronto === 'boolean' ? dados.parece_pronto : null,
+      confianca: ['alta', 'media', 'baixa'].includes(dados.confianca) ? dados.confianca : 'baixa',
+      resumo: String(dados.resumo || '').slice(0, 1000),
+      sinais: (Array.isArray(dados.sinais) ? dados.sinais : []).map(a => String(a).slice(0, 300)).slice(0, 10),
+      avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 10)
     };
   }
   if (acao === 'organizacao') {
@@ -409,7 +467,7 @@ function detalheGemini(status, texto) {
 async function chamarGemini(chave, acao, corpo, perfil) {
   const { schema, prompt } = montarPedido(acao, corpo, perfil);
   const partes = [{ text: prompt }];
-  if (acao === 'notinha' || acao === 'quadro') {
+  if (acao === 'notinha' || acao === 'quadro' || acao === 'corte_pronto') {
     const lista = Array.isArray(corpo.imagens) && corpo.imagens.length ? corpo.imagens : [corpo.imagem];
     if (lista.length > MAX_IMAGENS) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
     for (const item of lista) {
@@ -497,7 +555,7 @@ const handler = async (req, res) => {
   }
 
   const acao = String(corpo.acao || '');
-  if (!['notinha', 'quadro', 'ajuda', 'organizacao'].includes(acao)) {
+  if (!['notinha', 'quadro', 'ajuda', 'organizacao', 'corte_pronto'].includes(acao)) {
     return erro(res, 400, 'ACAO_INVALIDA', 'Pedido de IA não reconhecido.');
   }
   if (String(corpo.pergunta || '').length > 2000) {
@@ -549,5 +607,5 @@ const handler = async (req, res) => {
   }
 };
 
-handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, dentroDoLimite, detalheGemini, MODELOS, ipDaRequisicao, hashIp, alertarErro };
+handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, limparContextoPorCategoria, dentroDoLimite, detalheGemini, MODELOS, ipDaRequisicao, hashIp, alertarErro };
 module.exports = handler;

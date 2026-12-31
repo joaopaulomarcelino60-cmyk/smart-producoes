@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-83">
+<meta name="app-version" content="2026-12-30-84">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-83">
+<link rel="manifest" href="manifest.json?v=2026-12-30-84">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -192,28 +192,40 @@ nav#abas button.sel{color:#ffb25e}
 .auth-cartao label.lembrar input[type=checkbox]{width:26px;height:26px;flex:0 0 26px;margin:1px 0 0;accent-color:var(--laranja);cursor:pointer}
 .auth-cartao label.lembrar strong{display:block;font-size:16px;line-height:1.3}
 .auth-cartao label.lembrar small{display:block;font-size:13px;font-weight:500;color:#4c6072;line-height:1.35;margin-top:3px}
-/* v83: abertura só com a logozinha SP, método Pinterest.
-   Logo central surge, assenta e expande revelando login/app.
-   Sem nome Smart Produções, sem quadro de giz, coração ou linha. */
+/* v84: abertura só com a logozinha SP, método Pinterest para cima.
+   A logo central sobe e a cortina inteira desliza para cima,
+   revelando login/app de baixo para cima. Sem nome Smart Produções,
+   sem quadro de giz, coração ou linha na abertura. */
 #abertura{position:fixed;inset:0;z-index:999;overflow:hidden;cursor:pointer;
  display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
  background:
   repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 4px),
   repeating-linear-gradient(-45deg,rgba(0,0,0,.10) 0 2px,transparent 2px 4px),
   linear-gradient(160deg,#274b73 0%,#1d3a5f 45%,#162c49 100%);
- transition:opacity .38s ease}
-#abertura.some{opacity:0;pointer-events:none}
-#abertura .logo-abertura{animation:logoSPAbertura .72s cubic-bezier(.2,1.18,.32,1) both;
- transition:transform .38s cubic-bezier(.55,0,.85,.36),opacity .38s ease,filter .38s ease;will-change:transform,opacity}
-#abertura.some .logo-abertura{animation:none;transform:scale(2.15);opacity:0;filter:blur(2px)}
+ box-shadow:0 24px 54px rgba(0,0,0,.42);will-change:transform;
+ transition:transform .64s cubic-bezier(.76,0,.24,1),border-radius .64s ease}
+#abertura.some{transform:translateY(-100%);pointer-events:none;
+ border-radius:0 0 30px 30px}
+#abertura.pula{transition-duration:.32s}
+#abertura .logo-abertura{animation:logoSPAbertura .58s cubic-bezier(.2,1.18,.32,1) both;
+ transition:transform .64s cubic-bezier(.76,0,.24,1);will-change:transform}
+#abertura.pula .logo-abertura{transition-duration:.32s}
+#abertura.some .logo-abertura{animation:none;transform:translateY(-24dvh) scale(.9)}
+body.abertura-revelando header,body.abertura-revelando main{
+ animation:conteudoSurgeDeBaixo .64s cubic-bezier(.22,1,.36,1) both}
 @keyframes logoSPAbertura{
- 0%{opacity:0;transform:scale(.68)}
- 58%{opacity:1;transform:scale(1.045)}
- 100%{opacity:1;transform:scale(1)}}
+ 0%{opacity:0;transform:translateY(20px) scale(.78)}
+ 58%{opacity:1;transform:translateY(-5px) scale(1.045)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes conteudoSurgeDeBaixo{
+ 0%{opacity:.28;transform:translateY(34px) scale(.995)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){
  #abertura,#abertura .logo-abertura{transition:none}
  #abertura .logo-abertura{animation:none}
- #abertura.some .logo-abertura{transform:none;filter:none}}
+ #abertura.some{transform:none;border-radius:0}
+ #abertura.some .logo-abertura{transform:none}
+ body.abertura-revelando header,body.abertura-revelando main{animation:none}}
 
 /* Tema combinado em todo o aplicativo: jeans, cartão branco com costura
    laranja, quadro verde de giz e botões grandes. Nada de tela preta simples,
@@ -1357,7 +1369,7 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
  #menuLateral,.menu-lateral-titulo,nav#abas button .rotulo-aba,.btn-fechar-menu{transition:none}
 }
 
-/* v67/v83: logo SP aprovada; na abertura ela fica sozinha no centro. */
+/* v67/v84: logo SP aprovada; na abertura ela fica sozinha no centro e sobe. */
 .logo-abertura{display:block;width:clamp(132px,34vw,196px);height:auto;aspect-ratio:1;object-fit:cover;
  border-radius:24%;border:2px solid rgba(255,217,173,.82);
  box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 0 6px rgba(255,255,255,.08)}
@@ -1667,19 +1679,25 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
   if(!abertura)return;
   var fechou=false;
   window.__spAberturaTerminada=false;
-  function fechar(){
-    if(fechou)return;fechou=true;
-    window.__spAberturaTerminada=true;
-    document.body.classList.remove('abertura-ativa');
-    if(window.__spTentarLiberarBotoes)window.__spTentarLiberarBotoes();
-    abertura.classList.add('some');
-    setTimeout(function(){abertura.remove();},420);
-  }
-  abertura.addEventListener('click',fechar);
-  // Só a logozinha: surge no centro, assenta e expande revelando a
-  // próxima tela. Toque pula; movimento reduzido encurta a vinheta.
   var movimentoReduzido=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setTimeout(fechar,movimentoReduzido?350:1500);
+  function fechar(pulou){
+    if(fechou)return;fechou=true;
+    if(pulou)abertura.classList.add('pula');
+    document.body.classList.add('abertura-revelando');
+    abertura.classList.add('some');
+    var duracao=movimentoReduzido?40:(pulou?330:650);
+    setTimeout(function(){
+      window.__spAberturaTerminada=true;
+      document.body.classList.remove('abertura-ativa','abertura-revelando');
+      abertura.remove();
+      if(window.__spTentarLiberarBotoes)window.__spTentarLiberarBotoes();
+    },duracao);
+  }
+  abertura.addEventListener('click',function(){fechar(true);});
+  // Só a logozinha: surge no centro, sobe com a cortina e revela a
+  // próxima tela de baixo para cima. Toque pula a espera e acelera a
+  // subida; movimento reduzido encurta a vinheta sem deslocamento.
+  setTimeout(function(){fechar(false);},movimentoReduzido?350:760);
 })();
 </script>
 <header>

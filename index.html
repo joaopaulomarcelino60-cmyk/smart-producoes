@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#6d8cae">
 <meta name="referrer" content="no-referrer">
+<meta name="turnstile-site-key" content="">
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-44">
+<meta name="app-version" content="2026-12-30-45">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1089,6 +1090,7 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
           <span><strong>Li e aceito o aviso de privacidade e as regras de uso</strong>
           <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro e sua pergunta para a IA do Google ler e responder.</small></span></label>
         <button class="btn bloco sec" id="btnPrivacidadeCadastro" type="button">Ler privacidade e regras de uso</button>
+        <div id="cadCaptcha" style="margin:10px 0"></div>
         <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
       </form>
       <div id="authMsg" role="status"></div>
@@ -1240,7 +1242,7 @@ nav#abas button:focus-visible{outline:3px solid rgba(255,178,94,.85);outline-off
     <section class="pagina" id="pag-sugestao">
       <div class="card">
         <h2>Sugestão</h2>
-        <label>Seu nome</label><input type="text" id="sugNome">
+        <label>Seu nome (da sua conta)</label><input type="text" id="sugNome" readonly>
         <label>Sugestão</label><textarea id="sugTexto" placeholder="O que pode melhorar no aplicativo?"></textarea>
         <div id="sugMsg"></div>
         <button class="btn bloco" id="btnSugestao">Enviar sugestão</button>
@@ -1352,6 +1354,34 @@ const ehGerente=()=>ehDono()||(perfil&&perfil.category==='gerente');
 const ehAuxiliar=()=>perfil&&perfil.category==='auxiliar'&&!ehDono();
 const dinheiro=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Captcha opcional do cadastro: só liga quando a chave pública do Turnstile
+// estiver no <meta name="turnstile-site-key"> e o Supabase Auth estiver com
+// captcha ligado. A chave secreta fica só no Supabase, nunca aqui.
+let captchaWidget=null,captchaPronto=null;
+function tokenCaptchaCadastro(){
+  const chave=document.querySelector('meta[name="turnstile-site-key"]')?.content?.trim();
+  if(!chave)return Promise.resolve(null);
+  if(!captchaPronto)captchaPronto=new Promise((res,rej)=>{
+    const sc=document.createElement('script');
+    sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;
+    sc.onload=()=>{try{captchaWidget=window.turnstile.render('#cadCaptcha',{sitekey:chave,theme:'auto'});res();}catch(e){rej(e);}};
+    sc.onerror=rej;document.head.appendChild(sc);
+  });
+  return captchaPronto.then(()=>window.turnstile.getResponse(captchaWidget)||false).catch(()=>false);
+}
+// Alerta de erro sem dado sensível: só código, mensagem limpa, versão e tela.
+let ultimoAlertaErro=0;
+function alertarErro(codigo,mensagem){
+  const agora=Date.now();if(agora-ultimoAlertaErro<60000)return;ultimoAlertaErro=agora;
+  const limpa=String(mensagem||'').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'[email]')
+    .replace(/https?:\/\/\S+/g,'[link]').replace(/\d{6,}/g,'[numero]').slice(0,240);
+  fetch('/api/alerta',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+    body:JSON.stringify({codigo:String(codigo||'ERRO_TELA').slice(0,60),mensagem:limpa,
+      versao:document.querySelector('meta[name="app-version"]')?.content||'',tela:location.pathname})}).catch(()=>{});
+}
+window.addEventListener('error',e=>alertarErro('ERRO_TELA',e.message));
+window.addEventListener('unhandledrejection',e=>alertarErro('ERRO_PROMESSA',e.reason&&e.reason.message));
 function semanaAtual(d=new Date()){return{year:d.getFullYear(),month:d.getMonth()+1,week_no:Math.min(4,Math.ceil(d.getDate()/7))};}
 // Pop-up de bloqueio/acesso restrito: borra e escurece tudo atrás (regra do João).
 function bloqueioPop(txt){$('bloqueioTexto').textContent=txt;$('bloqueioFundo').style.display='flex';}
@@ -2155,7 +2185,9 @@ $('formCriar').addEventListener('submit',async e=>{e.preventDefault();
   definirLembrarDeMim(true);$('lembrarConta').checked=true;
   msgAuth('aviso','Criando conta…');
   guardarPendente(email,nome,fotoCadastro);
-  const {data,error}=await sb.auth.signUp({email,password:senha});
+  const captchaToken=await tokenCaptchaCadastro();
+  if(captchaToken===false)return msgAuth('erro','Complete a verificação anti-robô para criar a conta.');
+  const {data,error}=await sb.auth.signUp({email,password:senha,options:captchaToken?{captchaToken}:undefined});
   const jaExiste=(error&&/already registered|already exists|user_already_exists/i.test(error.message||''))
     ||(data&&data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0);
   if(error&&!jaExiste)return msgAuth('erro',traduzErro(error.message));
@@ -2891,7 +2923,7 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
     <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazerEx').onclick=async()=>{
     const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,photo_data:c.photo_data,
-      target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:c.created_by||eu.id,
+      target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:eu.id,
       status:statusDoCorte(c),...(Number.isFinite(ordemDoCorte(c))?{ordem:c.ordem}:{})});
     if(e2||!novo){toast('Não deu para desfazer agora.');return;}
     if(ps.length)await sb.from('packages').insert(ps.map(p=>({cut_id:novo.id,size:p.size,qty:p.qty,selected:p.selected})));
@@ -3275,9 +3307,9 @@ async function perguntaSexta(){
 
 // ---------- Sugestão / Usuários ----------
 $('btnSugestao').onclick=async()=>{
-  const nome=$('sugNome').value.trim(),texto=$('sugTexto').value.trim();
-  if(nome.length<2||texto.length<2)return $('sugMsg').innerHTML='<div class="erro">Escreva seu nome e a sugestão.</div>';
-  const {error}=await sb.from('suggestions').insert({user_id:eu.id,name:nome,text:texto});
+  const texto=$('sugTexto').value.trim();
+  if(texto.length<2)return $('sugMsg').innerHTML='<div class="erro">Escreva a sugestão.</div>';
+  const {error}=await sb.from('suggestions').insert({user_id:eu.id,name:perfil.full_name,text:texto});
   if(error)return $('sugMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;
   $('sugTexto').value='';$('sugMsg').innerHTML='<div class="ok">Sugestão enviada. Obrigado!</div>';
   if(ehDono())carregarTudo(true);
@@ -3789,7 +3821,7 @@ $('btnApagarPrivados').onclick=async()=>{
 $('btnPedirExclusao').onclick=async()=>{
   if(!await confirmar('Pedir exclusão da conta','O pedido chega ao dono do aplicativo para apagar sua conta, foto e dados pessoais. Registro de produção da semana já trabalhada pode ficar sem seu nome.','Pedir exclusão'))return;
   const {error}=await sb.from('suggestions').insert({user_id:eu.id,name:perfil.full_name,
-    text:'PEDIDO DE EXCLUSÃO DE CONTA E DADOS PESSOAIS (LGPD). Email da conta: '+eu.email});
+    text:'PEDIDO DE EXCLUSÃO DE CONTA E DADOS PESSOAIS (LGPD).'});
   if(error)return msgPrivacidade('Não consegui enviar o pedido agora. Tente de novo ou fale com o João.');
   msgPrivacidade('Pedido de exclusão enviado ao dono do aplicativo.',true);
 };

@@ -625,4 +625,80 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
 - Sem SQL novo e sem novo aceite de termos. Publicar só `index.html`
   (+ README/testes fora do site). Versão de tela 2026-12-30-85.
 
-- v85 (local): 12 regras de animação — entra freando, sai acelerando e mais curto pelo mesmo lado, cascata em listas/menu, recuo no toque, onda laranja, spinner só após 300ms; splash logo para cima preservada. Sem SQL/termos.
+- v85 (local): 12 regras de animação — entra freando, sai acelerando e mais curto pelo mesmo lado, cascata em listas/menu, recuo no toque, onda laranja, spinner só após 300ms; splash então logo para cima. Sem SQL/termos.
+
+## Versão 86 — abertura 6: zoom atravessa a logo (local)
+
+- Abertura somente com a logo SP no centro, sem o nome Smart
+  Produções. O zoom avança atravessando a logo: ela cresce até
+  passar da tela, a máscara circular abre no centro e login/app
+  aparece por dentro, assentando de 1.08 para 1.
+- Duração total aproximada de 1,4 segundo; toque pula a espera e
+  acelera o zoom. Movimento reduzido mantém vinheta curta, sem
+  zoom. Botões flutuantes só entram depois da revelação e as
+  12 regras de animação da v85 continuam no restante do app.
+- Sem SQL novo e sem novo aceite de termos. Publicar só `index.html`
+  (+ README/testes fora do site). Versão de tela 2026-12-30-87.
+
+## v87 — salários Patrões + botão Voltar
+- Corrige `patroes_payroll`: a v78 omitiu `title/status/created_at` da CTE `cortes_semana`, mas o detalhe continuou usando essas colunas; SQL criava a função e o erro só surgia ao executar. Rodar só a seção v87 do `schema.sql` antes de publicar `index.html`.
+- Erro da folha agora é específico (cargo, função ausente, coluna incompatível, conexão ou código), com tentar de novo; totais não fingem R$ 0,00 e confirmar pagamento fica bloqueado até carregar.
+- Botão **Voltar** visível usa pilha interna de abas/modais/subtelas, sincronizada com botão do aparelho/Esc, sem abrir menu e sem desfazer dados. Login/splash fora da pilha.
+
+## v88 — Patrões na Notinha + destinatários da sugestão (local)
+- Patrões veem todos os cortes lançados da semana atual e da seguinte, em qualquer status, com semana/status/posição na fila, e podem sugerir pacotes neles. Corte pago/travado continua visível, mas precisa desbloquear antes de sugerir mudança.
+- Notinha liberada para Patrões lançarem e editarem como gerente na semana atual/seguinte: destino atual/seguinte, status/fila, pacotes, passar resto, corte pronto, editar e remover. Semana travada continua só do João Administrador; corte pago travado continua protegido. Trava/fechamento de semana, usuários, sugestões recebidas e salários não foram ampliados.
+- Ao enviar sugestão de pacotes, Patrões escolhem um gerente, vários ou todos. Só os escolhidos veem, decidem e recebem notificação no sininho; João Administrador recebe cópia e também pode decidir. Sugestões antigas sem destinatário continuam para todos os gerentes.
+- Rodar só a seção v88 do `schema.sql` no Supabase antes de publicar `index.html` (+ README). Sem novo aceite de termos. Versão de tela 2026-12-30-88.
+
+## v89 — cards de pagamento dos Patrões (local)
+- Corte pago/travado fica com a caixinha **marcada como já pago**, desabilitada para não pagar de novo, e soma no card **Já pago** pelo total da equipe (valores de cada pessoa na folha dos Patrões).
+- **Falta pagar** soma só cortes não pagos **em andamento ou finalizados** da semana (ex.: 2146 em andamento). Próximo da fila entra quando estiver em andamento ou finalizado.
+- **Selecionado agora** só soma corte em andamento/finalizado selecionado para pagar; sem seleção fica R$ 0,00 e corte pago nunca entra nele.
+- Se a folha de salários não carregar ou faltar total de um corte, Já pago/Falta pagar mostram **indisponível**, não R$ 0,00 fingido; confirmar pagamento fica bloqueado até carregar. Desbloquear mantém pago/marcado; desfazer volta para Falta pagar e desmarca; reconfirmar mantém pago/travado.
+- Sem SQL novo e sem novo aceite de termos. Publicar só `index.html` (+ README). Versão de tela 2026-12-30-89.
+
+## v90 — salários de todos os cargos + ficha da pessoa (local)
+- Dentro de **Funções do patrão** há o botão/subaba **👥 Funcionários**. Ao abrir, Patrões e o João Administrador veem todos os funcionários aprovados dos três cargos: **costureiros, gerentes de produção e auxiliares**, agrupados por cargo com filtro **Todos/Costureiros/Gerentes de produção/Auxiliares**.
+- Resumo geral e de cada cargo: quantidade, total a pagar, recebido dos cortes, falta dos cortes e diária/semana. Cada linha mostra total a pagar, recebido, falta, diária/semana e Pix CNPJ ou aviso de que ainda não colocou.
+- Tocar numa pessoa abre a **ficha completa** com salário/contas explicadas, ganho, recebido, falta, diária/semana, Pix CNPJ junto, **Copiar Pix** e **Copiar valor total**, além de editar valores. **← Voltar para Funcionários** retorna à lista agrupada; em Funcionários, **← Voltar para Funções do patrão** retorna à tela principal.
+- Auxiliar continua sem bônus de costureiro; se a diária/semana estiver cadastrada, ela entra no total a pagar mesmo se o tipo salvo vier por peça (semana cadastrada ou diária × 6).
+- Privacidade preservada: folha continua vindo de `patroes_payroll`, que o servidor só entrega para Patrões/administrador; gerente comum, costureiro e auxiliar não veem salário/Pix de outra pessoa.
+- Sem SQL novo e sem novo aceite de termos. Publicar só `index.html` (+ README). Versão de tela 2026-12-30-91.
+
+
+## v91 — todas as contas em Funcionários + editar salário (local)
+- Navegação exata: **Funções do patrão** continua página normal e o botão **👥 Funcionários** fica **embaixo, no fim dela**. Clicar abre **outra tela só de funcionários/perfis** (não rola a mesma página); tocar num aprovado abre a **ficha em outra tela**. **Voltar** faz ficha → Funcionários → Funções do patrão, também pelo botão do aparelho/Esc.
+- Todas as contas criadas aparecem para Patrões e João Administrador. Aprovados (costureiro/gerente/auxiliar) mostram salário/ficha/Pix; **aguardando aprovação, bloqueado ou recusado** aparece identificado, **sem salário, sem Pix e sem edição** até aprovar. Conta de Patrões aparece identificada, sem virar salário de funcionário. A lista de contas do servidor não devolve email, salário nem Pix.
+- Patrões/João podem **aumentar ou baixar** valor por peça, diária e semana para **qualquer valor válido a partir de R$ 0,00** (sem o teto antigo de R$ 100/peça; R$ 0,00 salvo é respeitado, só conta sem registro usa R$ 0,40). Salvar sem mudança não avisa ninguém.
+- Mudança de salário avisa a pessoa no **sininho** e no valor na aba Costureiro, com **anterior, atual, quem editou e quando**.
+- Rodar só a seção v91 do `schema.sql` no Supabase antes de publicar `index.html` (+ README). Sem novo aceite de termos. Versão de tela 2026-12-30-91.
+
+## v92 — remover notificação externa (local)
+- João removeu a função de notificação que não funcionou: sem aviso na barra do celular, sem pop-up de permissão ao entrar, sem ativar/testar no servidor, sem assinatura do aparelho e sem contador no ícone.
+- Na aba Conta, o card **🔔 Notificações no celular**, que ficava acima de **Privacidade e seus dados**, foi removido.
+- **Sininho interno preservado**, com histórico/contador dentro do aplicativo; recado continua com **plim** quando o aplicativo está aberto.
+- Tela não chama `/api/push`; a rota ficou inerte (410) para chamadas antigas e `web-push` saiu das dependências. Service worker antigo é desregistrado e contador antigo do ícone é apagado ao abrir.
+- Privacidade atualizada sem novo aceite de termos: avisos só no sininho dentro do aplicativo.
+- Rodar só a seção v92 do `schema.sql` (ou `sql-v92.sql`) no Supabase antes de publicar: remove gatilho/tabelas/RPCs de push e `notifications.push_sent_at`, **sem apagar `public.notifications`**.
+- Publicar depois `index.html`, `schema.sql`, `api/push.js`, `sw.js`, `package.json` (+ README), sem testes. Versão de tela 2026-12-30-92.
+
+
+## v93 — popup Pix CNPJ no máximo 1 vez a cada 24 horas (local)
+- Causa corrigida: a trava antiga era só memória da página (`_avisoPixSessaoMostrado`); sair/fechar e entrar de novo zerava a trava e o popup voltava, mesmo com `carregarTudo()` chamado por realtime/polling.
+- **Patrões e João Administrador nunca veem popup de Pix CNPJ**, antes ou depois do prazo.
+- Para os demais aprovados sem Pix, antes de 4 de janeiro de 2027 o popup aparece **no máximo 1 vez a cada 24 horas por conta neste aparelho**: o horário fica guardado no aparelho separado por conta, então entrar/sair/reabrir não repete. Outra conta no mesmo aparelho tem lembrete próprio; outro aparelho tem o dele.
+- Botão **Lembrar daqui 24 horas** fecha o popup e só volta depois de 24 horas. Fechar no X/fora/Esc ou ir para a Conta também conta como aviso mostrado e não repete antes de 24 horas.
+- A partir de **4 de janeiro de 2027**, para aprovado comum sem Pix continua obrigatório cadastrar para continuar, sem botão de lembrar.
+- **Pix CNPJ válido salvo nunca gera popup, item no sininho/badge nem aviso na Conta**; salvar limpa o lembrete. Se apagar os valores privados, o aviso não volta na hora e respeita as 24 horas.
+- Erro ao ler o Pix no servidor não é tratado como Pix faltando: não mostra popup repetido nem trava ninguém; quando a leitura voltar, vale a regra das 24 horas.
+- Sem SQL novo e sem novo aceite de termos. Publicar só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-93.
+
+
+## v94 — Patrões/João sem Pix CNPJ no perfil (local)
+- **Patrões e João Administrador não precisam colocar Pix CNPJ no próprio perfil**: o card **Meu Pix (CNPJ)** não aparece na Conta deles, e também não há popup, item/badge no sininho nem aviso na Conta. O aplicativo nem busca o Pix próprio dessas contas ao carregar/baixar dados.
+- Patrões e o administrador **só veem e copiam o Pix CNPJ dos funcionários** em Funções do patrão/Funcionários/ficha. Na lista de contas, Patrões aparecem identificados sem Pix próprio; na ficha/lista, o administrador aparece como “não precisa colocar no perfil”, sem aviso de Pix faltando nem botão de copiar o próprio Pix.
+- Quem precisa cadastrar continua sendo funcionário aprovado: **costureiro, gerente de produção ou auxiliar**. Para eles valem o popup no máximo 1 vez a cada 24 horas antes do prazo, o botão **Lembrar daqui 24 horas** e o cadastro obrigatório a partir de 4 de janeiro de 2027.
+- **Funcionário salvou Pix válido: popup, sininho/badge e aviso da Conta param na hora** e não voltam nos próximos acessos; só voltam se apagar/invalidar. Erro de leitura continua sem virar aviso nem travar ninguém.
+- Privacidade esclarecida sem novo aceite de termos. Sem SQL novo: o servidor já não exigia Pix de Patrões/administrador; a exigência da tela agora é só por cargo de funcionário aprovado.
+- Publicar depois só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-94.

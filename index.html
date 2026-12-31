@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-85">
+<meta name="app-version" content="2026-12-30-94">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-85">
+<link rel="manifest" href="manifest.json?v=2026-12-30-94">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -192,39 +192,45 @@ nav#abas button.sel{color:#ffb25e}
 .auth-cartao label.lembrar input[type=checkbox]{width:26px;height:26px;flex:0 0 26px;margin:1px 0 0;accent-color:var(--laranja);cursor:pointer}
 .auth-cartao label.lembrar strong{display:block;font-size:16px;line-height:1.3}
 .auth-cartao label.lembrar small{display:block;font-size:13px;font-weight:500;color:#4c6072;line-height:1.35;margin-top:3px}
-/* v84: abertura só com a logozinha SP, método Pinterest para cima.
-   A logo central sobe e a cortina inteira desliza para cima,
-   revelando login/app de baixo para cima. Sem nome Smart Produções,
-   sem quadro de giz, coração ou linha na abertura. */
-#abertura{position:fixed;inset:0;z-index:999;overflow:hidden;cursor:pointer;
+/* v86: abertura 6 — zoom atravessa a logozinha SP e entra no app.
+   Só a logo no centro, sem nome Smart Produções. A câmera avança:
+   a logo cresce até passar da tela, uma máscara circular abre no
+   centro e login/app aparece por dentro, assentando de 1.08 para 1.
+   Sem quadro de giz, coração ou linha na abertura. */
+@property --abertura-furo{syntax:"<percentage>";inherits:false;initial-value:0%}
+#abertura{--abertura-furo:0%;position:fixed;inset:0;z-index:999;overflow:hidden;cursor:pointer;
  display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
  background:
   repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 4px),
   repeating-linear-gradient(-45deg,rgba(0,0,0,.10) 0 2px,transparent 2px 4px),
   linear-gradient(160deg,#274b73 0%,#1d3a5f 45%,#162c49 100%);
- box-shadow:0 24px 54px rgba(0,0,0,.42);will-change:transform;
- transition:transform .64s cubic-bezier(.76,0,.24,1),border-radius .64s ease}
-#abertura.some{transform:translateY(-100%);pointer-events:none;
- border-radius:0 0 30px 30px}
-#abertura.pula{transition-duration:.32s}
-#abertura .logo-abertura{animation:logoSPAbertura .58s cubic-bezier(.2,1.18,.32,1) both;
- transition:transform .64s cubic-bezier(.76,0,.24,1);will-change:transform}
-#abertura.pula .logo-abertura{transition-duration:.32s}
-#abertura.some .logo-abertura{animation:none;transform:translateY(-24dvh) scale(.9)}
+ -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent var(--abertura-furo),#000 calc(var(--abertura-furo) + 1.5%));
+ mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent var(--abertura-furo),#000 calc(var(--abertura-furo) + 1.5%));
+ will-change:--abertura-furo,opacity;
+ transition:--abertura-furo .86s cubic-bezier(.72,0,.18,1),opacity .24s ease .62s}
+#abertura.some{--abertura-furo:78%;opacity:0;pointer-events:none}
+#abertura.pula{transition-duration:.34s,.16s;transition-delay:0s,.18s}
+#abertura .logo-abertura{animation:logoSPAbertura .52s cubic-bezier(.2,1.18,.32,1) both;
+ transition:transform .86s cubic-bezier(.72,0,.18,1),opacity .30s ease .56s,filter .86s ease;
+ will-change:transform,opacity,filter;transform-origin:50% 50%}
+#abertura.pula .logo-abertura{transition-duration:.34s,.16s,.34s;transition-delay:0s,.18s,0s}
+#abertura.some .logo-abertura{animation:none;transform:scale(9);opacity:0;filter:blur(2px)}
 body.abertura-revelando header,body.abertura-revelando main{
- animation:conteudoSurgeDeBaixo .64s cubic-bezier(.22,1,.36,1) both}
+ animation:conteudoDentroDaLogo .86s cubic-bezier(.22,1,.36,1) both;transform-origin:50% 42%}
+body.abertura-revelando.pula-abertura header,body.abertura-revelando.pula-abertura main{animation-duration:.34s}
 @keyframes logoSPAbertura{
- 0%{opacity:0;transform:translateY(20px) scale(.78)}
- 58%{opacity:1;transform:translateY(-5px) scale(1.045)}
- 100%{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes conteudoSurgeDeBaixo{
- 0%{opacity:.28;transform:translateY(34px) scale(.995)}
- 100%{opacity:1;transform:translateY(0) scale(1)}}
+ 0%{opacity:0;transform:scale(.72)}
+ 58%{opacity:1;transform:scale(1.045)}
+ 100%{opacity:1;transform:scale(1)}}
+@keyframes conteudoDentroDaLogo{
+ 0%{opacity:.30;transform:scale(1.08)}
+ 55%{opacity:.82}
+ 100%{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){
- #abertura,#abertura .logo-abertura{transition:none}
+ #abertura,#abertura .logo-abertura{transition:none;-webkit-mask-image:none;mask-image:none}
  #abertura .logo-abertura{animation:none}
- #abertura.some{transform:none;border-radius:0}
- #abertura.some .logo-abertura{transform:none}
+ #abertura.some{--abertura-furo:0%;opacity:0}
+ #abertura.some .logo-abertura{transform:none;opacity:0;filter:none}
  body.abertura-revelando header,body.abertura-revelando main{animation:none}}
 
 /* Tema combinado em todo o aplicativo: jeans, cartão branco com costura
@@ -1130,6 +1136,8 @@ body.notif-tela-aberta #btnIAFlutuante,body.notif-tela-aberta #avisoLento{
 .sugestao-pacote .modos button{min-height:52px;border-radius:14px;border:2px solid #e0a05c;background:#fff;color:#7a3d05;font-weight:900;cursor:pointer;padding:8px 5px}
 .sugestao-pacote .modos button.sel{background:#e8821e;color:#fff;border-color:#e8821e}
 .sugestao-pacote .qtd-sugerida{margin-top:10px}.sugestao-pacote .resumo-qtd{margin-top:8px;color:#5a4632;line-height:1.45}
+/* v88: destinatários gerentes da sugestão de pacotes */
+.destinatarios-gerentes{background:#fff8ed;border:2px solid #e8c9a8;border-radius:18px;padding:14px;margin:12px 0}.destinatarios-gerentes .acoes-dest{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.destinatarios-gerentes label.pacote{margin:8px 0}.destinatarios-resumo{font-weight:800;color:#7a3d05;margin-top:10px;line-height:1.45}
 .sugestao-recebida{background:#fffaf2;border:2px solid #e0a05c;border-radius:20px;padding:16px;margin:12px 0}
 .sugestao-recebida ul{margin:9px 0 9px 20px;line-height:1.55}.sugestao-recebida .acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .passkey-box{background:#fdf6ec;border:2px dashed #e0a05c;border-radius:18px;padding:15px;margin-top:14px}
@@ -1369,7 +1377,7 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
  #menuLateral,.menu-lateral-titulo,nav#abas button .rotulo-aba,.btn-fechar-menu{transition:none}
 }
 
-/* v67/v84: logo SP aprovada; na abertura ela fica sozinha no centro e sobe. */
+/* v67/v86: logo SP aprovada; na abertura ela fica sozinha no centro e o zoom atravessa ela. */
 .logo-abertura{display:block;width:clamp(132px,34vw,196px);height:auto;aspect-ratio:1;object-fit:cover;
  border-radius:24%;border:2px solid rgba(255,217,173,.82);
  box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 0 6px rgba(255,255,255,.08)}
@@ -1569,6 +1577,7 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 .pagamento-corte{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:start;
  background:#fff;border:2px solid #ecd8bd;border-radius:17px;padding:12px}
 .pagamento-corte input[type=checkbox]{width:27px;height:27px;margin-top:2px;accent-color:#d97706}
+.pagamento-corte input[type=checkbox]:disabled{opacity:.9;cursor:not-allowed}
 .pagamento-corte .nome{font-size:18px;font-weight:900;color:#2c3542;overflow-wrap:anywhere}
 .pagamento-corte .detalhe{color:#5a6a7a;line-height:1.45;margin-top:3px}
 .pagamento-totais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px}
@@ -1585,6 +1594,29 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 .aviso-valor-editado b{color:#6b4e00}
 .aviso-valor-editado .quando{font-weight:800;margin-top:5px}
 @media(max-width:520px){.pagamento-totais{grid-template-columns:1fr}.salario-campos{grid-template-columns:1fr}}
+/* v90: salários por cargo, resumo e ficha completa da pessoa. */
+.salarios-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.salarios-resumo div{background:#fff;border:2px solid #ecd8bd;border-radius:16px;padding:11px;text-align:center}
+.salarios-resumo .rot{font-size:12px;font-weight:900;color:#7a6a55;text-transform:uppercase}
+.salarios-resumo b{display:block;font-size:20px;color:#7a3d05;margin-top:3px;overflow-wrap:anywhere}
+.salarios-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.salarios-filtros button{flex:1;min-width:118px;padding:11px 9px;border-radius:999px;border:2px solid #d97706;background:#fff;color:#7a3d05;font-weight:900;cursor:pointer}
+.salarios-filtros button.sel{background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;box-shadow:0 6px 16px rgba(217,119,6,.28)}
+.salario-grupo{margin-top:18px}.salario-grupo h3{margin:0 0 4px;color:#7a3d05;font-size:20px}
+.salario-grupo-resumo{color:#5a6a7a;line-height:1.45}
+.salario-linha{width:100%;text-align:left;background:#fff;border:2px solid #ecd8bd;border-radius:18px;padding:13px;margin-top:10px;cursor:pointer;color:#2c3542}
+.salario-linha:active{transform:scale(.99)}
+.salario-linha .nome{font-size:18px;font-weight:900;overflow-wrap:anywhere}
+.salario-linha .detalhe{color:#5a6a7a;line-height:1.5;margin-top:5px}
+.salario-linha .abrir{color:#b45309;font-weight:900;margin-top:7px}
+.salario-ficha-topo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.conta-funcionario{background:#fff;border:2px dashed #d8c3a5;border-radius:18px;padding:13px;margin-top:10px;color:#2c3542}
+.conta-funcionario .nome{font-size:18px;font-weight:900;overflow-wrap:anywhere}
+.perfil-funcionario{display:flex;gap:12px;align-items:center}.perfil-funcionario img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid #ecd8bd;flex:0 0 auto;background:#fff}
+.conta-funcionario .detalhe{color:#5a6a7a;line-height:1.5;margin-top:5px}
+.conta-estado{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:900;font-size:13px;background:#fff1c2;color:#7a4b00}
+.conta-estado.bloqueado{background:#ffe1e1;color:#8b1e1e}.conta-estado.aprovado{background:#dff5df;color:#176117}
+@media(max-width:620px){.salarios-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .contas-salario{background:#fffaf0;border:1.5px dashed #d9a514;border-radius:14px;padding:10px 12px;margin-top:10px;color:#4a3a20;line-height:1.55;overflow-wrap:anywhere}
 .contas-salario .conta-corte{padding:8px 0;border-bottom:1px solid #ecd8bd}
 .contas-salario .conta-corte:last-child{border-bottom:0}
@@ -1615,8 +1647,8 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 .modal-fundo.notif-tela-cheia .notif-swipe{flex:none;width:100%;min-width:0;margin:0}
 .modal-fundo.notif-tela-cheia .notif-item{display:block;width:100%;min-width:0;margin:0}
 
-/* v78: conferência antes de pagar (só Patrões/administrador), push na
-   barra do celular e rolagem do sininho até a última encostar no topo.
+/* v78: conferência antes de pagar (só Patrões/administrador) e rolagem
+   do sininho até a última encostar no topo.
    Causa v75: padding-bottom gigante de container rolável é ignorado/
    recortado em navegador de celular (Chrome/Samsung); por isso a última
    não subia. Correção: espaçador REAL no fim da lista, dimensionado por
@@ -1629,7 +1661,6 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 .conferencia-pessoa .nome{font-size:17px;font-weight:900;color:#2c3542;overflow-wrap:anywhere}
 .conferencia-pessoa .detalhe{color:#5a6a7a;line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
 .conferencia-cortes{margin:10px 0 0;padding-left:20px;line-height:1.55}
-.push-estado{font-weight:800;line-height:1.45}
 
 /* v76: botões só depois da vinheta e da entrada (login/app/espera).
    Menu, Smart Jeans, sininho e toast ficam totalmente escondidos durante
@@ -1711,6 +1742,17 @@ button:active,.btn:active,.btn-lancar-foto:active{transform:scale(.96)}
  #menuLateral.aberto nav#abas button,.pagina.ativa .card,.notif-lista .notif-swipe,.modal.saindo,#toast{animation:none!important;transition:none!important}
  .onda-toque{display:none}#spinnerCarga.visivel{animation:none}
 }
+
+/* v87: botão Voltar de navegação (não desfaz dados) + folha Patrões */
+#btnVoltarNavegacao{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:9655;display:inline-flex;align-items:center;gap:7px;max-width:min(72vw,330px);min-height:46px;padding:9px 14px;border:2px solid #f0a35e;border-radius:999px;background:linear-gradient(145deg,#fff8ec,#ffe2bd);color:#6b3410;box-shadow:0 10px 26px rgba(18,38,63,.34);font:inherit;font-weight:900;cursor:pointer}
+#btnVoltarNavegacao .seta{font-size:22px;line-height:1}
+#btnVoltarNavegacao .destino{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#btnVoltarNavegacao.oculto{display:none}
+body.voltar-visivel header{padding-left:150px}
+body.modal-aberta .modal-fundo{padding-top:calc(76px + env(safe-area-inset-top))}
+body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegacao{display:none!important}
+@media(max-width:520px){body.voltar-visivel header{padding-left:132px}#btnVoltarNavegacao{max-width:58vw;padding:8px 11px}}
+@media(prefers-reduced-motion:reduce){#btnVoltarNavegacao{transition:none}}
 </style>
 </head>
 <body class="abertura-ativa entrada-pendente">
@@ -1726,24 +1768,25 @@ button:active,.btn:active,.btn-lancar-foto:active{transform:scale(.96)}
   var movimentoReduzido=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function fechar(pulou){
     if(fechou)return;fechou=true;
-    if(pulou)abertura.classList.add('pula');
+    if(pulou){abertura.classList.add('pula');document.body.classList.add('pula-abertura');}
     document.body.classList.add('abertura-revelando');
     abertura.classList.add('some');
-    var duracao=movimentoReduzido?40:(pulou?330:650);
+    var duracao=movimentoReduzido?40:(pulou?360:880);
     setTimeout(function(){
       window.__spAberturaTerminada=true;
-      document.body.classList.remove('abertura-ativa','abertura-revelando');
+      document.body.classList.remove('abertura-ativa','abertura-revelando','pula-abertura');
       abertura.remove();
       if(window.__spTentarLiberarBotoes)window.__spTentarLiberarBotoes();
     },duracao);
   }
   abertura.addEventListener('click',function(){fechar(true);});
-  // Só a logozinha: surge no centro, sobe com a cortina e revela a
-  // próxima tela de baixo para cima. Toque pula a espera e acelera a
-  // subida; movimento reduzido encurta a vinheta sem deslocamento.
-  setTimeout(function(){fechar(false);},movimentoReduzido?350:760);
+  // Abertura 6: só a logozinha no centro; o zoom atravessa a logo e
+  // a máscara abre revelando login/app por dentro. Toque pula a
+  // espera e acelera o zoom; movimento reduzido só apaga a vinheta.
+  setTimeout(function(){fechar(false);},movimentoReduzido?350:540);
 })();
 </script>
+<button id="btnVoltarNavegacao" class="oculto" type="button" aria-label="Voltar"><span class="seta" aria-hidden="true">←</span><span>Voltar</span><span class="destino" id="voltarDestino"></span></button>
 <header>
   <div class="topo-linha">
     <div class="data" id="dataTopo"></div>
@@ -2004,7 +2047,7 @@ button:active,.btn:active,.btn-lancar-foto:active{transform:scale(.96)}
         </div>
         <p class="pequeno-txt" style="margin-top:12px">Para corrigir nome ou foto, toque em Editar no cartão acima. O cargo é escolhido pelo João em Usuários.</p>
       </div>
-      <div class="card" id="cardPix"><h2>💸 Meu Pix (CNPJ)</h2>
+      <div class="card oculto" id="cardPix"><h2>💸 Meu Pix (CNPJ)</h2>
         <div class="aviso oculto" id="avisoPixConta" style="margin-bottom:10px"><b>Coloque seu Pix CNPJ antes do dia 4 de janeiro de 2027.</b> Depois disso, o pagamento não será feito por CPF: sem Pix CNPJ cadastrado, não dá para os Patrões copiarem sua chave para pagar.</div>
         <p class="pequeno-txt">Aqui só funciona Pix de <b>CNPJ</b> (não é CPF). Coloque antes do dia do pagamento: os Patrões e o administrador veem sua chave na folha de salários e tocam em <b>Copiar Pix</b> para pagar. Ninguém mais da equipe vê seu Pix.</p>
         <label>Chave Pix — CNPJ</label>
@@ -2012,15 +2055,6 @@ button:active,.btn:active,.btn-lancar-foto:active{transform:scale(.96)}
         <button class="btn bloco" id="btnSalvarPix" type="button" style="margin-top:10px">Salvar meu Pix CNPJ</button>
         <button class="btn bloco sec oculto" id="btnCopiarMeuPix" type="button" style="margin-top:10px">Copiar meu Pix</button>
         <p class="pequeno-txt" id="pixContaMsg" role="status"></p>
-      </div>
-      <div class="card" id="cardPush"><h2>🔔 Notificações no celular</h2>
-        <p class="pequeno-txt">Com as notificações permitidas, recado e outros avisos chegam na barra de notificações do próprio celular, mesmo com o aplicativo fechado. Sem salário nem Pix no aviso.</p>
-        <p class="push-estado" id="pushEstado" role="status">Conferindo neste aparelho…</p>
-        <button class="btn bloco verde" id="btnAtivarPush" type="button" style="margin-top:10px">Permitir notificações neste aparelho</button>
-        <button class="btn bloco sec oculto" id="btnTestarPush" type="button" style="margin-top:10px">Enviar notificação de teste para mim</button>
-        <button class="btn bloco sec oculto" id="btnDesativarPush" type="button" style="margin-top:10px">Desativar neste aparelho</button>
-        <button class="btn bloco sec oculto" id="btnServidorPush" type="button" style="margin-top:10px">Ativar notificações do servidor (administrador)</button>
-        <p class="pequeno-txt" id="pushAjuda">Android (Chrome/Samsung Internet): permita quando o celular perguntar. iPhone: primeiro instale na tela inicial (Sugestão → Instalar), abra pelo ícone e permita aqui. O contador no ícone aparece só onde o celular/navegador suporta.</p>
       </div>
       <div class="card"><h2>Privacidade e seus dados</h2>
         <p class="pequeno-txt">Veja quais dados o aplicativo guarda, para que usa, o que vai para a Smart Jeans e como baixar ou pedir a exclusão dos seus dados. Hoje o aplicativo é gratuito: nada é cobrado sem aviso e aceite antes.</p>
@@ -2036,6 +2070,17 @@ button:active,.btn:active,.btn-lancar-foto:active{transform:scale(.96)}
       <div id="patraoArea"></div>
       <div id="sugestoesPacotesPatrao"></div>
       <div class="card oculto" id="cardSugestoes"><h2>Sugestões recebidas</h2><div id="listaSugestoes"></div></div>
+      <div id="funcionariosBotaoArea"></div>
+    </section>
+
+    <!-- FUNCIONÁRIOS: tela separada, só perfis/contas -->
+    <section class="pagina" id="pag-funcionarios">
+      <div id="funcionariosArea"></div>
+    </section>
+
+    <!-- FICHA DO FUNCIONÁRIO: outra tela separada -->
+    <section class="pagina" id="pag-ficha-funcionario">
+      <div id="fichaFuncionarioArea"></div>
     </section>
 
     <!-- USUÁRIOS (só administrador) -->
@@ -2205,10 +2250,12 @@ const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d
 let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
 let equipeRecado=[], autoresRecado={}, respostasRecado=[], recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
-let sugestoesPacotes=[], semanaDestinoLancamento=null;
+let sugestoesPacotes=[], semanaDestinoLancamento=null, gerentesSugestao=[];
 let faltasResumo={}, faltasDetalhe={}, equipeCostura=[];
-let pagamentos={}, avisosValor=[], folhaPatroes=null, cortesSelecionadosPagamento=new Set();
-let meuPixCnpj=null, meuPixConhecido=false, _avisoPixSessaoMostrado=false;
+let pagamentos={}, avisosValor=[], folhaPatroes=null, folhaPatroesErro=null, cortesSelecionadosPagamento=new Set();
+let contasFuncionarios=null, contasFuncionariosErro=null; // v91: todas as contas, sem salário de pendente/bloqueado
+let filtroSalariosCargo='todos', salarioPessoaAberta=null, salariosTela='funcoes'; // v90: Funções → Funcionários → ficha
+let meuPixCnpj=null, meuPixConhecido=false, _avisoPixUltimoMostradoEm=0;
 let notificacoes=[], notificacoesDisponiveis=true; const _notifMetaPedidas=new Set(); let _notifSemanaPedida='';
 let filtroQuadro='semana';
 let cortesTodas=[],pacotesTodas=[],historicoModo='semanas',historicoSelecionado='';
@@ -2224,6 +2271,7 @@ const ehPatroes=()=>!!(perfil&&perfil.category==='patroes'&&!ehDono());
 // auxiliar e Patrões. ehPatroes() é só a categoria; podePatroes() é a função.
 const podePatroes=()=>ehDono()||ehPatroes();
 const ehAuxiliar=()=>perfil&&perfil.category==='auxiliar'&&!ehDono();
+const podeEditarCortes=()=>ehGerente()||ehPatroes(); // v88: Patrões também lançam/editam na Notinha
 const podeMudarMeta=()=>ehGerente()||podePatroes();
 const podeMandarRecado=()=>ehGerente()||podePatroes();
 const rotuloCategoria=c=>c==='gerente'?'Gerente de produção':c==='costureiro'?'Costureiro':c==='auxiliar'?'Auxiliar':c==='patroes'?'Patrões':'';
@@ -2284,7 +2332,6 @@ $('btnBloqueioOk').onclick=fecharBloqueio;
 $('bloqueioFundo').addEventListener('click',e=>{if(e.target.id==='bloqueioFundo')fecharBloqueio();});
 async function sairDaConta(){
   if(!await confirmar('Sair da conta','Você vai sair da conta neste aparelho. Para voltar, entre de novo com email e senha.','Sair da conta'))return;
-  try{if(typeof desativarPush==='function')await desativarPush();}catch(e){}
   await sb.auth.signOut();
   location.reload();
 }
@@ -2492,10 +2539,16 @@ $('btnFecharCorteNovo').onclick=fecharAvisoCorteNovo;
 // ---------- Pix CNPJ (v74) ----------
 // Só CNPJ: valida formato e dígitos verificadores na tela e no servidor.
 // A chave fica em tabela própria: só a própria pessoa, Patrões e administrador leem.
-// Aviso até 3 jan 2027 (dispensável por sessão); a partir de 4 jan 2027,
-// sem Pix CNPJ a pessoa aprovada precisa cadastrar para continuar, porque
-// o pagamento não será feito por CPF. O administrador nunca fica travado (precisa
-// conseguir recuperar/administrar) e erro do servidor não trava ninguém.
+// v94: Patrões e João Administrador não cadastram Pix CNPJ no próprio
+// perfil: sem card na Conta, sem popup, sem sininho/badge e sem aviso.
+// Eles só veem/copiam o Pix dos funcionários. Costureiro, gerente de
+// produção e auxiliar aprovados precisam cadastrar. Para esses funcionários,
+// antes do prazo o popup aparece no máximo 1 vez a cada
+// 24 horas por conta neste aparelho (localStorage, não só memória da sessão:
+// entrar/sair/reabrir/realtime/polling não repete). A partir de 4 jan 2027,
+// sem Pix CNPJ a pessoa precisa cadastrar para continuar, porque o pagamento
+// não será feito por CPF. Pix válido salvo nunca gera popup, item no sininho
+// nem aviso na Conta; erro de leitura não é tratado como Pix faltando.
 const PIX_PRAZO='2027-01-04';
 function hojeSaoPaulo(){
   try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',
@@ -2517,21 +2570,69 @@ function cnpjValido(v){
   return dv(d.slice(0,12),[5,4,3,2,9,8,7,6,5,4,3,2])===Number(d[12])
       && dv(d.slice(0,13),[6,5,4,3,2,9,8,7,6,5,4,3,2])===Number(d[13]);
 }
+const PIX_LEMBRETE_MS=24*60*60*1000;
+function chaveLembretePixConta(id){return id?'sp_pix_lembrete_'+id:'';}
+function pixValidoSalvo(){return cnpjValido(meuPixCnpj);}
+function lerLembretePix(){
+  const chave=chaveLembretePixConta(eu&&eu.id);if(!chave)return 0;
+  for(const area of [window.localStorage,window.sessionStorage]){
+    try{const valor=Number(area&&area.getItem(chave))||0;if(valor>0)return valor;}catch(e){}
+  }
+  return 0;
+}
+function gravarLembretePix(quando){
+  _avisoPixUltimoMostradoEm=Number(quando)||Date.now();
+  const chave=chaveLembretePixConta(eu&&eu.id);if(!chave)return;
+  for(const area of [window.localStorage,window.sessionStorage]){
+    try{if(area)area.setItem(chave,String(_avisoPixUltimoMostradoEm));}catch(e){}
+  }
+}
+function limparLembretePix(){
+  _avisoPixUltimoMostradoEm=0;
+  const chave=chaveLembretePixConta(eu&&eu.id);if(!chave)return;
+  for(const area of [window.localStorage,window.sessionStorage]){
+    try{if(area)area.removeItem(chave);}catch(e){}
+  }
+}
+function pixPopupDeveMostrar(agora,ultimo,obrigatorio){
+  if(obrigatorio)return true;
+  return !(ultimo>0&&ultimo<=agora&&agora-ultimo<PIX_LEMBRETE_MS);
+}
+function precisaPixCnpjCargo(status,categoria,administrador){
+  return !administrador&&status==='approved'
+    &&['gerente','costureiro','auxiliar'].includes(categoria);
+}
+function precisaPixCnpj(){
+  return !!(eu&&perfil&&precisaPixCnpjCargo(perfil.status,perfil.category,ehDono()));
+}
 function pixFaltando(){
-  return !!(eu&&perfil&&(perfil.status==='approved'||ehDono())
-    &&meuPixConhecido&&!meuPixCnpj);
+  return !!(precisaPixCnpj()&&meuPixConhecido&&!pixValidoSalvo());
 }
 function atualizarPixConta(){
-  const campo=$('pixCnpjConta'),msg=$('pixContaMsg'),copiar=$('btnCopiarMeuPix'),
-        aviso=$('avisoPixConta');
+  const card=$('cardPix'),campo=$('pixCnpjConta'),msg=$('pixContaMsg'),
+        copiar=$('btnCopiarMeuPix'),aviso=$('avisoPixConta');
+  const precisa=precisaPixCnpj();
+  if(card)card.classList.toggle('oculto',!precisa);
+  if(!precisa){
+    if(aviso)aviso.classList.add('oculto');
+    if(copiar)copiar.classList.add('oculto');
+    if(msg)msg.textContent='';
+    return;
+  }
+  const pixValido=pixValidoSalvo();
   if(campo&&document.activeElement!==campo)
-    campo.value=meuPixCnpj?formatarCNPJ(meuPixCnpj):campo.value;
-  if(copiar)copiar.classList.toggle('oculto',!meuPixCnpj);
+    campo.value=pixValido?formatarCNPJ(meuPixCnpj):campo.value;
+  if(copiar)copiar.classList.toggle('oculto',!pixValido);
   if(aviso)aviso.classList.toggle('oculto',!pixFaltando());
-  if(msg&&meuPixCnpj)msg.textContent='Pix CNPJ salvo: '+formatarCNPJ(meuPixCnpj)+' ✓ Só você, os Patrões e o administrador veem.';
+  if(msg&&pixValido)msg.textContent='Pix CNPJ salvo: '+formatarCNPJ(meuPixCnpj)+' ✓ Só você, os Patrões e o administrador veem.';
   else if(msg&&pixFaltando())msg.textContent='Você ainda não colocou seu Pix CNPJ. Coloque antes do dia do pagamento para os Patrões copiarem.';
 }
 async function salvarMeuPix(campoId,msgId){
+  if(!precisaPixCnpj()){
+    atualizarPixConta();atualizarBadgeSininho();
+    toast('Patrões e o administrador não precisam colocar Pix CNPJ no perfil. Vocês só veem o Pix dos funcionários.');
+    return false;
+  }
   const campo=$(campoId),msg=msgId?$(msgId):null;
   const d=digitosCNPJ(campo?campo.value:'');
   if(!cnpjValido(d)){
@@ -2543,10 +2644,11 @@ async function salvarMeuPix(campoId,msgId){
       ?'Pix ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 74.'
       :traduzErro(error.message);
     if(msg)msg.textContent=t;toast(t);return false;}
-  meuPixCnpj=data||d;meuPixConhecido=true;
+  meuPixCnpj=digitosCNPJ(data||d);meuPixConhecido=true;limparLembretePix();
   if(campo)campo.value=formatarCNPJ(meuPixCnpj);
-  // Pix salvo válido: popup, sininho/badge e aviso da Conta somem na hora
-  // e não voltam nos próximos acessos (só voltam se apagar/invalidar).
+  // Funcionário salvou Pix válido: popup, sininho/badge e aviso da Conta
+  // param na hora e não voltam nos próximos acessos (só voltam se
+  // apagar/invalidar). pixFaltando() já fica falso com o valor salvo.
   const itemPix=document.getElementById('notifPixCnpj');
   if(itemPix&&itemPix.closest('.notif-swipe'))itemPix.closest('.notif-swipe').remove();
   atualizarPixConta();atualizarBadgeSininho();
@@ -2574,9 +2676,20 @@ function copiarTextoPix(texto,botao,rotuloOk){
 }
 // Valor total a pagar da pessoa: falta receber dos cortes + diária/semana
 // separada (quando aplicável). Copia no formato de colar no banco (1234,56).
+function valorDiariaSemanaPessoa(p){
+  const servidor=Number(p&&p.valor_diaria_semana)||0;
+  if(servidor>0)return Math.round(servidor*100)/100;
+  // v90: auxiliar nunca some da conta se o tipo salvo vier por peça:
+  // usa semana cadastrada ou diária × 6, sem bônus de costureiro.
+  if(p&&p.category==='auxiliar'){
+    if((Number(p.weekly_value)||0)>0)return Math.round(Number(p.weekly_value)*100)/100;
+    return Math.round((Number(p.daily_value)||0)*6*100)/100;
+  }
+  return 0;
+}
 function totalPagarPessoa(p){
   return Math.round(((Number(p.falta_cortes)||0)
-    +(Number(p.valor_diaria_semana)||0))*100)/100;
+    +valorDiariaSemanaPessoa(p))*100)/100;
 }
 function valorFormatoBanco(v){return Number(v||0).toFixed(2).replace('.',',');}
 window.copiarValorTotalPessoa=(userId,botao)=>{
@@ -2589,7 +2702,7 @@ window.copiarValorTotalPessoa=(userId,botao)=>{
   copiarTextoGenerico(valorFormatoBanco(total),botao,
     'Valor total de '+pessoa.full_name+' copiado: '+dinheiro(total)+' ✓ (falta dos cortes '
     +dinheiro(pessoa.falta_cortes||0)+' + diária/semana separada '
-    +dinheiro(pessoa.valor_diaria_semana||0)+')',
+    +dinheiro(valorDiariaSemanaPessoa(pessoa))+')',
     valorFormatoBanco(total));
   if(botao){const antes=botao.textContent;
     setTimeout(()=>{botao.textContent='Valor copiado ✓';},50);
@@ -2603,15 +2716,20 @@ window.copiarPixPessoa=(userId,botao)=>{
     return toast((pessoa?pessoa.full_name:'Esta pessoa')+' ainda não colocou o Pix CNPJ na Conta.');
   copiarTextoPix(pessoa.pix_cnpj,botao,'Pix de '+pessoa.full_name+' copiado ✓');
 };
-// Aviso de entrada: antes do prazo é dispensável por sessão; a partir de
-// 4 jan 2027 vira cadastro obrigatório para continuar (menos o administrador, que
-// precisa entrar para recuperar/administrar; ele vê o aviso dispensável).
+// Aviso de entrada só para funcionário aprovado (costureiro, gerente de
+// produção ou auxiliar). Patrões/João Administrador nunca veem. Antes do
+// prazo, no máximo 1 vez a cada 24 horas por conta/aparelho; a partir de
+// 4 jan 2027 vira cadastro obrigatório para esses funcionários.
 function mostrarAvisoPixEntrada(){
-  if(!pixFaltando())return;
-  const obrigatorio=hojeSaoPaulo()>=PIX_PRAZO&&!ehDono();
-  if(!obrigatorio&&_avisoPixSessaoMostrado)return;
+  if(!pixFaltando()||podePatroes())return;
+  const obrigatorio=hojeSaoPaulo()>=PIX_PRAZO;
   if($('modalFundo')&&$('modalFundo').style.display==='flex')return;
-  _avisoPixSessaoMostrado=true;
+  const agora=Date.now();
+  const ultimo=Math.max(_avisoPixUltimoMostradoEm||0,lerLembretePix());
+  if(!pixPopupDeveMostrar(agora,ultimo,obrigatorio))return;
+  // Grava ao mostrar: fechar no X/fora/Esc, ir para Conta ou tocar em
+  // Lembrar daqui 24 horas não faz o popup voltar antes de 24 horas.
+  if(!obrigatorio)gravarLembretePix(agora);
   if(obrigatorio){
     modal(`<h2>💸 Coloque seu Pix CNPJ para continuar</h2>
       <p style="margin-top:8px;font-size:17px">A partir de <b>4 de janeiro de 2027</b>, o pagamento <b>não será feito por CPF</b>. Para continuar usando o aplicativo e receber, cadastre agora sua chave Pix de <b>CNPJ</b>. Os Patrões copiam essa chave para pagar você.</p>
@@ -2630,8 +2748,9 @@ function mostrarAvisoPixEntrada(){
   }
   modal(`<h2>💸 Coloque seu Pix CNPJ</h2>
     <p style="margin-top:8px;font-size:17px">Coloque sua chave Pix de <b>CNPJ</b> <b>antes do dia 4 de janeiro de 2027</b> e antes do dia do pagamento, para os Patrões copiarem e pagarem você. Depois do dia 4, o pagamento <b>não será feito por CPF</b> e o Pix CNPJ passa a ser obrigatório para continuar.</p>
-    <div class="acoes"><button class="btn sec" id="btnPixDepois" type="button">Depois</button><button class="btn" id="btnPixIrConta" type="button">Ir para Conta</button></div>`);
-  $('btnPixDepois').onclick=()=>fecharModal();
+    <div class="acoes"><button class="btn sec" id="btnPixLembrar24h" type="button">Lembrar daqui 24 horas</button><button class="btn" id="btnPixIrConta" type="button">Ir para Conta</button></div>`);
+  $('btnPixLembrar24h').onclick=()=>{gravarLembretePix(Date.now());fecharModal();
+    toast('Tudo bem. Lembro de novo daqui a 24 horas.');};
   $('btnPixIrConta').onclick=()=>{fecharModal();irParaAba('conta');
     setTimeout(()=>{const c=$('pixCnpjConta');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.focus();}},350);};
 }
@@ -2650,7 +2769,6 @@ function atualizarBadgeSininho(){
   const n=notificacoes.filter(x=>!x.read_at).length+(pixFaltando()?1:0);
   badge.textContent=n>99?'99+':String(n);
   badge.classList.toggle('oculto',!n);
-  sincronizarBadgeIcone(n);
   btn.setAttribute('aria-label',n?`Notificações: ${n} não lida${n===1?'':'s'}`:'Notificações');
 }
 async function carregarNotificacoes(){
@@ -2676,6 +2794,107 @@ async function registrarSemanaEncerrando(){
   const {error}=await sb.rpc('notify_my_week_closing',{p_week_id:semana.id});
   if(!error)await carregarNotificacoes();
 }
+
+// v87: pilha interna de navegação. Voltar muda tela/modal; nunca desfaz
+// dado, pagamento ou edição. Login/splash não entram na pilha.
+const NOMES_ABAS={quadro:'Quadro',grafico:'Gráfico',notinha:'Notinha',recado:'Recado',costureiro:'Costureiro',sugestao:'Sugestão',conta:'Conta',patrao:'Funções do patrão',usuarios:'Usuários'};
+let pilhaNavegacao=[], _navegandoVoltar=false, _historicoNavegacaoPronto=false, _ignorarPopstateNavegacao=0;
+function appVisivelNavegacao(){const a=$('app');return !!(a&&!a.classList.contains('oculto')&&eu&&perfil&&(perfil.status==='approved'||ehDono()));}
+function modalAbertoNavegacao(){const m=$('modalFundo');return !!(m&&m.style.display==='flex');}
+function chatAbertoNavegacao(){const c=$('chatIA');return !!(c&&!c.classList.contains('oculto'));}
+function atualizarBotaoVoltar(){
+  const btn=$('btnVoltarNavegacao');if(!btn)return;
+  const anterior=pilhaNavegacao[pilhaNavegacao.length-1];
+  const mostrar=appVisivelNavegacao()&&!!anterior&&!chatAbertoNavegacao()
+    &&!(typeof notifTelaAberta!=='undefined'&&notifTelaAberta);
+  btn.classList.toggle('oculto',!mostrar);
+  document.body.classList.toggle('voltar-visivel',mostrar&&!modalAbertoNavegacao());
+  if(mostrar&&anterior){
+    const destino=anterior.tipo==='modal'?(NOMES_ABAS[anterior.aba]||'tela anterior')
+      :anterior.tipo==='subtela'?(anterior.rotulo||'tela anterior')
+      :(NOMES_ABAS[anterior.nome]||'tela anterior');
+    $('voltarDestino').textContent='· '+destino;
+    btn.setAttribute('aria-label','Voltar para '+destino);
+  }
+}
+function empurrarHistoricoNavegacao(){
+  try{history.pushState({smartProducoesNav:true,profundidade:pilhaNavegacao.length},'');}catch(e){}
+}
+function registrarNavegacao(entrada){
+  if(_navegandoVoltar||!appVisivelNavegacao())return;
+  const ultima=pilhaNavegacao[pilhaNavegacao.length-1];
+  if(ultima&&ultima.tipo===entrada.tipo&&ultima.nome===entrada.nome&&ultima.aba===entrada.aba&&ultima.rotulo===entrada.rotulo)return;
+  pilhaNavegacao.push(entrada);
+  if(pilhaNavegacao.length>40)pilhaNavegacao.shift();
+  empurrarHistoricoNavegacao();atualizarBotaoVoltar();
+}
+function registrarTrocaAba(anterior,nova){
+  if(!anterior||anterior===nova)return;
+  registrarNavegacao({tipo:'aba',nome:anterior,scrollY:window.scrollY||0,salariosTela:typeof salariosTela!=='undefined'?salariosTela:'funcoes',salarioPessoaAberta:typeof salarioPessoaAberta!=='undefined'?salarioPessoaAberta:null});
+}
+function registrarModalNavegacao(){
+  if(modalObrigatorio)return;
+  registrarNavegacao({tipo:'modal',aba:paginaAtivaNome()});
+}
+function limparPilhaNavegacao(){
+  pilhaNavegacao=[];_navegandoVoltar=false;
+  try{history.replaceState({smartProducoesNav:true,profundidade:0},'');_historicoNavegacaoPronto=true;}catch(e){}
+  atualizarBotaoVoltar();
+}
+async function executarVoltarNavegacao(){
+  if(!appVisivelNavegacao())return false;
+  if(typeof menuLateralAberto==='function'&&menuLateralAberto()){fecharMenuLateral(true);return true;}
+  if(chatAbertoNavegacao()){fecharChatIA(true);atualizarBotaoVoltar();return true;}
+  const anterior=pilhaNavegacao.pop();
+  if(!anterior){atualizarBotaoVoltar();return false;}
+  _navegandoVoltar=true;
+  try{
+    if(anterior.tipo==='modal'){
+      if(modalAbertoNavegacao())fecharModal(false,true);
+    }else if(anterior.tipo==='subtela'){
+      if(modalAbertoNavegacao())fecharModal(false,true);
+      mostrarTelaPatrao(anterior.nome,{rolarTopo:true});
+    }else if(anterior.tipo==='aba'){
+      if(modalAbertoNavegacao())fecharModal(false,true);
+      const aba=document.querySelector(`nav#abas button[data-pag="${anterior.nome}"]`);
+      if(aba){aba.click();await new Promise(r=>setTimeout(r,30));
+        if(anterior.nome==='patrao'&&anterior.salariosTela&&anterior.salariosTela!=='funcoes'){
+          salarioPessoaAberta=anterior.salarioPessoaAberta||null;
+          mostrarTelaPatrao(anterior.salariosTela,{rolarTopo:false});
+        }
+        window.scrollTo({top:Number(anterior.scrollY||0)});}
+    }
+  }finally{_navegandoVoltar=false;atualizarBotaoVoltar();}
+  return true;
+}
+window.voltarNavegacao=async()=>{
+  if(!pilhaNavegacao.length&&!chatAbertoNavegacao()
+     &&!(typeof menuLateralAberto==='function'&&menuLateralAberto()))return;
+  // Mantém botão visível, botão do aparelho e histórico do navegador
+  // na mesma pilha. Se o histórico não responder, executa direto.
+  const antes=pilhaNavegacao.length;
+  try{history.back();}catch(e){await executarVoltarNavegacao();return;}
+  setTimeout(()=>{if(pilhaNavegacao.length===antes&&appVisivelNavegacao())executarVoltarNavegacao();},180);
+};
+$('btnVoltarNavegacao').onclick=()=>window.voltarNavegacao();
+function consumirHistoricoNavegacao(){
+  _ignorarPopstateNavegacao++;
+  try{history.back();}catch(e){_ignorarPopstateNavegacao--;}
+}
+window.addEventListener('popstate',async e=>{
+  if(_ignorarPopstateNavegacao>0){_ignorarPopstateNavegacao--;return;}
+  if(!appVisivelNavegacao())return;
+  if(chatAbertoNavegacao()||pilhaNavegacao.length
+     ||(typeof menuLateralAberto==='function'&&menuLateralAberto()))
+    await executarVoltarNavegacao();
+});
+document.addEventListener('keydown',async e=>{
+  if(e.key!=='Escape'||!appVisivelNavegacao())return;
+  if(typeof menuLateralAberto==='function'&&menuLateralAberto())return;
+  if(chatAbertoNavegacao()||modalAbertoNavegacao()||pilhaNavegacao.length){
+    e.preventDefault();await window.voltarNavegacao();
+  }
+});
 function irParaAba(nome){
   const aba=document.querySelector(`nav#abas button[data-pag="${nome}"]`);
   if(aba)aba.click();
@@ -2784,193 +3003,19 @@ window.addEventListener('resize',()=>{
     ajustarEspacadorSininho(lista);
 });
 
-// ---------- Push na barra do celular (v78/v79 sem segredo no chat) ----------
-// Service worker + assinatura por aparelho guardada no banco com RLS
-// (só a própria pessoa). Quem envia é o servidor (gatilho no banco ->
-// /api/push com segredo compartilhado); ninguém forja push para outro.
-// Sem salário/Pix no aviso: o servidor monta texto seguro por tipo.
-let _swPush=null,_pushInscricao=null,_pushPopupSessao=false;
-function pushSuportado(){
-  return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-}
-function ehIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent||'');}
-function appInstalado(){
-  return window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches
-    ||window.navigator.standalone===true;
-}
-function sincronizarBadgeIcone(n){
+// ---------- v92: sem notificação externa ----------
+// João removeu a função que não funcionou: sem barra do celular, sem
+// permissão, sem assinatura e sem contador no ícone. Sininho interno e
+// recado com o aplicativo aberto continuam. Esta limpeza só desregistra
+// service worker antigo e apaga contador que tenha ficado no aparelho.
+async function limparNotificacaoExternaAntiga(){
+  try{if(navigator.clearAppBadge)await navigator.clearAppBadge();}catch(e){}
   try{
-    if(n>0&&navigator.setAppBadge)navigator.setAppBadge(Math.min(n,99)).catch(()=>{});
-    else if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});
+    if(!('serviceWorker' in navigator))return;
+    const registros=await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registros.map(r=>r.unregister().catch(()=>false)));
   }catch(e){}
 }
-async function registrarServiceWorkerPush(){
-  if(!('serviceWorker' in navigator))return null;
-  if(_swPush)return _swPush;
-  try{_swPush=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
-    await navigator.serviceWorker.ready;return _swPush;}
-  catch(e){return null;}
-}
-function chavePublicaParaBytes(b64){
-  const pad='='.repeat((4-b64.length%4)%4);
-  const bruto=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
-  return Uint8Array.from(bruto,c=>c.charCodeAt(0));
-}
-async function buscarConfigPush(){
-  try{const r=await fetch('/api/push',{method:'GET',cache:'no-store'});
-    if(!r.ok)return null;return await r.json();}catch(e){return null;}
-}
-async function salvarInscricaoPush(sub){
-  const j=sub.toJSON?sub.toJSON():sub;
-  const {error}=await sb.from('push_subscriptions').upsert({
-    user_id:eu.id,endpoint:j.endpoint,
-    p256dh:j.keys&&j.keys.p256dh,auth:j.keys&&j.keys.auth,
-    user_agent:String(navigator.userAgent||'').slice(0,240),
-    updated_at:new Date().toISOString()},{onConflict:'endpoint'});
-  return !error;
-}
-async function apagarInscricaoPush(endpoint){
-  if(!endpoint)return;
-  try{await sb.from('push_subscriptions').delete()
-    .eq('user_id',eu.id).eq('endpoint',endpoint);}catch(e){}
-}
-async function estadoPushAtual(){
-  if(!pushSuportado())return 'sem-suporte';
-  if(ehIOS()&&!appInstalado())return 'ios-instalar';
-  if(Notification.permission==='denied')return 'negado';
-  const reg=await registrarServiceWorkerPush();
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
-  if(e.data&&e.data.tipo==='push-assinatura-mudou'&&eu)ativarPush();});
-  if(!reg)return 'sem-suporte';
-  _pushInscricao=await reg.pushManager.getSubscription().catch(()=>null);
-  if(_pushInscricao&&Notification.permission==='granted')return 'ativo';
-  return 'desativado';
-}
-async function atualizarPushConta(){
-  const estado=$('pushEstado'),ativar=$('btnAtivarPush'),
-        testar=$('btnTestarPush'),desativar=$('btnDesativarPush'),
-        servidor=$('btnServidorPush');
-  if(!estado||!eu||!perfil)return;
-  const config=await buscarConfigPush();
-  const configurado=!!(config&&config.configurado);
-  if(servidor){
-    servidor.classList.toggle('oculto',!ehDono());
-    servidor.textContent=configurado
-      ?'Recriar chaves do servidor (administrador)'
-      :'Ativar notificações do servidor (administrador)';
-  }
-  const st=await estadoPushAtual();
-  if(!configurado){
-    estado.textContent=ehDono()
-      ?'Servidor ainda não ativado: toque em “Ativar notificações do servidor” uma vez. Depois permita neste aparelho.'
-      :'Notificações do celular ainda não liberadas pelo administrador. O sininho dentro do aplicativo continua funcionando.';
-    if(ativar)ativar.classList.toggle('oculto',!ehDono());
-    if(testar)testar.classList.add('oculto');
-    if(desativar)desativar.classList.add('oculto');
-    return 'servidor-pendente';
-  }
-  const textos={
-    'ativo':'✅ Notificações ativas neste aparelho: recado chega na barra do celular, mesmo com o aplicativo fechado.',
-    'desativado':'Notificações ainda não permitidas neste aparelho.',
-    'negado':'⚠️ O celular bloqueou as notificações deste aplicativo. Libere nas configurações do navegador/celular (Notificações) e volte aqui.',
-    'ios-instalar':'📱 No iPhone, primeiro instale na tela inicial (aba Sugestão → Instalar), abra pelo ícone e permita aqui.',
-    'sem-suporte':'Este navegador não suporta notificação na barra do celular. Use Chrome ou Samsung Internet atualizado, ou instale na tela inicial.'};
-  estado.textContent=textos[st]||textos.desativado;
-  if(ativar)ativar.classList.toggle('oculto',st==='ativo'||st==='sem-suporte');
-  if(testar)testar.classList.toggle('oculto',st!=='ativo');
-  if(desativar)desativar.classList.toggle('oculto',st!=='ativo');
-  return st;
-}
-async function configurarServidorPush(recriar){
-  if(!ehDono())return false;
-  try{
-    const {data}=await sb.auth.getSession();
-    const token=data&&data.session&&data.session.access_token;
-    if(!token)return false;
-    const r=await fetch('/api/push',{method:'POST',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({acao:'setup',recriar:!!recriar})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.configurado){
-      toast('Não consegui ativar as notificações do servidor agora.');
-      return false;
-    }
-    toast(recriar?'Chaves do servidor recriadas. Todo mundo precisa permitir de novo.':'Notificações do servidor ativadas ✓');
-    atualizarPushConta();
-    return true;
-  }catch(e){toast('Não consegui ativar as notificações do servidor agora.');return false;}
-}
-async function ativarPush(){
-  if(!pushSuportado())
-    return toast(ehIOS()&&!appInstalado()
-      ?'No iPhone, instale na tela inicial primeiro e abra pelo ícone.'
-      :'Este navegador não suporta notificação na barra do celular.');
-  let config=await buscarConfigPush();
-  if((!config||!config.configurado||!config.chavePublica)&&ehDono()){
-    if(!await configurarServidorPush())return;
-    config=await buscarConfigPush();
-  }
-  if(!config||!config.configurado||!config.chavePublica)
-    return toast('Notificação no celular ainda não liberada pelo administrador.');
-  const permissao=await Notification.requestPermission().catch(()=>'denied');
-  if(permissao!=='granted'){
-    atualizarPushConta();
-    return toast('Permissão não concedida. Sem permitir, o recado só aparece dentro do aplicativo.');
-  }
-  const reg=await registrarServiceWorkerPush();
-  if(!reg)return toast('Não consegui preparar as notificações neste aparelho.');
-  try{
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,
-      applicationServerKey:chavePublicaParaBytes(config.chavePublica)});
-    _pushInscricao=sub;
-    if(!await salvarInscricaoPush(sub))
-      return toast('Permitiu no celular, mas não salvou no servidor. Tente de novo.');
-    toast('Notificações ativadas neste aparelho ✓');
-  }catch(e){toast('Não consegui ativar agora. Confira a permissão do celular e tente de novo.');}
-  atualizarPushConta();
-}
-async function desativarPush(){
-  const reg=await registrarServiceWorkerPush();
-  const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
-  if(sub){await apagarInscricaoPush(sub.endpoint);
-    await sub.unsubscribe().catch(()=>{});}
-  _pushInscricao=null;sincronizarBadgeIcone(0);
-  toast('Notificações desativadas neste aparelho.');
-  atualizarPushConta();
-}
-async function testarPush(){
-  try{
-    const {data}=await sb.auth.getSession();
-    const token=data&&data.session&&data.session.access_token;
-    const r=await fetch('/api/push',{method:'POST',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({acao:'teste'})});
-    const j=await r.json().catch(()=>({}));
-    toast(r.ok&&j.ok
-      ?'Teste criado: olhe a barra de notificações do celular ✓'
-      :(j&&j.codigo==='AGUARDE'?'Aguarde um pouco para testar de novo.'
-        :'Teste não saiu agora. Confira se as notificações estão ativas neste aparelho.'));
-  }catch(e){toast('Teste não saiu agora. Confira a internet e tente de novo.');}
-}
-// Pop-up ao entrar (uma vez por sessão, só quem ainda não permitiu):
-// explica e o botão dispara a permissão do próprio celular.
-async function mostrarPopupPushEntrada(){
-  if(_pushPopupSessao||!eu||!perfil||perfil.status!=='approved'&&!ehDono())return;
-  if(!pushSuportado()||Notification.permission!=='default')return;
-  if($('modalFundo')&&$('modalFundo').style.display==='flex')return;
-  const config=await buscarConfigPush();
-  if(!config||!config.configurado)return; // servidor sem chave: não promete
-  _pushPopupSessao=true;
-  modal(`<h2>🔔 Permitir notificações?</h2>
-    <p style="margin-top:8px;font-size:17px">Permita as notificações do Smart Produções para o <b>recado chegar na barra do celular</b>, mesmo com o aplicativo fechado. Sem salário nem Pix no aviso.</p>
-    ${ehIOS()&&!appInstalado()?'<p class="pequeno-txt">No iPhone, instale na tela inicial primeiro (aba Sugestão → Instalar) e abra pelo ícone.</p>':''}
-    <div class="acoes"><button class="btn sec" id="btnPushDepois" type="button">Depois</button>
-    <button class="btn verde" id="btnPushPermitir" type="button">Permitir notificações</button></div>`);
-  $('btnPushDepois').onclick=()=>fecharModal();
-  $('btnPushPermitir').onclick=async()=>{fecharModal();await ativarPush();};
-}
-
 async function abrirSininho(){
   await carregarNotificacoes();
   const naoLidas=notificacoes.filter(x=>!x.read_at).map(x=>x.id);
@@ -2998,7 +3043,7 @@ async function abrirSininho(){
       <small>Toque para ir à Conta e cadastrar</small></button></div>`:''}${lista}<div class="notif-espacador-fim" id="notifEspacadorFim" aria-hidden="true"></div></div>
     </div>`,false,'notif-tela-cheia');
   notifTelaAberta=true;
-  if(!notifHistorico){try{history.pushState({smartProducoesSininho:true},'');notifHistorico=true;}catch(e){}}
+  notifHistorico=false;
   $('btnVoltarSininho').onclick=()=>fecharModal();
   $('btnFecharSininho').onclick=()=>fecharModal();
   ligarArrasteNotificacoes();
@@ -3017,8 +3062,6 @@ async function abrirSininho(){
   }
 }
 let notifTelaAberta=false,notifHistorico=false;
-window.addEventListener('popstate',()=>{if(notifTelaAberta)fecharModal(false,true);});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&notifTelaAberta)fecharModal();});
 $('btnSininho').onclick=abrirSininho;
 
 function popAviso(titulo,texto){
@@ -3045,12 +3088,13 @@ function toast(txt,opcoes={}){
   t._h=setTimeout(()=>{if(t.classList)t.classList.add('toast-saindo');t._sai=setTimeout(()=>{t.style.display='none';if(t.classList)t.classList.remove('toast-saindo');},190);},duracao);
 }
 let modalObrigatorio=false,recusarModalObrigatorio=null;
-let _fecharModalTimer=null;function modal(html,obrigatorio=false,classe=''){clearTimeout(_fecharModalTimer);modalObrigatorio=!!obrigatorio;
+let _fecharModalTimer=null;function modal(html,obrigatorio=false,classe=''){clearTimeout(_fecharModalTimer);const _modalJaAberto=modalAbertoNavegacao();modalObrigatorio=!!obrigatorio;
   $('modalFundo').className='modal-fundo'+(classe?' '+classe:'');
   document.body.classList.add('modal-aberta');document.body.classList.toggle('notif-tela-aberta',classe==='notif-tela-cheia');
-  $('modalCaixa').innerHTML=html;$('modalCaixa').classList.remove('saindo');$('modalCaixa').classList.add('nascendo');$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;setTimeout(()=>$('modalCaixa').classList.remove('nascendo'),300);}
+  $('modalCaixa').innerHTML=html;$('modalCaixa').classList.remove('saindo');$('modalCaixa').classList.add('nascendo');$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;setTimeout(()=>$('modalCaixa').classList.remove('nascendo'),300);if(!_modalJaAberto)registrarModalNavegacao();atualizarBotaoVoltar();}
 function fecharModal(forcado=false,peloHistorico=false){
   if(modalObrigatorio&&forcado!==true){if(recusarModalObrigatorio)recusarModalObrigatorio();return;}
+  if(!peloHistorico&&pilhaNavegacao[pilhaNavegacao.length-1]?.tipo==='modal'){pilhaNavegacao.pop();consumirHistoricoNavegacao();}
   modalObrigatorio=false;recusarModalObrigatorio=null;
   const _caixa=$('modalCaixa');_caixa.classList.remove('nascendo');_caixa.classList.add('saindo');
   clearTimeout(_fecharModalTimer);_fecharModalTimer=setTimeout(()=>{if($('modalFundo').style.display!=='none'&&_caixa.classList.contains('saindo')){$('modalFundo').style.display='none';$('modalFundo').className='modal-fundo';_caixa.classList.remove('saindo');}},210);
@@ -3060,6 +3104,7 @@ function fecharModal(forcado=false,peloHistorico=false){
     if(notifHistorico&&!peloHistorico){notifHistorico=false;try{history.back();}catch(e){}}
     else if(peloHistorico)notifHistorico=false;
   }
+  atualizarBotaoVoltar();
   if(typeof mostrarProximoAvisoCorte==='function')mostrarProximoAvisoCorte();}
 $('modalFundo').addEventListener('click',e=>{if(e.target.id==='modalFundo')fecharModal();});
 function confirmar(titulo,texto,rotulo='Confirmar'){return new Promise(res=>{
@@ -3152,7 +3197,7 @@ function contextoIA(){
       ctx.meu_recebido_cortes=Number(resumoPag.recebido.toFixed(2));
       ctx.meu_falta_receber_cortes=Number(resumoPag.falta.toFixed(2));
       if(ajustes.pay_type==='peca'){
-        ctx.meu_valor_por_peca=Number(ajustes.piece_value||0.40);
+        ctx.meu_valor_por_peca=valorPecaSalvo?Number(ajustes.piece_value||0):0.40;
         ctx.valor_peca_salvo=!!valorPecaSalvo;
       }
     }
@@ -3175,7 +3220,7 @@ function contextoIA(){
           confirmado_por:x.paid_by_name||null,pago_em:x.paid_at||null})),
       salarios_equipe:(folhaPatroes.people||[]).map(x=>({
         nome:x.full_name,categoria:(x.administrador||(x.user_id===eu.id&&ehDono()))?'Administrador':rotuloCategoria(x.category),
-        forma_pagamento:x.pay_type,valor_por_peca:Number(x.piece_value||0.40),
+        forma_pagamento:x.pay_type,valor_por_peca:Number(x.piece_value??0.40),
         valor_diaria:Number(x.daily_value||0),valor_semana:Number(x.weekly_value||0),
         ganho_cortes:Number(x.ganho_cortes||0),
         recebido_cortes:Number(x.recebido_cortes||0),
@@ -4055,7 +4100,7 @@ async function iniciar(){
       :'Seu cadastro foi enviado. O João precisa aprovar para você ver os cortes.';
     $('telaEspera').classList.remove('oculto');marcarEntradaPronta();return;
   }
-  document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuPopup').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();marcarEntradaPronta();
+  document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuPopup').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();limparPilhaNavegacao();marcarEntradaPronta();
   try{const abaUrl=new URLSearchParams(location.search).get('aba');
     if(abaUrl&&['quadro','grafico','notinha','recado','costureiro','sugestao','conta','patrao'].includes(abaUrl))
       setTimeout(()=>irParaAba(abaUrl),350);}catch(e){}
@@ -4063,7 +4108,7 @@ async function iniciar(){
   $('abaPatrao').classList.toggle('oculto',!podePatroes()); // v81: João ou cargo Patrões
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.add('oculto'); // v81: João e Patrões usam na aba Funções do patrão
-  $('cardLancar').classList.toggle('oculto',!ehGerente());
+  $('cardLancar').classList.toggle('oculto',!podeEditarCortes()); // v88 Patrões na Notinha
   $('cardSemana').classList.toggle('oculto',!ehGerente());
   $('cardSugestoes').classList.toggle('oculto',!ehDono());
   $('sugNome').value=perfil.full_name;
@@ -4190,12 +4235,12 @@ async function carregarTudo(silencioso){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
     }else semana=await garantirSemana();
     const consultar=async()=>{
-      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp]=await Promise.all([
+      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
         sb.from('packages').select('id,cut_id,size,qty,selected').order('size'),
-        sb.from('cuts').select('id,week_id,title,status,created_at,cut_date,created_by'),
+        sb.from('cuts').select('id,week_id,title,status,ordem,created_at,cut_date,created_by'),
         ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at'),
         sb.from('messages').select('id,author_id,text,kind,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
         sb.from('private_settings').select('user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,updated_at').eq('user_id',eu.id).maybeSingle(),
@@ -4207,7 +4252,11 @@ async function carregarTudo(silencioso){
         sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,locked,needs_review,unlocked_at,unlocked_by,reconfirmed_at,reconfirmed_by,review_at,review_by,review_reason,updated_by,updated_at'),
         sb.from('salary_edit_notices').select('id,user_id,actor_id,actor_name,kind,cut_id,summary,before_data,after_data,seen_at,created_at').eq('user_id',eu.id).order('created_at',{ascending:false}).limit(20),
         podePatroes()?sb.rpc('patroes_payroll',{p_week_id:semana.id}):Promise.resolve({data:null}),
-        sb.rpc('my_pix_key')
+        precisaPixCnpj()?sb.rpc('my_pix_key'):Promise.resolve({data:null}),
+        podePatroes()?sb.from('profiles').select('id,full_name,category,status')
+          .eq('status','approved').eq('category','gerente').order('full_name')
+          :Promise.resolve({data:[]}),
+        podePatroes()?sb.rpc('patroes_contas_funcionarios'):Promise.resolve({data:null})
       ]);
       if(c.error){ // banco antigo sem status/ordem/cut_date: lista básica continua abrindo
         c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,created_by,created_at')
@@ -4218,9 +4267,9 @@ async function carregarTudo(silencioso){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
           .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false});
       }
-      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp];
+      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas];
     };
-    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp]=await consultar();
+    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
     const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
@@ -4228,14 +4277,14 @@ async function carregarTudo(silencioso){
       // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
       semana=semanaReal;
       try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
-      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp]=await consultar();
+      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas]=await consultar();
       semanasTodas=sw.data||[];
     }else if(semanaReal)semana=semanaReal;
     else if(!semana.goal)semana=await garantirSemana();
     const comFoto=new Set((cf.data||[]).map(x=>x.id));
     const comFotoPronto=new Set(((cfp&&cfp.data)||[]).map(x=>x.id));
     cortes=ordenarCortes(c.data||[]).map(x=>({...x,tem_foto:comFoto.has(x.id),tem_foto_pronto:comFotoPronto.has(x.id)}));
-    cortesTodas=ct.data||[];pacotesTodas=p.data||[];
+    cortesTodas=ct.data||[];pacotesTodas=p.data||[];gerentesSugestao=((gm&&gm.data)||[]).filter(x=>x.id!==eu.id);
     const ids=new Set(cortes.map(x=>x.id));
     pacotes=pacotesTodas.filter(x=>ids.has(x.cut_id));
     const semanaDoCorte={},statusCorte={};
@@ -4258,7 +4307,23 @@ async function carregarTudo(silencioso){
     if(pg&&pg.error){const pg2=await sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,updated_by,updated_at');pg=pg2;}
     pagamentos={};((pg&&pg.data)||[]).forEach(x=>pagamentos[x.cut_id]=x);
     avisosValor=(av&&av.data)||[];
-    folhaPatroes=(fo&&!fo.error&&fo.data)?fo.data:null;
+    if(podePatroes()){
+      if(fo&&fo.error){folhaPatroes=null;folhaPatroesErro=fo.error;}
+      else if(fo&&fo.data&&Array.isArray(fo.data.people)&&Array.isArray(fo.data.cuts)){
+        folhaPatroes=fo.data;folhaPatroesErro=null;
+      }else{folhaPatroes=null;folhaPatroesErro={code:'RESPOSTA_INVALIDA',
+        message:'patroes_payroll retornou formato inesperado'};}
+    }else{folhaPatroes=null;folhaPatroesErro=null;}
+    if(podePatroes()){
+      if(ctas&&!ctas.error&&Array.isArray(ctas.data)){
+        contasFuncionarios=ctas.data;contasFuncionariosErro=null;
+      }else{
+        // SQL v91 ainda não rodado: não inventa pendente/bloqueado; a tela
+        // mostra os aprovados da folha e avisa que falta a lista completa.
+        contasFuncionarios=null;contasFuncionariosErro=(ctas&&ctas.error)||
+          {code:'RESPOSTA_INVALIDA',message:'patroes_contas_funcionarios retornou formato inesperado'};
+      }
+    }else{contasFuncionarios=null;contasFuncionariosErro=null;}
     try{
       const idsAdmin=[...new Set([...equipeCostura.map(x=>x.id),
         ...((folhaPatroes&&folhaPatroes.people)||[]).map(x=>x.user_id)].filter(Boolean))];
@@ -4272,14 +4337,18 @@ async function carregarTudo(silencioso){
         }
       }
     }catch(e){/* SQL v77 ainda não rodado: selo do próprio administrador continua pela conta */}
-    if(mp&&!mp.error){meuPixCnpj=mp.data||null;meuPixConhecido=true;}
-    else meuPixConhecido=false; // servidor sem SQL v74: não trava ninguém
+    if(mp&&!mp.error){
+      meuPixCnpj=mp.data?digitosCNPJ(mp.data):null;meuPixConhecido=true;
+      if(pixValidoSalvo())limparLembretePix();
+    }else meuPixConhecido=false; // erro de leitura: não popup, não trava ninguém
     cortesSelecionadosPagamento=new Set([...cortesSelecionadosPagamento]
-      .filter(id=>cortes.some(c=>c.id===id)&&!pagamentos[id]?.paid));
+      .filter(id=>cortes.some(c=>c.id===id&&cortePagavelAgora(c))));
     recados=(r.data||[]).filter(recadoEhParaMim);
     ajustes=aj.data||{user_id:eu.id,piece_value:0.40,pay_type:'peca',daily_value:0,weekly_value:0};
-    if(!(Number(ajustes.piece_value)>0))ajustes.piece_value=0.40;
-    valorPecaSalvo=!!(aj.data&&Number(aj.data.piece_value)>0);
+    // v91: R$ 0,00 salvo é valor válido (Patrões podem baixar até zero);
+    // só conta sem registro usa o padrão R$ 0,40.
+    valorPecaSalvo=!!aj.data;
+    if(!valorPecaSalvo)ajustes.piece_value=0.40;
     const _inicioComplementos=performance.now();
     respostasRecado=[];
     if(recados.length){
@@ -4298,8 +4367,7 @@ async function carregarTudo(silencioso){
     const _inicioRender=performance.now();
     desenharTudo();detectarCortesNovos();carregarNotificacoes();
     setTimeout(()=>{mostrarAvisoPixEntrada();
-      if(!pixFaltando())setTimeout(mostrarPopupPushEntrada,900);},600);
-    atualizarPushConta();
+      },600);
     _tRender=performance.now()-_inicioRender;
     _ultimaCarga=Date.now();
     const _ms=performance.now()-_inicio;
@@ -4381,6 +4449,39 @@ async function inserirCorte(dados){
   return r;
 }
 const pacotesDoCorte=id=>pacotes.filter(p=>p.cut_id===id);
+const pacotesDoCorteTodas=id=>pacotesTodas.filter(p=>p.cut_id===id);
+// v88: todos os cortes lançados da semana atual e da seguinte, qualquer
+// status (andamento, próximo da fila e finalizado), na ordem da fila.
+function infosSemanaAtualESeguinte(){const atual=semanaAtual();return[atual,infoProximaSemana(atual)];}
+function semanaInfoDoCorte(c){return semanasTodas.find(w=>w.id===(c&&c.week_id))||null;}
+function rotuloSemanaCorte(c){
+  const w=semanaInfoDoCorte(c);if(!w)return'Semana não identificada';
+  const [atual,seguinte]=infosSemanaAtualESeguinte();
+  const mesma=(a,b)=>a.year===b.year&&a.month===b.month&&a.week_no===b.week_no;
+  const quando=mesma(w,atual)?'Semana atual':mesma(w,seguinte)?'Semana seguinte':'Semana '+w.week_no+' '+MESES[w.month-1];
+  return quando+' · Semana '+w.week_no+' '+MESES[w.month-1]+' '+w.year+(w.locked?' · travada':'');
+}
+function cortesAtualESeguinte(){
+  const infos=infosSemanaAtualESeguinte();
+  const ids=new Set(semanasTodas.filter(w=>infos.some(i=>i.year===w.year&&i.month===w.month&&i.week_no===w.week_no)).map(w=>w.id));
+  return ordenarCortes(cortesTodas.filter(c=>ids.has(c.week_id)))
+    .sort((a,b)=>{
+      const wa=semanaInfoDoCorte(a),wb=semanaInfoDoCorte(b);
+      const ka=wa?wa.year*10000+wa.month*100+wa.week_no:0,kb=wb?wb.year*10000+wb.month*100+wb.week_no:0;
+      return ka-kb||ordenarCortes([a,b]).indexOf(a)-ordenarCortes([a,b]).indexOf(b);
+    });
+}
+function posicaoFilaCorte(c){
+  const lista=ordenarCortes(cortesTodas.filter(x=>x.week_id===c.week_id));
+  const i=lista.findIndex(x=>x.id===c.id);return i>=0?(i+1)+'º na fila da semana':'';
+}
+function nomesDestinatariosSugestao(x){
+  const nomes=Array.isArray(x&&x.recipient_names)?x.recipient_names.filter(Boolean):[];
+  if(nomes.length)return nomes.join(', ');
+  const ids=Array.isArray(x&&x.recipient_ids)?x.recipient_ids:[];
+  if(ids.length)return ids.map(id=>(gerentesSugestao.find(g=>g.id===id)||{}).full_name||'gerente escolhido').join(', ');
+  return'todos os gerentes (sugestão antiga)';
+}
 const pecasSelecionadas=id=>pacotesDoCorte(id).filter(p=>p.selected).reduce((s,p)=>s+p.qty,0);
 const pecasTotais=id=>pacotesDoCorte(id).reduce((s,p)=>s+p.qty,0);
 const totalSemana=()=>cortes.reduce((s,c)=>s+pecasSelecionadas(c.id),0);
@@ -4501,7 +4602,7 @@ function verificarAvisosMeta(totalMeta){
 }
 function valorPecaDoCorte(c){
   const mapa=(ajustes&&ajustes.piece_values)||{};
-  return mapa[c.id]!==undefined?Number(mapa[c.id]):(Number(ajustes.piece_value)>0?Number(ajustes.piece_value):0.40);
+  return mapa[c.id]!==undefined?Number(mapa[c.id]):(valorPecaSalvo?Number(ajustes.piece_value||0):0.40);
 }
 function ganhoDoCorte(c,pecasInformadas){
   const pecas=pecasInformadas===undefined?pecasSelecionadas(c.id):Number(pecasInformadas||0);
@@ -4592,6 +4693,34 @@ function folhaDoCorte(c){
 function totalEquipeDoCorte(c){
   const f=folhaDoCorte(c);
   return f?Number(f.total_equipe||0):null;
+}
+// v89: pagamento dos Patrões. Corte pago fica com a caixinha marcada como
+// já pago, mas nunca entra em "Selecionado agora" nem pode pagar de novo.
+// Só corte não pago em andamento ou finalizado pode ser selecionado agora
+// e entra em "Falta pagar"; próximo da fila entra quando andar/concluir.
+function cortePagavelAgora(c){
+  return !cortePago(c)&&['andamento','finalizado'].includes(statusDoCorte(c));
+}
+function resumoPagamentoPatroes(){
+  const pagos=cortes.filter(cortePago);
+  const falta=cortes.filter(cortePagavelAgora);
+  const selecionados=falta.filter(c=>cortesSelecionadosPagamento.has(c.id));
+  const totalDe=lista=>{
+    if(podePatroes()&&!folhaPatroes)return null;
+    let total=0;
+    for(const c of lista){
+      const v=totalEquipeDoCorte(c);
+      if(v===null||!Number.isFinite(v))return null;
+      total+=v;
+    }
+    return Math.round(total*100)/100;
+  };
+  return {pagos,falta,selecionados,
+    jaPago:totalDe(pagos),faltaPagar:totalDe(falta),
+    selecionadoAgora:selecionados.length?totalDe(selecionados):0};
+}
+function textoTotalPagamento(valor){
+  return valor===null?'indisponível':dinheiro(valor);
 }
 function detalheDadosValor(dados){
   if(!dados||typeof dados!=='object')return '';
@@ -4706,10 +4835,17 @@ async function carregarSugestoesPacotes(){
   if(!ehGerente()&&!podePatroes())return;
   try{
     let q=sb.from('package_suggestions')
-      .select('id,cut_id,author_id,author_name,cut_title,status,items,created_at,decided_at')
+      .select('id,cut_id,author_id,author_name,cut_title,status,items,recipient_ids,recipient_names,created_at,decided_at')
       .order('created_at',{ascending:false}).limit(50);
-    if(ehPatroes())q=q.eq('author_id',eu.id); // administrador vê as dele e as aguardando decisão
-    const {data,error}=await q;
+    if(ehPatroes())q=q.eq('author_id',eu.id); // v88: gerente só recebe as escolhidas para ele (RLS); João tem cópia
+    let {data,error}=await q;
+    if(error&&/recipient_|column|schema cache/i.test(error.message||'')){
+      let antiga=sb.from('package_suggestions')
+        .select('id,cut_id,author_id,author_name,cut_title,status,items,created_at,decided_at')
+        .order('created_at',{ascending:false}).limit(50);
+      if(ehPatroes())antiga=antiga.eq('author_id',eu.id);
+      const r=await antiga;data=r.data;error=r.error;
+    }
     if(!error&&data)sugestoesPacotes=data;
   }catch(e){/* SQL novo ainda não rodado: área some, app continua */}
 }
@@ -4718,7 +4854,7 @@ function desenharTudo(){
   // Não apagar o que a pessoa está digitando (meta, bônus, valor por peça)
   // quando chega atualização de outro aparelho ou o polling de 20s.
   const guardados={};
-  document.querySelectorAll('#costureiroArea input[id],#metaSemanaInput,#metaTopoInput').forEach(el=>{
+  document.querySelectorAll('#costureiroArea input[id],#patraoArea input[id],#fichaFuncionarioArea input[id],#metaSemanaInput,#metaTopoInput').forEach(el=>{
     if(el.dataset.editando==='1')guardados[el.id]=el.value;});
   const foco=document.activeElement&&document.activeElement.id;
   desenharMeta();
@@ -4903,20 +5039,39 @@ function textoItemSugestao(item){
   return `Tam. ${item.size}: ${Number(item.suggested_qty||0).toLocaleString('pt-BR')} de ${Number(item.original_qty||0).toLocaleString('pt-BR')} peças (${modo})${resto?' · resto '+resto.toLocaleString('pt-BR'):''}`;
 }
 function desenharSugestoesPacotes(){
-  // v81: João e cargo Patrões sugerem/decidem pacotes só na aba
-  // Funções do patrão; gerente segue vendo/decidindo no Recado.
+  // v88: João e cargo Patrões veem todos os cortes lançados da semana
+  // atual e da seguinte (qualquer status) e escolhem qual gerente ou
+  // quais gerentes recebem cada sugestão. Só os escolhidos veem/decidem;
+  // João Administrador recebe cópia. Gerente decide no Recado.
   const area=podePatroes()?$('sugestoesPacotesPatrao'):$('sugestoesPacotesArea');
   const outra=podePatroes()?$('sugestoesPacotesArea'):$('sugestoesPacotesPatrao');
   if(outra)outra.innerHTML='';
   if(!area)return;
   if(podePatroes()){
-    const lista=cortes.filter(c=>(statusDoCorte(c)==='andamento'||statusDoCorte(c)==='proximo')&&!corteTravadoPago(c));
-    const minhas=sugestoesPacotes.slice(0,10);
+    const lista=cortesAtualESeguinte();
+    const minhas=sugestoesPacotes.filter(x=>x.author_id===eu.id).slice(0,10);
+    const destinatariosHtml=c=>`<div class="destinatarios-gerentes" data-destinatarios-corte="${c.id}">
+        <b>Quem vai receber e decidir esta sugestão?</b>
+        <p class="pequeno-txt">Escolha um gerente, vários ou todos. Só o gerente marcado vê, recebe aviso no celular e pode aceitar ou recusar. O João Administrador recebe uma cópia.</p>
+        ${gerentesSugestao.length?`<div class="acoes-dest">
+          <button class="btn sec pequeno" type="button" data-dest-todos>Todos os gerentes</button>
+          <button class="btn sec pequeno" type="button" data-dest-limpar>Limpar escolha</button></div>
+        ${gerentesSugestao.map(g=>`<label class="pacote"><input type="checkbox" data-gerente-destinatario="${g.id}">
+          <span><b>${esc(g.full_name)}</b><br><span class="sub">Gerente de produção</span></span></label>`).join('')}
+        <div class="destinatarios-resumo" data-dest-resumo>Nenhum gerente escolhido ainda.</div>`
+        :'<div class="aviso">Nenhum gerente de produção aprovado para receber. Peça ao João para aprovar e colocar o cargo de gerente antes de enviar.</div>'}
+      </div>`;
     area.innerHTML=`<div class="card"><h2>Sugerir pacotes para fazer</h2>
-      <p class="pequeno-txt">Marque esse/esse pacote e escolha inteiro, metade ou outra quantidade. Isso é só sugestão: <b>não muda a seleção real</b>. O gerente de produção ou o administrador aceita ou recusa. Na metade de número ímpar, arredonda para baixo e o resto fica maior: ex. 167 vira 83 sugeridas + 84 de resto.</p>
-      ${lista.length?lista.map(c=>`<div class="sugestao-recebida" data-sugestao-corte="${c.id}">
-        <h3 style="color:#7a3d05">${esc(c.title)} ${seloStatus(c)}</h3>
-        ${pacotesDoCorte(c.id).map(p=>`<div class="sugestao-pacote" data-pacote-sugerido="${p.id}" data-qtd-original="${p.qty}" data-tamanho="${p.size}" data-modo="inteiro">
+      <p class="pequeno-txt">Aqui estão <b>todos os cortes lançados da semana atual e da semana seguinte</b>: em andamento, próximo da fila e finalizado. Marque esse/esse pacote e escolha inteiro, metade ou outra quantidade. Isso é só sugestão: <b>não muda a seleção real</b>. Antes de enviar, escolha qual gerente ou quais gerentes vão receber e decidir. Na metade de número ímpar, arredonda para baixo e o resto fica maior: ex. 167 vira 83 sugeridas + 84 de resto.</p>
+      <div class="acoes"><button class="btn sec" type="button" onclick="irParaAba('notinha')">Abrir Notinha para lançar ou editar corte</button></div>
+      ${lista.length?lista.map(c=>{
+        const travado=corteTravadoPago(c);
+        return `<div class="sugestao-recebida" data-sugestao-corte="${c.id}">
+        <h3 style="color:#7a3d05">${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</h3>
+        <div class="sub">${esc(rotuloSemanaCorte(c))}${posicaoFilaCorte(c)?' · '+esc(posicaoFilaCorte(c)):''}</div>
+        ${htmlAvisoTravaPago(c)}
+        ${travado?'<p class="pequeno-txt"><b>Corte pago/travado:</b> para sugerir mudança de pacote, desbloqueie primeiro em Funções do patrão. O corte continua visível aqui.</p>':`
+        ${pacotesDoCorteTodas(c.id).map(p=>`<div class="sugestao-pacote" data-pacote-sugerido="${p.id}" data-qtd-original="${p.qty}" data-tamanho="${p.size}" data-modo="inteiro">
           <label class="cab"><input type="checkbox" class="marcar-sugerido">
             <span><b>Tam. ${p.size}</b> · ${p.qty.toLocaleString('pt-BR')} peças<br>
             <span class="sub">${p.selected?'Hoje está selecionado':'Hoje está no resto'}</span></span></label>
@@ -4929,10 +5084,11 @@ function desenharSugestoesPacotes(){
             <input type="number" class="qtd-outra" min="1" max="${p.qty}" placeholder="De 1 a ${p.qty}"></div>
           <div class="resumo-qtd">Sugestão: ${p.qty.toLocaleString('pt-BR')} peças, pacote inteiro.</div>
         </div>`).join('')}
-        <button class="btn bloco verde" type="button" onclick="enviarSugestaoPacotes('${c.id}')">Enviar sugestão ao gerente</button>
-      </div>`).join(''):'<p>Nenhum corte em andamento ou próximo da fila nesta semana.</p>'}
+        ${destinatariosHtml(c)}
+        <button class="btn bloco verde" type="button" ${gerentesSugestao.length?'':'disabled'} onclick="enviarSugestaoPacotes('${c.id}')">Enviar sugestão aos gerentes escolhidos</button>`}
+      </div>`;}).join(''):'<p>Nenhum corte lançado na semana atual ou na semana seguinte.</p>'}
       ${minhas.length?'<h3 style="margin-top:18px;color:#7a3d05">Minhas sugestões enviadas</h3>'+minhas.map(x=>
-        `<div class="linha"><span>${esc(x.cut_title||'Corte')}<br><span class="sub">${(x.items||[]).map(textoItemSugestao).join(' · ')}</span></span>
+        `<div class="linha"><span>${esc(x.cut_title||'Corte')}<br><span class="sub">Para: ${esc(nomesDestinatariosSugestao(x))} · cópia para o João Administrador<br>${(x.items||[]).map(textoItemSugestao).join(' · ')}</span></span>
         <b>${x.status==='pending'?'Aguardando':x.status==='accepted'?'Aceita ✓':'Recusada'}</b></div>`).join(''):''}
     </div>`;
     area.querySelectorAll('[data-pacote-sugerido]').forEach(box=>{
@@ -4955,22 +5111,41 @@ function desenharSugestoesPacotes(){
       box.querySelector('.qtd-outra').addEventListener('input',atualizar);
       atualizar();
     });
+    area.querySelectorAll('[data-destinatarios-corte]').forEach(box=>{
+      const caixas=[...box.querySelectorAll('[data-gerente-destinatario]')];
+      const resumo=box.querySelector('[data-dest-resumo]');
+      const atualizar=()=>{
+        const nomes=caixas.filter(x=>x.checked).map(x=>{
+          const g=gerentesSugestao.find(y=>y.id===x.dataset.gerenteDestinatario);
+          return g?g.full_name:'gerente';});
+        if(resumo)resumo.textContent=nomes.length
+          ?'Vai para: '+nomes.join(', ')+'. Cópia para o João Administrador.'
+          :'Nenhum gerente escolhido ainda.';
+      };
+      caixas.forEach(x=>x.addEventListener('change',atualizar));
+      const todos=box.querySelector('[data-dest-todos]');
+      const limpar=box.querySelector('[data-dest-limpar]');
+      if(todos)todos.onclick=()=>{caixas.forEach(x=>x.checked=true);atualizar();};
+      if(limpar)limpar.onclick=()=>{caixas.forEach(x=>x.checked=false);atualizar();};
+      atualizar();
+    });
     if(!ehGerente())return;
   }
   if(ehGerente()){
     const pendentes=sugestoesPacotes.filter(x=>x.status==='pending');
     const decididas=sugestoesPacotes.filter(x=>x.status!=='pending').slice(0,10);
     const decisaoHtml=`<div class="card prioridade-patroes"><h2>⭐ Sugestões de pacotes dos Patrões</h2>
-      <p class="pequeno-txt">Aceitar aplica na seleção real. Metade ou quantidade menor divide o pacote e preserva o resto sem selecionar. Recusar não muda nada.</p>
+      <p class="pequeno-txt">${ehDono()?'Você recebe cópia de todas. A decisão é dos gerentes escolhidos; como Administrador, você também pode decidir.':'Você só vê as sugestões em que foi escolhido para receber e decidir.'} Aceitar aplica na seleção real. Metade ou quantidade menor divide o pacote e preserva o resto sem selecionar. Recusar não muda nada.</p>
       ${pendentes.length?pendentes.map(x=>`<div class="sugestao-recebida prioridade-patroes"><span class="selo-prioridade">⭐ Prioridade dos Patrões</span><br>
         <b>${esc(x.author_name||'Patrões')}</b> sugeriu em <b>${esc(x.cut_title||'corte')}</b>
+        <div class="sub">Para decidir: ${esc(nomesDestinatariosSugestao(x))}${ehDono()?' · cópia do Administrador':''}</div>
         <div class="sub">${x.created_at?new Date(x.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</div>
         <ul>${(x.items||[]).map(item=>'<li>'+esc(textoItemSugestao(item))+'</li>').join('')}</ul>
         <div class="acoes"><button class="btn sec" type="button" onclick="decidirSugestaoPacotes('${x.id}',false)">Recusar</button>
         <button class="btn verde" type="button" onclick="decidirSugestaoPacotes('${x.id}',true)">Aceitar e aplicar</button></div>
-      </div>`).join(''):'<p>Nenhuma sugestão de pacotes aguardando.</p>'}
+      </div>`).join(''):'<p>Nenhuma sugestão de pacotes aguardando para você.</p>'}
       ${decididas.length?'<h3 style="margin-top:16px;color:#7a3d05">Já decididas</h3>'+decididas.map(x=>
-        `<div class="linha"><span>${esc(x.cut_title||'Corte')} · ${esc(x.author_name||'Patrões')}</span><b>${x.status==='accepted'?'Aceita ✓':'Recusada'}</b></div>`).join(''):''}
+        `<div class="linha"><span>${esc(x.cut_title||'Corte')} · ${esc(x.author_name||'Patrões')}<br><span class="sub">Para: ${esc(nomesDestinatariosSugestao(x))}</span></span><b>${x.status==='accepted'?'Aceita ✓':'Recusada'}</b></div>`).join(''):''}
     </div>`;
     if(podePatroes())area.insertAdjacentHTML('beforeend',decisaoHtml);
     else area.innerHTML=decisaoHtml;
@@ -4980,9 +5155,14 @@ function desenharSugestoesPacotes(){
 }
 window.enviarSugestaoPacotes=async cutId=>{
   if(!podePatroes())return bloqueioPop('Só Patrões e o administrador enviam sugestão de pacotes. Obrigado.');
-  const corteSug=cortes.find(x=>x.id===cutId);if(corteSug&&bloqueioCortePago(corteSug,'Sugerir pacotes'))return;
+  const corte=cortesAtualESeguinte().find(x=>x.id===cutId);
+  if(!corte)return bloqueioPop('Este corte não está na semana atual nem na semana seguinte. Atualize a página e escolha um corte dessas semanas. Obrigado.');
+  if(bloqueioCortePago(corte,'Sugerir pacotes'))return;
   const card=document.querySelector(`[data-sugestao-corte="${CSS.escape(cutId)}"]`);
   if(!card)return;
+  const recipientIds=[...card.querySelectorAll('[data-gerente-destinatario]:checked')]
+    .map(x=>x.dataset.gerenteDestinatario);
+  if(!recipientIds.length)return toast('Escolha pelo menos um gerente para receber e decidir esta sugestão.');
   const items=[];
   for(const box of card.querySelectorAll('[data-pacote-sugerido]')){
     if(!box.querySelector('.marcar-sugerido').checked)continue;
@@ -4994,24 +5174,27 @@ window.enviarSugestaoPacotes=async cutId=>{
       original_qty:original,suggested_qty:qtd,remainder_qty:original-qtd});
   }
   if(!items.length)return toast('Marque pelo menos um pacote para sugerir.');
-  const corte=cortes.find(c=>c.id===cutId);
+  const nomes=recipientIds.map(id=>(gerentesSugestao.find(g=>g.id===id)||{}).full_name||'gerente escolhido');
+  if(!await confirmar('Enviar sugestão',
+    'Enviar a sugestão de “'+corte.title+'” para '+nomes.join(', ')+'? Só esse(s) gerente(s) vê(em), recebe(m) aviso e decide(m). O João Administrador recebe uma cópia. A seleção real ainda não muda.',
+    'Enviar aos escolhidos'))return;
   const {error}=await sb.from('package_suggestions').insert({
     cut_id:cutId,author_id:eu.id,author_name:perfil.full_name,
-    cut_title:corte?corte.title:'Corte',items});
-  if(error)return toast(/package_suggestions|relation|schema cache/i.test(error.message||'')
-    ?'Não enviou: falta rodar o SQL novo dos Patrões no banco. A seleção real não mudou.'
+    cut_title:corte.title,items,recipient_ids:recipientIds});
+  if(error)return toast(/recipient_|package_suggestions|relation|schema cache/i.test(error.message||'')
+    ?'Não enviou: falta rodar o SQL da versão 88 no banco. A seleção real não mudou.'
     :traduzErro(error.message));
-  toast('Sugestão enviada ao gerente ✓ A seleção real ainda não mudou.');
+  toast('Sugestão enviada para '+nomes.join(', ')+' ✓ Cópia para o João Administrador. A seleção real ainda não mudou.');
   carregarTudo(true);
 };
 window.decidirSugestaoPacotes=async(id,aceitar)=>{
-  if(!ehGerente())return bloqueioPop('Só o administrador e o gerente de produção decidem sugestão de pacotes. Obrigado.');
+  if(!ehGerente())return bloqueioPop('Só o gerente escolhido, ou o Administrador na cópia dele, decide sugestão de pacotes. Obrigado.');
   const sug=sugestoesPacotes.find(x=>x.id===id);
   if(aceitar&&sug){const corteSug=cortes.find(x=>x.id===sug.cut_id)||cortesTodas.find(x=>x.id===sug.cut_id);if(corteSug&&bloqueioCortePago(corteSug,'Aceitar sugestão de pacotes'))return;}
   if(aceitar&&!await confirmar('Aceitar sugestão','Aplicar a sugestão em “'+((sug&&sug.cut_title)||'corte')+'”? Pacote inteiro entra selecionado. Metade/quantidade menor divide e o resto fica preservado sem selecionar.','Aceitar e aplicar'))return;
   const {error}=await sb.rpc('decide_package_suggestion',{p_suggestion_id:id,p_accept:!!aceitar});
   if(error)return toast(/decide_package_suggestion|function|schema cache/i.test(error.message||'')
-    ?'Não decidiu: falta rodar o SQL novo dos Patrões no banco.'
+    ?'Não decidiu: falta rodar o SQL da versão 88 no banco.'
     :traduzErro(error.message));
   toast(aceitar?'Sugestão aceita e aplicada ✓':'Sugestão recusada. Seleção real mantida.');
   carregarTudo(true);
@@ -5153,11 +5336,13 @@ function montarSemanaDestino(){
   const atual=semanaAtual();
   semanaDestinoLancamento={...atual};
   const box=$('semanaDestinoLancamento');if(!box)return;
-  box.innerHTML=proximasQuatroSemanas(atual).map((info,i)=>
+  // v88: Patrões lançam na semana atual ou na seguinte; gerente/João
+  // continuam podendo deixar lançado nas próximas quatro semanas.
+  const opcoes=ehPatroes()?infosSemanaAtualESeguinte():proximasQuatroSemanas(atual);
+  box.innerHTML=opcoes.map((info,i)=>
     `<button type="button" data-semana-destino="${i}" class="${i===0?'sel':''}" aria-pressed="${i===0}">
-      Semana ${info.week_no} ${MESES[info.month-1]}<small>${i===0?'Semana atual':info.year!==atual.year?String(info.year):'Deixar lançado para depois'}</small>
+      Semana ${info.week_no} ${MESES[info.month-1]}<small>${i===0?'Semana atual':ehPatroes()&&i===1?'Semana seguinte':info.year!==atual.year?String(info.year):'Deixar lançado para depois'}</small>
     </button>`).join('');
-  const opcoes=proximasQuatroSemanas(atual);
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     semanaDestinoLancamento={...opcoes[+b.dataset.semanaDestino]};
     box.querySelectorAll('button').forEach(x=>{const sel=x===b;x.classList.toggle('sel',sel);x.setAttribute('aria-pressed',String(sel));});
@@ -5202,6 +5387,7 @@ function atualizarTotalLanc(){
 $('btnSelTodosLanc').onclick=()=>{[...$('linhasPacotes').children].forEach(d=>d.querySelector('.vai-fazer').checked=true);atualizarTotalLanc();};
 $('btnSelNenhumLanc').onclick=()=>{[...$('linhasPacotes').children].forEach(d=>d.querySelector('.vai-fazer').checked=false);atualizarTotalLanc();};
 $('btnLancar').onclick=async()=>{
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção nem Patrões. Essa função está desabilitada por enquanto. Obrigado.');
   const titulo=$('corteTitulo').value.trim();
   const linhas=[...$('linhasPacotes').children].map(d=>({size:+d.dataset.tamanho,qty:+d.querySelector('.qtd').value,
       selected:d.querySelector('.vai-fazer')?d.querySelector('.vai-fazer').checked:true}))
@@ -5215,13 +5401,18 @@ $('btnLancar').onclick=async()=>{
   catch(e){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(e.message))}</div>`;}
   if(semanaDestino.locked&&!ehDono()){$('btnLancar').disabled=false;
     return bloqueioPop('Essa semana está travada: só o João (administrador) lança corte nela, ou escolha outra semana. Obrigado.');}
+  if(ehPatroes()&&!infosSemanaAtualESeguinte().some(i=>i.year===semanaDestino.year&&i.month===semanaDestino.month&&i.week_no===semanaDestino.week_no)){
+    $('btnLancar').disabled=false;
+    return bloqueioPop('Patrões lançam corte na semana atual ou na semana seguinte. Escolha uma dessas semanas. Obrigado.');}
   const {data:corte,error}=await inserirCorte({week_id:semanaDestino.id,title:titulo,photo_data:foto,
     photos_data:fotosCorte.length?JSON.stringify(fotosCorte):null,cut_date:$('corteData').value||null,
     target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
     status:statusLancamento,ordem:await proximaOrdem(semanaDestino.id)});
   if(error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(error.message))}</div>`;}
-  await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l})));
-  await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:bonusPadrao.valor||0,people:bonusPadrao.pessoas||6});
+  const rp=await sb.from('packages').insert(linhas.map(l=>({cut_id:corte.id,...l})));
+  if(rp.error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">O corte entrou, mas os pacotes não salvaram: ${esc(traduzErro(rp.error.message))} Edite o corte para conferir.</div>`;}
+  const rb=await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:bonusPadrao.valor||0,people:bonusPadrao.pessoas||6});
+  if(rb.error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">Corte e pacotes entraram, mas o bônus padrão não salvou: ${esc(traduzErro(rb.error.message))}</div>`;}
   $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
   $('corteTitulo').value='';$('corteData').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
   modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” entrou na <b>Semana ${semanaDestino.week_no} ${MESES[semanaDestino.month-1]} ${semanaDestino.year}</b> e já aparece para toda a equipe.</p>
@@ -5231,19 +5422,23 @@ $('btnLancar').onclick=async()=>{
 };
 function desenharCortesFuturos(){
   const box=$('cortesFuturos');if(!box)return;
-  if(!ehGerente()){box.innerHTML='';return;}
+  if(!podeEditarCortes()){box.innerHTML='';return;}
   const atual=semanaAtual();
   const chave=w=>w.year*10000+w.month*100+w.week_no;
-  const semanasFuturas=semanasTodas.filter(w=>chave(w)>chave(atual));
+  // v88: Patrões veem/editam a semana seguinte; gerente/João veem futuras.
+  const seguinte=infoProximaSemana(atual);
+  const semanasFuturas=semanasTodas.filter(w=>ehPatroes()
+    ?(w.year===seguinte.year&&w.month===seguinte.month&&w.week_no===seguinte.week_no)
+    :chave(w)>chave(atual));
   const idsFuturos=new Set(semanasFuturas.map(w=>w.id));
   const futuros=ordenarCortes(cortesTodas.filter(c=>idsFuturos.has(c.week_id)));
   if(!futuros.length){box.innerHTML='';return;}
-  box.innerHTML='<h2 class="titulo-pagina">Cortes de semanas futuras</h2><div class="card"><p class="pequeno-txt">Corte lançado para depois fica guardado aqui. Se abrir tempo, traga para a semana atual sem lançar de novo.</p><div class="cortes-futuros">'
+  box.innerHTML='<h2 class="titulo-pagina">'+(ehPatroes()?'Cortes da semana seguinte':'Cortes de semanas futuras')+'</h2><div class="card"><p class="pequeno-txt">'+(ehPatroes()?'Todos os cortes já lançados para a semana seguinte ficam aqui, em qualquer status. Você pode editar ou trazer para a semana atual sem lançar de novo.':'Corte lançado para depois fica guardado aqui. Se abrir tempo, traga para a semana atual sem lançar de novo.')+'</p><div class="cortes-futuros">'
     +futuros.map(c=>{
       const w=semanasTodas.find(x=>x.id===c.week_id);
       const ps=pacotesTodas.filter(p=>p.cut_id===c.id);
       const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0),tot=ps.reduce((a,p)=>a+p.qty,0);
-      return `<div class="corte-futuro"><h3>${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</h3>${htmlAvisoTravaPago(c)}
+      return `<div class="corte-futuro"><h3>${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</h3><div class="sub">${esc(rotuloSemanaCorte(c))}${posicaoFilaCorte(c)?' · '+esc(posicaoFilaCorte(c)):''}</div>${htmlAvisoTravaPago(c)}
         <div>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}${w.locked?' · travada':''}</div>
         <div class="pequeno-txt">${sel.toLocaleString('pt-BR')} selecionadas de ${tot.toLocaleString('pt-BR')} peças · ${ps.length} pacote(s)</div>
         <div class="acoes"><button class="btn verde" type="button" ${corteTravadoPago(c)?'disabled':''} onclick="trazerCorteParaSemanaAtual('${c.id}')">${corteTravadoPago(c)?'🔒 Pago/travado':'Trazer para a semana atual'}</button>
@@ -5251,7 +5446,7 @@ function desenharCortesFuturos(){
     }).join('')+'</div></div>';
 }
 window.trazerCorteParaSemanaAtual=async id=>{
-  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção nem Patrões. Não pode editar essa parte. Muito obrigado.');
   const c=cortesTodas.find(x=>x.id===id);if(!c)return;
   if(bloqueioCortePago(c,'Mover de semana'))return;
   const origem=semanasTodas.find(w=>w.id===c.week_id);
@@ -5297,9 +5492,7 @@ function ligarLinhasEditarCorte(){
   atualizar();
 }
 window.editarCorte=async id=>{
-  if(!ehGerente())return bloqueioPop(ehPatroes()
-    ?'Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.'
-    :'Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção nem Patrões. Essa função está desabilitada por enquanto. Obrigado.');
   const corteLocal=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id);
   if(corteLocal&&bloqueioCortePago(corteLocal,'Editar nome e pacotes'))return;
   modal('<h2>Editar corte</h2><p style="margin-top:8px">Carregando corte e pacotes…</p>');
@@ -5355,12 +5548,8 @@ window.editarCorte=async id=>{
 function desenharCortes(){
   const el=$('listaCortes');
   const restrita=$('notinhaRestrita');
-  if(ehPatroes()){
-    if(restrita){restrita.classList.remove('oculto');
-      restrita.innerHTML='<div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.</div></div>';}
-    el.innerHTML='';const fut=$('cortesFuturos');if(fut)fut.innerHTML='';
-    return;
-  }
+  // v88: Notinha liberada para Patrões lançarem e editarem como gerente,
+  // respeitando semana travada e corte pago travado.
   if(restrita){restrita.classList.add('oculto');restrita.innerHTML='';}
   desenharCortesFuturos();
   if(!cortes.length){el.innerHTML='<div class="card"><p>Nenhum corte lançado nesta semana ainda.</p></div>';return;}
@@ -5381,27 +5570,27 @@ function desenharCortes(){
       <div class="sub">${dataCorte}${bCorte&&Number(bCorte.bonus_per_piece)>0?' · bônus '+dinheiro(bCorte.bonus_per_piece)+' por peça':''}</div></div>
       <div class="corte-total"><div class="num">${sel.toLocaleString('pt-BR')}</div><div class="un">peças</div></div>
       <span class="corte-seta">⌄</span></summary><div class="corte-detalhe">
-      ${htmlAvisoTravaPago(c)}${ehGerente()?`<div class="ordem-corte"><span class="pos">${i+1}º na fila</span>
+      ${htmlAvisoTravaPago(c)}${podeEditarCortes()?`<div class="ordem-corte"><span class="pos">${i+1}º na fila</span>
         <button type="button" class="btn sec pequeno" ${i===0?'disabled':''} onclick="moverCorte('${c.id}',-1)" ${travadoPago?'disabled':''}>↑ Subir</button>
         <button type="button" class="btn sec pequeno" ${i===cortes.length-1?'disabled':''} onclick="moverCorte('${c.id}',1)" ${travadoPago?'disabled':''}>↓ Descer</button></div>`:''}
-      ${ehGerente()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
+      ${podeEditarCortes()?`<div class="escolha status-corte">${Object.keys(ROTULO_STATUS).map(st=>
         `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" ${travadoPago?'disabled':''} onclick="mudarStatusCorte('${c.id}','${st}')">${ROTULO_STATUS[st]}</button>`).join('')}</div>`:''}
       ${c.cut_date?`<div class="sub">Data da notinha: ${c.cut_date.split('-').reverse().join('/')}</div>`:''}
       ${c.tem_foto?`<button class="btn sec" style="margin-top:10px" onclick="verFoto('${c.id}')">Ver foto da notinha</button>`:''}
       ${c.tem_foto_pronto?`<button class="btn sec" style="margin-top:10px" onclick="verFotoCortePronto('${c.id}')">✅ Ver foto do corte pronto</button>`:''}
-      ${ehGerente()&&statusDoCorte(c)!=='finalizado'?`<button class="btn verde" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="iniciarCortePronto('${c.id}')">${travadoPago?'🔒 Pago/travado':'📷 Corte pronto'}</button>`:''}
+      ${podeEditarCortes()&&statusDoCorte(c)!=='finalizado'?`<button class="btn verde" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="iniciarCortePronto('${c.id}')">${travadoPago?'🔒 Pago/travado':'📷 Corte pronto'}</button>`:''}
       ${meta}
-      ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${ehGerente()&&!travadoPago?'':'disabled'}
+      ${ps.map(p=>`<label class="pacote"><input type="checkbox" ${p.selected?'checked':''} ${podeEditarCortes()&&!travadoPago?'':'disabled'}
         onchange="alternarPacote('${p.id}',this.checked)">
         <span class="tam">Tam. ${p.size}</span><span>${p.qty} peças</span>
-        ${ehGerente()?`<button type="button" class="btn pequeno perigo" ${travadoPago?'disabled':''} onclick="event.preventDefault();apagarPacote('${p.id}')">Apagar pacote</button>`:''}</label>`).join('')}
-      ${ehGerente()?`<button class="btn sec pequeno" ${travadoPago?'disabled':''} onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
+        ${podeEditarCortes()?`<button type="button" class="btn pequeno perigo" ${travadoPago?'disabled':''} onclick="event.preventDefault();apagarPacote('${p.id}')">Apagar pacote</button>`:''}</label>`).join('')}
+      ${podeEditarCortes()?`<button class="btn sec pequeno" ${travadoPago?'disabled':''} onclick="selecionarTodos('${c.id}')">Selecionar todos</button>`:''}
       <div class="linha"><span>Selecionado</span><b>${sel} peças</b></div>
       <div class="linha"><span>Resto (não selecionado)</span><b>${tot-sel} peças</b></div>
-      ${ehGerente()?`<button class="btn sec pequeno" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="editarCorte('${c.id}')">${travadoPago?'🔒 Pago/travado':'✏️ Editar corte'}</button>`:''}
-      ${ehGerente()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="passarResto('${c.id}')">${travadoPago?'🔒 Pago/travado':'Passar resto'}</button>`:''}
-      ${ehGerente()?`<button class="btn perigo pequeno" style="margin-top:10px" ${cortePago(c)?'disabled':''} onclick="removerCorte('${c.id}')">${cortePago(c)?'🔒 Pago: desfazer antes de remover':'Remover corte'}</button>`
-        :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
+      ${podeEditarCortes()?`<button class="btn sec pequeno" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="editarCorte('${c.id}')">${travadoPago?'🔒 Pago/travado':'✏️ Editar corte'}</button>`:''}
+      ${podeEditarCortes()&&tot>sel?`<button class="btn pequeno" style="margin-top:10px" ${travadoPago?'disabled':''} onclick="passarResto('${c.id}')">${travadoPago?'🔒 Pago/travado':'Passar resto'}</button>`:''}
+      ${podeEditarCortes()?`<button class="btn perigo pequeno" style="margin-top:10px" ${cortePago(c)?'disabled':''} onclick="removerCorte('${c.id}')">${cortePago(c)?'🔒 Pago: desfazer antes de remover':'Remover corte'}</button>`
+        :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção nem Patrões. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div></details>`;}).join('');
 }
 // ---------- Corte pronto com foto + Smart Jeans ----------
@@ -5409,7 +5598,7 @@ function desenharCortes(){
 // na tela. Ao confirmar, o próximo da fila passa sozinho para Em andamento.
 let _corteProntoId=null,_fotoCortePronto=null,_resumoCortePronto='';
 window.iniciarCortePronto=id=>{
-  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const cortePronto=cortes.find(x=>x.id===id);if(cortePronto&&bloqueioCortePago(cortePronto,'Concluir corte'))return;
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) conclui corte nela, ou destrave a semana. Obrigado.');
   _corteProntoId=id;_fotoCortePronto=null;_resumoCortePronto='';
@@ -5515,7 +5704,7 @@ window.verFotoCortePronto=async id=>{
 };
 
 window.mudarStatusCorte=async(id,novo)=>{
-  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const c=cortes.find(x=>x.id===id);if(!c||statusDoCorte(c)===novo)return;
   if(bloqueioCortePago(c,'Mudar status'))return;
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda o status nela, ou destrave a semana. Obrigado.');
@@ -5541,7 +5730,7 @@ window.mudarStatusCorte=async(id,novo)=>{
   carregarTudo(true);
 };
 window.moverCorte=async(id,direcao)=>{
-  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda a ordem nela, ou destrave a semana. Obrigado.');
   const i=cortes.findIndex(x=>x.id===id),j=i+direcao;
   if(i<0||j<0||j>=cortes.length)return;
@@ -5592,9 +5781,9 @@ window.verFoto=async id=>{
       <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
   }
 };
-window.alternarPacote=async(id,sel)=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const pacote=pacotes.find(x=>x.id===id);const cortePacote=pacote&&cortes.find(x=>x.id===pacote.cut_id);if(cortePacote&&bloqueioCortePago(cortePacote,'Marcar ou desmarcar pacote')){carregarTudo(true);return;}const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
+window.alternarPacote=async(id,sel)=>{if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const pacote=pacotes.find(x=>x.id===id);const cortePacote=pacote&&cortes.find(x=>x.id===pacote.cut_id);if(cortePacote&&bloqueioCortePago(cortePacote,'Marcar ou desmarcar pacote')){carregarTudo(true);return;}const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
   if(error)toast(traduzErro(error.message));carregarTudo(true);};
-window.selecionarTodos=async id=>{if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const corteSel=cortes.find(x=>x.id===id);if(corteSel&&bloqueioCortePago(corteSel,'Selecionar pacotes'))return;await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
+window.selecionarTodos=async id=>{if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const corteSel=cortes.find(x=>x.id===id);if(corteSel&&bloqueioCortePago(corteSel,'Selecionar pacotes'))return;await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
 function infoProximaSemana(s){
   if(s.week_no<4)return{year:s.year,month:s.month,week_no:s.week_no+1};
   if(s.month<12)return{year:s.year,month:s.month+1,week_no:1};
@@ -5614,7 +5803,7 @@ function titulosParte(titulo){
   return{original:m?titulo:montar(1),novo:montar(atual+1),parteNova:atual+1};
 }
 window.passarResto=async id=>{
-  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const c=cortes.find(x=>x.id===id);if(!c)return;
   if(bloqueioCortePago(c,'Passar resto'))return;
   const naoSel=pacotesDoCorte(id).filter(p=>!p.selected);
@@ -5690,7 +5879,7 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
   if(cortePago(c)){bloqueioPop('🔒 Corte pago não pode ser apagado. Patrões ou o administrador precisam desfazer o pagamento antes. Obrigado.');return false;}
   // Administrador e gerente apagam corte de qualquer pessoa. Semana travada: só o administrador
   // (o banco também barra o gerente em semana travada).
-  if(!ehGerente()){bloqueioPop('Só o administrador e o gerente de produção apagam corte. Obrigado.');return false;}
+  if(!podeEditarCortes()){bloqueioPop('Só o administrador, o gerente de produção e os Patrões apagam corte. Obrigado.');return false;}
   if(semanaDoCorte&&semanaDoCorte.locked&&!ehDono()){
     bloqueioPop('Semana travada: só o João (administrador) apaga corte nela, ou destrave a semana. Obrigado.');return false;}
   const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
@@ -5726,7 +5915,7 @@ window.removerCorte=async id=>{
   await apagarCorteConfirmado(c,pacotesDoCorte(id),bonus[id],semana);
 };
 window.apagarPacote=async id=>{
-  if(!ehGerente())return bloqueioPop('Só o administrador e o gerente de produção apagam pacote. Obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Só o administrador, o gerente de produção e os Patrões apagam pacote. Obrigado.');
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) apaga nela, ou destrave a semana. Obrigado.');
   const p=pacotes.find(x=>x.id===id);if(!p)return;
   const c=cortes.find(x=>x.id===p.cut_id);
@@ -5745,7 +5934,7 @@ window.apagarPacote=async id=>{
 };
 // Cortes de qualquer semana (teste/erro antigo): gerente/administrador abrem pelo histórico e apagam.
 window.verCortesSemana=async weekId=>{
-  if(!ehGerente())return bloqueioPop('Só o administrador e o gerente de produção veem isso. Obrigado.');
+  if(!podeEditarCortes())return bloqueioPop('Só o administrador, o gerente de produção e os Patrões veem isso. Obrigado.');
   const w=semanasTodas.find(x=>x.id===weekId);if(!w)return;
   modal('<h2>Carregando cortes…</h2>');
   let {data:cs,error:erroCs}=await sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',weekId).order('created_at');
@@ -5876,15 +6065,13 @@ function montarTextoResumoWhatsApp(incluirGanho){
     +(cortes.length?'\n':'')+`Total: ${num(totalSemana())} peças`;
   if(!incluirGanho)return txt;
   if(ehPatroes()){
-    let totalEquipe=0,pagoEquipe=0;
+    const resumo=resumoPagamentoPatroes();
     txt+='\n\nPagamento da equipe (total, sem salário de ninguém):';
-    cortes.forEach(c=>{const v=totalEquipeDoCorte(c)||0;totalEquipe+=v;
-      if(cortePago(c))pagoEquipe+=v;
-      txt+=`\n• ${c.title}: ${dinheiro(v)} — ${textoPagamentoCorte(c)}`;});
+    cortes.forEach(c=>{const v=totalEquipeDoCorte(c);
+      txt+=`\n• ${c.title}: ${textoTotalPagamento(v)} — ${textoPagamentoCorte(c)}`;});
     const diaria=folhaPatroes?Number(folhaPatroes.diaria_semana_total||0):0;
-    txt+=`\nTotal dos cortes: ${dinheiro(totalEquipe)}`
-      +`\nJá pago: ${dinheiro(pagoEquipe)}`
-      +`\nFalta pagar: ${dinheiro(Math.max(0,totalEquipe-pagoEquipe))}`
+    txt+=`\nJá pago: ${textoTotalPagamento(resumo.jaPago)}`
+      +`\nFalta pagar (em andamento/finalizados): ${textoTotalPagamento(resumo.faltaPagar)}`
       +(diaria>0?`\nDiária/semana separada dos cortes: ${dinheiro(diaria)}`:'');
     return txt;
   }
@@ -6054,7 +6241,7 @@ function desenharHistorico(){
         <div class="hist-detalhe">${estado}${w.locked?' · travada':''}${escolha}${w.goal?' · meta '+w.goal.toLocaleString('pt-BR'):''}</div>
         <div class="hist-detalhe">${ehPatroes()?'Já pago à equipe':'Meu recebido'}: <b>${dinheiro(w.recebido||0)}</b> · ${ehPatroes()?'Falta pagar':'Falta receber'}: <b>${dinheiro(w.falta||0)}</b></div>
         <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>esc(c.title)+' ('+(cortePago(c)?'Pago ✓':'A receber')+')').join(' · '):'Nenhum corte lançado.'}</div>
-        ${ehGerente()?`<button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}</div>`;
+        ${podeEditarCortes()?`<button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}</div>`;
     }).join('');
     return `<div class="hist-mes"><div class="hist-mes-cab"><h3>${MESES[m.month-1]} ${m.year}</h3>
       <span class="hist-mes-total">${m.pecas.toLocaleString('pt-BR')} peças · ${dinheiro(m.ganho)}${ehPatroes()?' equipe':''}</span></div>${semanasHtml}</div>`;
@@ -6064,67 +6251,76 @@ function desenharHistorico(){
 
 function htmlPagamentoCortes(){
   if(!podePatroes()&&!ehGerente())return '';
-  const comTotal=podePatroes();
-  const selecionados=cortes.filter(c=>cortesSelecionadosPagamento.has(c.id)&&!cortePago(c));
-  const totalSelecionado=selecionados.reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0);
-  const totalSemana=cortes.reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0);
-  const jaPago=cortes.filter(cortePago).reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0);
+  const resumo=resumoPagamentoPatroes();
+  const selecionados=resumo.selecionados;
+  const folhaIndisponivel=podePatroes()&&(!folhaPatroes||resumo.jaPago===null||resumo.faltaPagar===null);
+  const comTotal=podePatroes()&&!folhaIndisponivel;
   const diaria=folhaPatroes?Number(folhaPatroes.diaria_semana_total||0):0;
-  return `<div class="card pagamento-card"><h2>${comTotal?'Pagamento dos cortes · Patrões':'Organizar pagamento dos cortes'}</h2>
-    <p class="pequeno-txt">${comTotal
-      ?'Selecione um, dois, vários ou todos os cortes que vão pagar agora. O total é da equipe inteira. Confirmar marca Pago com data e quem confirmou e 🔒 trava só os cortes selecionados; o que ficar de fora continua A receber e editável.'
-      :'Você pode organizar e marcar pago; ao confirmar, o corte trava. Gerente não desbloqueia, não reconfirma e não desfaz pagamento: isso é só Patrões ou administrador. Salário e total da equipe continuam só com Patrões e o administrador.'}</p>
+  return `<div class="card pagamento-card"><h2>${podePatroes()?'Pagamento dos cortes · Patrões':'Organizar pagamento dos cortes'}</h2>
+    <p class="pequeno-txt">${podePatroes()
+      ?'Corte já pago fica com a caixinha marcada e soma em <b>Já pago</b>, mas não entra em <b>Selecionado agora</b> nem pode pagar de novo. Selecione um, dois, vários ou todos os cortes <b>em andamento ou finalizados</b> que vão pagar agora; <b>Falta pagar</b> soma esses cortes ainda não pagos. Próximo da fila entra quando estiver em andamento ou finalizado. Confirmar trava só os selecionados.'
+      :'Você pode organizar e marcar pago corte em andamento ou finalizado; ao confirmar, o corte trava. Corte já pago fica com a caixinha marcada. Gerente não desbloqueia, não reconfirma e não desfaz pagamento: isso é só Patrões ou administrador. Salário e total da equipe continuam só com Patrões e o administrador.'}</p>
     <div class="acoes">
-      <button class="btn sec" type="button" onclick="selecionarPagamentos(true)">Selecionar todos a receber</button>
+      <button class="btn sec" type="button" onclick="selecionarPagamentos(true)">Selecionar todos em andamento/finalizados</button>
       <button class="btn sec" type="button" onclick="selecionarPagamentos(false)">Limpar seleção</button>
     </div>
     <div class="pagamento-lista">${cortes.length?cortes.map(c=>{
-      const pago=cortePago(c),total=totalEquipeDoCorte(c);
+      const pago=cortePago(c),pagavel=cortePagavelAgora(c),total=totalEquipeDoCorte(c);
+      const marcado=pago||(pagavel&&cortesSelecionadosPagamento.has(c.id));
       return `<div class="pagamento-corte">
         <input type="checkbox" data-pagamento-corte="${c.id}"
-          ${cortesSelecionadosPagamento.has(c.id)&&!pago?'checked':''} ${pago?'disabled':''}
+          ${marcado?'checked':''} ${pago||!pagavel?'disabled':''}
           onchange="alternarSelecaoPagamento('${c.id}',this.checked)"
-          aria-label="Selecionar ${esc(c.title)} para pagar">
+          aria-label="${pago?'Já pago: ':pagavel?'Selecionar para pagar: ':'Ainda não pagável: '}${esc(c.title)}">
         <div><div class="nome">${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</div>
         <div class="detalhe">${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças selecionadas
-          ${comTotal?' · total da equipe <b>'+dinheiro(total||0)+'</b>':''}
-          <br>${esc(textoPagamentoCorte(c))}</div>
+          ${podePatroes()?(total!==null?' · total da equipe <b>'+dinheiro(total)+'</b>':' · total da equipe <b>indisponível até carregar salários</b>'):''}
+          <br>${esc(textoPagamentoCorte(c))}
+          ${!pago&&!pagavel?'<br>Próximo da fila: entra em <b>Falta pagar</b> e pode selecionar quando estiver em andamento ou finalizado.':''}</div>
         ${pago?htmlAvisoTravaPago(c):''}
         ${pago&&podePatroes()?`<button class="btn pequeno sec" type="button" style="margin-top:8px"
           onclick="desfazerPagamentoCorte('${c.id}')">Desfazer pagamento e destravar</button>`:''}
         ${pago&&!podePatroes()?'<div class="detalhe" style="margin-top:8px">Desbloquear, reconfirmar ou desfazer: só Patrões ou o administrador.</div>':''}
         </div></div>`;}).join('')
       :'<p>Nenhum corte nesta semana ainda.</p>'}</div>
-    ${comTotal?`<div class="pagamento-totais">
+    ${podePatroes()?`<div class="pagamento-totais">
       <div class="pagamento-total"><div class="rot">Selecionado agora</div>
-        <div class="val" id="pagamentoTotalSelecionado">${dinheiro(totalSelecionado)}</div></div>
-      <div class="pagamento-total"><div class="rot">Já pago</div><div class="val">${dinheiro(jaPago)}</div></div>
+        <div class="val" id="pagamentoTotalSelecionado">${textoTotalPagamento(resumo.selecionadoAgora)}</div></div>
+      <div class="pagamento-total"><div class="rot">Já pago</div><div class="val">${textoTotalPagamento(resumo.jaPago)}</div></div>
       <div class="pagamento-total"><div class="rot">Falta pagar</div>
-        <div class="val">${dinheiro(Math.max(0,totalSemana-jaPago))}</div></div>
+        <div class="val">${textoTotalPagamento(resumo.faltaPagar)}</div></div>
     </div>
+    ${folhaIndisponivel?'<p class="pequeno-txt" style="margin-top:10px"><b>Totais indisponíveis:</b> os salários ainda não carregaram, então não mostro R$ 0,00 como se fosse a conta. Carregue os salários para conferir Já pago e Falta pagar.</p>':''}
     ${diaria>0?`<p class="pequeno-txt" style="margin-top:10px">Diária/semana de quem recebe assim fica separada dos cortes: <b>${dinheiro(diaria)}</b> nesta semana. Marcar um corte como pago não marca a diária/semana como paga.</p>`:''}`:''}
     <button class="btn bloco verde" type="button" id="btnConfirmarPagamento"
-      onclick="confirmarPagamentoSelecionado()" ${selecionados.length?'':'disabled'}>
-      Confirmar pagamento de ${selecionados.length} corte${selecionados.length===1?'':'s'}${comTotal?' · '+dinheiro(totalSelecionado):''}</button>
+      onclick="confirmarPagamentoSelecionado()" ${selecionados.length&&(!podePatroes()||resumo.selecionadoAgora!==null)?'':'disabled'}>
+      Confirmar pagamento de ${selecionados.length} corte${selecionados.length===1?'':'s'}${podePatroes()?' · '+textoTotalPagamento(resumo.selecionadoAgora):''}</button>
   </div>`;
 }
 window.selecionarPagamentos=todos=>{
   cortesSelecionadosPagamento=todos
-    ?new Set(cortes.filter(c=>!cortePago(c)).map(c=>c.id)):new Set();
+    ?new Set(cortes.filter(cortePagavelAgora).map(c=>c.id)):new Set();
   if(podePatroes())desenharPatrao();else desenharCostureiro();
 };
 window.alternarSelecaoPagamento=(id,marcado)=>{
+  const corte=cortes.find(c=>c.id===id);
+  if(!corte||!cortePagavelAgora(corte)){
+    cortesSelecionadosPagamento.delete(id);
+    if(corte&&cortePago(corte))toast('Este corte já está pago e marcado em Já pago. Não entra em Selecionado agora.');
+    else if(corte)toast('Próximo da fila ainda não entra em Selecionado agora. Selecione quando estiver em andamento ou finalizado.');
+    if(podePatroes())desenharPatrao();else desenharCostureiro();
+    return;
+  }
   if(marcado)cortesSelecionadosPagamento.add(id);
   else cortesSelecionadosPagamento.delete(id);
-  const selecionados=cortes.filter(c=>cortesSelecionadosPagamento.has(c.id)&&!cortePago(c));
-  const total=selecionados.reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0);
+  const resumo=resumoPagamentoPatroes();
   const campo=$('pagamentoTotalSelecionado');
-  if(campo)campo.textContent=dinheiro(total);
+  if(campo)campo.textContent=textoTotalPagamento(resumo.selecionadoAgora);
   const btn=$('btnConfirmarPagamento');
-  if(btn){btn.disabled=!selecionados.length;
-    btn.textContent='Confirmar pagamento de '+selecionados.length+' corte'
-      +(selecionados.length===1?'':'s')
-      +(podePatroes()?' · '+dinheiro(total):'');}
+  if(btn){btn.disabled=!resumo.selecionados.length||(podePatroes()&&resumo.selecionadoAgora===null);
+    btn.textContent='Confirmar pagamento de '+resumo.selecionados.length+' corte'
+      +(resumo.selecionados.length===1?'':'s')
+      +(podePatroes()?' · '+textoTotalPagamento(resumo.selecionadoAgora):'');}
 };
 async function enviarPagamentoCortes(ids,pago){
   const {data,error}=await sb.rpc('set_cut_payments',
@@ -6170,7 +6366,7 @@ function htmlConferenciaPagamento(selecionados){
       +(f&&Number(f.faltaram||0)>0
         ?' · faltaram '+Number(f.faltaram)+' (bônus dividido por '
           +Number(f.participantes||1)+' participantes)':'')
-      +' · equipe '+dinheiro(totalEquipeDoCorte(c)||0)+'</li>';}).join('');
+      +' · equipe '+textoTotalPagamento(totalEquipeDoCorte(c))+'</li>';}).join('');
   const pessoasHtml=linhas.map(l=>`<div class="conferencia-pessoa">
       <div class="nome">${esc(l.nome)}</div>
       <div class="detalhe">Neste pagamento: <b>${dinheiro(l.valor)}</b>
@@ -6193,12 +6389,15 @@ function htmlConferenciaPagamento(selecionados){
 window.confirmarPagamentoSelecionado=async()=>{
   if(!podePatroes()&&!ehGerente())
     return bloqueioPop('Só Patrões, administrador ou gerente de produção mexem no pagamento. Obrigado.');
-  const selecionados=cortes.filter(c=>cortesSelecionadosPagamento.has(c.id)&&!cortePago(c));
-  if(!selecionados.length)return toast('Selecione pelo menos um corte a receber.');
-  const total=selecionados.reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0);
+  const resumo=resumoPagamentoPatroes();
+  const selecionados=resumo.selecionados;
+  if(!selecionados.length)return toast('Selecione pelo menos um corte em andamento ou finalizado a receber. Corte já pago não entra em Selecionado agora.');
+  if(podePatroes()&&resumo.selecionadoAgora===null)
+    return toast('Carregue os salários antes de conferir e confirmar: total indisponível não é R$ 0,00.');
+  const total=resumo.selecionadoAgora||0;
   const lista=selecionados.map(c=>'<li><b>'+esc(c.title)+'</b> — '
     +pecasSelecionadas(c.id).toLocaleString('pt-BR')+' peças'
-    +(podePatroes()?' · equipe '+dinheiro(totalEquipeDoCorte(c)||0):'')+'</li>').join('');
+    +(podePatroes()?' · equipe '+textoTotalPagamento(totalEquipeDoCorte(c)):'')+'</li>').join('');
   if(podePatroes())modal(htmlConferenciaPagamento(selecionados));
   else modal(`<h2>Confirmar pagamento</h2>
     <p style="margin-top:8px">Marcar como <b>Pago</b> agora, com data e seu nome:</p>
@@ -6281,70 +6480,268 @@ function htmlContasSalario(p){
       Peças ${dinheiro(p.base_semana||0)} + bônus ${dinheiro(p.bonus_semana||0)} + extra ${dinheiro(p.extra_semana||0)} = <b>${dinheiro(p.ganho_cortes||0)}</b><br>
       Recebido <b>${dinheiro(p.recebido_cortes||0)}</b> · falta receber <b>${dinheiro(p.falta_cortes||0)}</b></div>`);
   }
-  if(p.pay_type==='diaria')linhas.push(`<div class="conta-corte"><span class="conta-titulo">Diária</span><br>${dinheiro(p.daily_value||0)} × 6 dias = <b>${dinheiro(p.valor_diaria_semana||0)}</b> (separada dos cortes).</div>`);
-  if(p.pay_type==='semana')linhas.push(`<div class="conta-corte"><span class="conta-titulo">Semana</span><br>Valor da semana = <b>${dinheiro(p.valor_diaria_semana||0)}</b> (separada dos cortes).</div>`);
+  if(p.category==='auxiliar')linhas.push('<div class="conta-corte">Auxiliar recebe diária/semana separada, sem bônus de costureiro.</div>');
+  if(p.pay_type==='diaria'||(p.category==='auxiliar'&&!(Number(p.weekly_value)>0)))
+    linhas.push(`<div class="conta-corte"><span class="conta-titulo">Diária</span><br>${dinheiro(p.daily_value||0)} × 6 dias = <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b> (separada dos cortes).</div>`);
+  else if(p.pay_type==='semana'||p.category==='auxiliar')
+    linhas.push(`<div class="conta-corte"><span class="conta-titulo">Semana</span><br>Valor da semana = <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b> (separada dos cortes).</div>`);
   return linhas.length?`<div class="contas-salario"><div class="conta-titulo">Contas explicadas</div>${linhas.join('')}</div>`:'';
+}
+
+function mensagemErroFolhaPatroes(){
+  const e=folhaPatroesErro||{},m=String(e.message||''),codigo=String(e.code||'');
+  if(/só Patrões|administrador veem salários|permission denied|42501/i.test(m+codigo))
+    return 'O banco recusou a folha porque esta conta não foi reconhecida como Patrões/administrador. Confira o cargo da conta e tente de novo.';
+  if(/patroes_payroll|function .* does not exist|schema cache|PGRST202/i.test(m+codigo))
+    return 'A função de salários não foi encontrada no banco. Avise o Arthur para conferir a publicação do SQL da versão 87.';
+  if(/column .* does not exist|42703/i.test(m+codigo))
+    return 'A função de salários encontrou uma coluna incompatível no banco. Avise o Arthur para rodar a correção da versão 87.';
+  if(/fetch|network|failed to fetch/i.test(m))
+    return 'Sem conexão para carregar os salários agora. Confira a internet e tente de novo.';
+  return 'Não consegui carregar os salários agora'+(codigo?' (erro '+codigo+')':'')
+    +'. Toque para tentar de novo; se continuar, avise o Arthur com esse código.';
+}
+window.tentarCarregarFolhaPatroes=async()=>{await carregarTudo(false);desenharPatrao();};
+const CARGOS_SALARIO=[
+  {id:'costureiro',titulo:'Costureiros',singular:'Costureiro'},
+  {id:'gerente',titulo:'Gerentes de produção',singular:'Gerente de produção'},
+  {id:'auxiliar',titulo:'Auxiliares',singular:'Auxiliar'}];
+function categoriaSalario(p){
+  return CARGOS_SALARIO.some(c=>c.id===(p&&p.category))?p.category:'gerente';
+}
+function resumoSalarios(lista){
+  const soma=campo=>Math.round(lista.reduce((a,p)=>a+(Number(p[campo])||0),0)*100)/100;
+  return {quantidade:lista.length,
+    totalPagar:Math.round(lista.reduce((a,p)=>a+totalPagarPessoa(p),0)*100)/100,
+    recebido:soma('recebido_cortes'),falta:soma('falta_cortes'),
+    diaria:Math.round(lista.reduce((a,p)=>a+valorDiariaSemanaPessoa(p),0)*100)/100,
+    ganhoSemana:Math.round(lista.reduce((a,p)=>a+(Number(p.ganho_cortes)||0)
+      +valorDiariaSemanaPessoa(p),0)*100)/100};
+}
+window.filtrarSalariosCargo=cargo=>{
+  if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem salários da equipe. Obrigado.');
+  filtroSalariosCargo=['todos',...CARGOS_SALARIO.map(c=>c.id)].includes(cargo)?cargo:'todos';
+  salarioPessoaAberta=null;desenharPatrao();
+};
+function mostrarTelaPatrao(tela,opcoes={}){
+  salariosTela=['funcoes','funcionarios','ficha'].includes(tela)?tela:'funcoes';
+  if(salariosTela!=='ficha')salarioPessoaAberta=null;
+  const paginas={funcoes:'pag-patrao',funcionarios:'pag-funcionarios',
+    ficha:'pag-ficha-funcionario'};
+  document.querySelectorAll('.pagina').forEach(pg=>
+    pg.classList.toggle('ativa',pg.id===paginas[salariosTela]));
+  desenharPatrao();
+  if(opcoes.rolarTopo!==false)window.scrollTo({top:0});
+  atualizarBotaoVoltar();
+}
+window.abrirFuncionarios=()=>{
+  if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem os funcionários e salários. Obrigado.');
+  registrarNavegacao({tipo:'subtela',nome:'funcoes',rotulo:'Funções do patrão'});
+  mostrarTelaPatrao('funcionarios');
+};
+window.voltarFuncoesPatrao=async()=>{
+  const anterior=pilhaNavegacao[pilhaNavegacao.length-1];
+  if(anterior&&anterior.tipo==='subtela'&&anterior.nome==='funcoes')
+    return window.voltarNavegacao();
+  mostrarTelaPatrao('funcoes');
+};
+window.abrirFichaSalario=userId=>{
+  if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem a ficha de salário. Obrigado.');
+  registrarNavegacao({tipo:'subtela',nome:'funcionarios',rotulo:'Funcionários'});
+  salarioPessoaAberta=userId;
+  mostrarTelaPatrao('ficha');
+};
+window.voltarListaSalarios=async()=>{
+  const anterior=pilhaNavegacao[pilhaNavegacao.length-1];
+  if(anterior&&anterior.tipo==='subtela'&&anterior.nome==='funcionarios')
+    return window.voltarNavegacao();
+  mostrarTelaPatrao('funcionarios');
+};
+function fotoContaFuncionario(id){
+  const c=(Array.isArray(contasFuncionarios)?contasFuncionarios:[]).find(x=>x.id===id);
+  return c&&typeof c.photo_data==='string'&&c.photo_data.startsWith('data:image/')?c.photo_data:'';
+}
+function htmlFotoFuncionario(id,nome){
+  const foto=fotoContaFuncionario(id);
+  return foto?`<img src="${foto}" alt="Foto de ${esc(nome||'funcionário')}">`:'';
+}
+function rotuloEstadoConta(c){
+  if(!c)return '';
+  if(c.status==='pending')return 'Aguardando aprovação';
+  if(c.status==='blocked')return 'Bloqueado';
+  if(c.status==='rejected')return 'Recusado';
+  if(c.status==='approved'&&c.category==='patroes')return 'Patrões';
+  if(c.status==='approved')return 'Aprovado · salário não carregou';
+  return 'Conta criada';
+}
+function contasSemSalario(pessoas){
+  const naFolha=new Set((pessoas||[]).map(p=>p.user_id));
+  const ordem={pending:0,blocked:1,rejected:2,approved:3};
+  return (Array.isArray(contasFuncionarios)?contasFuncionarios:[])
+    .filter(c=>c&&c.id&&!naFolha.has(c.id))
+    .sort((a,b)=>((ordem[a.status]??4)-(ordem[b.status]??4))
+      ||String(a.full_name||'').localeCompare(String(b.full_name||''),'pt-BR'));
+}
+function htmlContasSemSalario(pessoas){
+  if(!Array.isArray(contasFuncionarios))return `<section class="salario-grupo">
+    <h3>Contas aguardando ou bloqueadas</h3>
+    <p class="pequeno-txt">A lista completa de contas ainda não carregou. Avise o Arthur para rodar o SQL da versão 91; por enquanto aparecem só os aprovados com salário, sem inventar valor de ninguém.</p></section>`;
+  const lista=contasSemSalario(pessoas);
+  if(!lista.length)return '';
+  return `<section class="salario-grupo"><h3>Outras contas (${lista.length})</h3>
+    <p class="pequeno-txt">Todas as contas criadas aparecem aqui. Aguardando, bloqueado ou recusado não entra na folha: sem salário, sem Pix e sem edição de valor até ser aprovado e ter cargo de funcionário.</p>
+    ${lista.map(c=>`<div class="conta-funcionario">
+      <div class="perfil-funcionario">${htmlFotoFuncionario(c.id,c.full_name)}<div class="nome">${esc(c.full_name||'Conta sem nome')} ${c.administrador?'<span class="conta-estado aprovado">Administrador</span>':''}</div></div>
+      <div class="detalhe"><span class="conta-estado ${c.status==='blocked'||c.status==='rejected'?'bloqueado':c.status==='approved'?'aprovado':''}">${esc(rotuloEstadoConta(c))}</span>
+      · ${c.category?esc(rotuloCategoria(c.category)):'sem cargo ainda'}
+      ${c.created_at?' · conta criada em '+esc(dataHoraBR(c.created_at)):''}<br>
+      ${c.status==='approved'&&c.category==='patroes'
+        ?'Conta dos Patrões: vê e edita a folha e o Pix CNPJ dos funcionários, mas não é salário de funcionário e não precisa colocar Pix CNPJ no próprio perfil.'
+        :c.status==='approved'
+          ?'Aprovado, mas o salário não veio na folha agora. Atualize; nenhum valor foi inventado.'
+          :'Sem salário nesta lista enquanto não estiver aprovado.'}</div>
+    </div>`).join('')}
+  </section>`;
+}
+function resumoContasFuncionarios(pessoas){
+  const contas=Array.isArray(contasFuncionarios)?contasFuncionarios:null;
+  return {total:contas?contas.length:(pessoas||[]).length,
+    aprovados:(pessoas||[]).length,
+    aguardando:contas?contas.filter(c=>c.status==='pending').length:null,
+    bloqueados:contas?contas.filter(c=>c.status==='blocked').length:null};
+}
+function htmlFichaSalario(p){
+  const diaria=valorDiariaSemanaPessoa(p);
+  const ganhoSemana=Math.round(((Number(p.ganho_cortes)||0)+diaria)*100)/100;
+  return `<div class="salario-pessoa" id="salarioFicha">
+    <div class="salario-ficha-topo"><button class="btn sec" type="button" onclick="voltarListaSalarios()">← Voltar para Funcionários</button></div>
+    <div class="perfil-funcionario">${htmlFotoFuncionario(p.user_id,p.full_name)}<div class="nome">${esc(p.full_name)} ${seloCargoHTML(p.category,!!p.administrador||(p.user_id===eu.id&&ehDono()))}</div></div>
+    <div class="detalhe" style="color:#5a6a7a">Recebe ${p.category==='auxiliar'?'por diária/semana':p.pay_type==='diaria'?'por diária':p.pay_type==='semana'?'por semana':'por peça'}
+      · ganho nos cortes da semana <b>${dinheiro(p.ganho_cortes||0)}</b>
+      · recebido <b>${dinheiro(p.recebido_cortes||0)}</b>
+      · falta <b>${dinheiro(p.falta_cortes||0)}</b>
+      ${diaria>0?' · diária/semana separada <b>'+dinheiro(diaria)+'</b>':''}
+      · ganho da semana <b>${dinheiro(ganhoSemana)}</b></div>
+    ${htmlContasSalario(p)}
+    <div class="detalhe" style="margin-top:8px">${p.administrador||(p.user_id===eu.id&&ehDono())
+      ?'Pix CNPJ: <b>administrador não precisa colocar no perfil</b>; ele só vê o Pix dos funcionários.'
+      :'Pix CNPJ: '+(p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b> (precisa colocar na Conta antes do dia do pagamento)')}</div>
+    <div class="detalhe" style="margin-top:8px">Valor total a pagar: falta dos cortes <b>${dinheiro(p.falta_cortes||0)}</b> + diária/semana separada <b>${dinheiro(diaria)}</b> = <b>${dinheiro(totalPagarPessoa(p))}</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    ${p.administrador||(p.user_id===eu.id&&ehDono())?'':`<button class="btn sec" type="button" style="flex:1;min-width:150px" ${p.pix_cnpj?'':'disabled'}
+      onclick="copiarPixPessoa('${p.user_id}',this)">Copiar Pix de ${esc(p.full_name)}</button>`}
+    <button class="btn sec" type="button" style="flex:1;min-width:150px" ${totalPagarPessoa(p)>0?'':'disabled'}
+      onclick="copiarValorTotalPessoa('${p.user_id}',this)">Copiar valor total ${dinheiro(totalPagarPessoa(p))}</button>
+    </div>
+    <div class="salario-campos">
+      <label>Valor por peça<input type="number" step="0.01" min="0" inputmode="decimal"
+        id="salarioPeca-${p.user_id}" value="${Number(p.piece_value??0.40).toFixed(2)}"></label>
+      <label>Valor da diária<input type="number" step="0.01" min="0" inputmode="decimal"
+        id="salarioDiaria-${p.user_id}" value="${Number(p.daily_value||0).toFixed(2)}"></label>
+      <label>Valor da semana<input type="number" step="0.01" min="0" inputmode="decimal"
+        id="salarioSemana-${p.user_id}" value="${Number(p.weekly_value||0).toFixed(2)}"></label>
+    </div>
+    <p class="pequeno-txt">Pode aumentar ou baixar para qualquer valor válido a partir de R$ 0,00. Ao salvar mudança, ${esc(p.full_name)} recebe aviso no sininho e na aba Costureiro, com anterior, atual, quem editou e quando.</p>
+    <button class="btn bloco" type="button" style="margin-top:10px"
+      onclick="salvarSalarioPatroes('${p.user_id}')">Salvar valores de ${esc(p.full_name)}</button>
+  </div>`;
 }
 function htmlSalariosPatroes(){
   if(!podePatroes())return '';
   const pessoas=folhaPatroes&&Array.isArray(folhaPatroes.people)
     ?folhaPatroes.people:[];
-  if(!folhaPatroes)return `<div class="card pagamento-card"><h2>Salários da equipe</h2>
-    <p>Não consegui carregar os salários agora. Atualize a página; se continuar, falta rodar o SQL da versão 74 no banco.</p></div>`;
-  return `<div class="card pagamento-card"><h2>Salários da equipe · Patrões</h2>
-    <p class="pequeno-txt">Só Patrões e o administrador veem. Editar valor avisa a pessoa no sininho e aqui na aba Costureiro, no local do valor, com anterior, atual, quem editou e quando. Fica no histórico do administrador.</p>
-    ${pessoas.length?pessoas.map(p=>`<div class="salario-pessoa">
-      <div class="nome">${esc(p.full_name)} ${seloCargoHTML(p.category,!!p.administrador||(p.user_id===eu.id&&ehDono()))}</div>
-      <div class="detalhe" style="color:#5a6a7a">Recebe ${p.pay_type==='diaria'?'por diária':p.pay_type==='semana'?'por semana':'por peça'}
-        · ganho nos cortes da semana <b>${dinheiro(p.ganho_cortes||0)}</b>
-        · recebido <b>${dinheiro(p.recebido_cortes||0)}</b>
-        · falta <b>${dinheiro(p.falta_cortes||0)}</b>
-        ${Number(p.valor_diaria_semana||0)>0?' · diária/semana separada <b>'+dinheiro(p.valor_diaria_semana)+'</b>':''}
-        · ganho da semana <b>${dinheiro(p.ganho_semana||0)}</b></div>
-      ${htmlContasSalario(p)}
-      <div class="detalhe" style="margin-top:8px">Pix CNPJ: ${p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b> (precisa colocar na Conta antes do dia do pagamento)'}</div>
-      <div class="detalhe" style="margin-top:8px">Valor total a pagar: falta dos cortes <b>${dinheiro(p.falta_cortes||0)}</b> + diária/semana separada <b>${dinheiro(p.valor_diaria_semana||0)}</b> = <b>${dinheiro(totalPagarPessoa(p))}</b></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button class="btn sec" type="button" style="flex:1;min-width:150px" ${p.pix_cnpj?'':'disabled'}
-        onclick="copiarPixPessoa('${p.user_id}',this)">Copiar Pix de ${esc(p.full_name)}</button>
-      <button class="btn sec" type="button" style="flex:1;min-width:150px" ${totalPagarPessoa(p)>0?'':'disabled'}
-        onclick="copiarValorTotalPessoa('${p.user_id}',this)">Copiar valor total ${dinheiro(totalPagarPessoa(p))}</button>
-      </div>
-      <div class="salario-campos">
-        <label>Valor por peça<input type="number" step="0.01" min="0" max="100"
-          id="salarioPeca-${p.user_id}" value="${Number(p.piece_value||0.40).toFixed(2)}"></label>
-        <label>Valor da diária<input type="number" step="0.01" min="0"
-          id="salarioDiaria-${p.user_id}" value="${Number(p.daily_value||0).toFixed(2)}"></label>
-        <label>Valor da semana<input type="number" step="0.01" min="0"
-          id="salarioSemana-${p.user_id}" value="${Number(p.weekly_value||0).toFixed(2)}"></label>
-      </div>
-      <button class="btn bloco" type="button" style="margin-top:10px"
-        onclick="salvarSalarioPatroes('${p.user_id}')">Salvar valores de ${esc(p.full_name)}</button>
-    </div>`).join(''):'<p>Nenhuma pessoa aprovada na equipe ainda.</p>'}
+  if(!folhaPatroes)return `<div class="card pagamento-card" id="salariosEquipe"><h2>Funcionários · salários da equipe</h2>
+    <p>${esc(mensagemErroFolhaPatroes())}</p>
+    <button class="btn bloco sec" type="button" onclick="tentarCarregarFolhaPatroes()">Tentar carregar salários de novo</button>
+    ${htmlContasSemSalario([])}</div>`;
+  const total=resumoSalarios(pessoas);
+  const filtros=[{id:'todos',titulo:'Todos'},...CARGOS_SALARIO];
+  const grupos=CARGOS_SALARIO
+    .filter(c=>filtroSalariosCargo==='todos'||filtroSalariosCargo===c.id)
+    .map(cargo=>{
+      const lista=pessoas.filter(p=>categoriaSalario(p)===cargo.id)
+        .sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'pt-BR'));
+      const r=resumoSalarios(lista);
+      return `<section class="salario-grupo"><h3>${cargo.titulo} (${r.quantidade})</h3>
+        <div class="salario-grupo-resumo">Total a pagar <b>${dinheiro(r.totalPagar)}</b>
+          · recebido dos cortes <b>${dinheiro(r.recebido)}</b>
+          · falta dos cortes <b>${dinheiro(r.falta)}</b>
+          · diária/semana <b>${dinheiro(r.diaria)}</b></div>
+        ${lista.length?lista.map(p=>`<button class="salario-linha" type="button"
+            onclick="abrirFichaSalario('${p.user_id}')" aria-label="Abrir ficha de ${esc(p.full_name)}">
+          <div class="perfil-funcionario">${htmlFotoFuncionario(p.user_id,p.full_name)}<div class="nome">${esc(p.full_name)} ${seloCargoHTML(p.category,!!p.administrador||(p.user_id===eu.id&&ehDono()))}</div></div>
+          <div class="detalhe">Total a pagar <b>${dinheiro(totalPagarPessoa(p))}</b>
+            · recebido <b>${dinheiro(p.recebido_cortes||0)}</b>
+            · falta <b>${dinheiro(p.falta_cortes||0)}</b>
+            · diária/semana <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b><br>
+            ${p.administrador||(p.user_id===eu.id&&ehDono())
+              ?'Pix CNPJ: administrador não precisa colocar no perfil'
+              :'Pix CNPJ: '+(p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b>')}</div>
+          <div class="abrir">Toque para abrir a ficha completa ›</div>
+        </button>`).join(''):'<p class="pequeno-txt">Nenhuma pessoa aprovada neste cargo.</p>'}
+      </section>`;
+    }).join('');
+  return `<div class="card pagamento-card" id="salariosEquipe"><h2>Funcionários · salários da equipe</h2>
+    <p class="pequeno-txt">Todas as contas criadas aparecem para Patrões e o administrador. Aprovados (costureiros, gerentes de produção e auxiliares) mostram salário; aguardando/bloqueado aparece identificado, sem salário inventado. Toque num aprovado para abrir salário, contas, recebido, falta, Pix CNPJ e copiar Pix/valor.</p>
+    <div class="salarios-resumo">
+      <div><span class="rot">Contas</span><b>${resumoContasFuncionarios(pessoas).total}</b></div>
+      <div><span class="rot">Aprovados</span><b>${total.quantidade}</b></div>
+      <div><span class="rot">Aguardando</span><b>${resumoContasFuncionarios(pessoas).aguardando??'—'}</b></div>
+      <div><span class="rot">Bloqueados</span><b>${resumoContasFuncionarios(pessoas).bloqueados??'—'}</b></div>
+      <div><span class="rot">Total a pagar</span><b>${dinheiro(total.totalPagar)}</b></div>
+      <div><span class="rot">Recebido</span><b>${dinheiro(total.recebido)}</b></div>
+      <div><span class="rot">Falta dos cortes</span><b>${dinheiro(total.falta)}</b></div>
+    </div>
+    <div class="salarios-filtros" role="group" aria-label="Filtrar salários por cargo">
+      ${filtros.map(f=>{const q=f.id==='todos'?pessoas.length
+        :pessoas.filter(p=>categoriaSalario(p)===f.id).length;
+        return `<button type="button" class="${filtroSalariosCargo===f.id?'sel':''}"
+          aria-pressed="${filtroSalariosCargo===f.id}" onclick="filtrarSalariosCargo('${f.id}')">${f.titulo} (${q})</button>`;}).join('')}
+    </div>
+    ${pessoas.length?grupos:'<p>Nenhuma pessoa aprovada na equipe ainda.</p>'}
+    ${htmlContasSemSalario(pessoas)}
   </div>`;
+}
+
+function valorCampoSalario(id){
+  const campo=$(id);if(!campo)return NaN;
+  const texto=String(campo.value||'').trim().replace(/\s/g,'').replace(',','.');
+  if(!texto)return NaN;
+  const valor=Number(texto);
+  if(!Number.isFinite(valor)||valor<0||valor>99999999.99)return NaN;
+  return Math.round(valor*100)/100;
 }
 window.salvarSalarioPatroes=async userId=>{
   if(!podePatroes())
     return bloqueioPop('Só Patrões e o administrador editam valores da equipe. Obrigado.');
-  const peca=Number($('salarioPeca-'+userId).value);
-  const diaria=Number($('salarioDiaria-'+userId).value);
-  const semanaValor=Number($('salarioSemana-'+userId).value);
-  if(!(peca>=0&&peca<=100)||!(diaria>=0)||!(semanaValor>=0))
-    return toast('Confira os valores antes de salvar.');
+  const peca=valorCampoSalario('salarioPeca-'+userId);
+  const diaria=valorCampoSalario('salarioDiaria-'+userId);
+  const semanaValor=valorCampoSalario('salarioSemana-'+userId);
+  if([peca,diaria,semanaValor].some(v=>Number.isNaN(v)))
+    return toast('Confira os valores: qualquer valor válido a partir de R$ 0,00, com até duas casas.');
   const pessoa=folhaPatroes&&folhaPatroes.people
     ?folhaPatroes.people.find(x=>x.user_id===userId):null;
-  const nome=pessoa?pessoa.full_name:'esta pessoa';
-  if(!await confirmar('Editar valores',
-    'Salvar os valores de '+nome+'? A pessoa recebe aviso no sininho e na aba Costureiro com valor anterior, valor atual, quem editou e quando.'+(cortes.some(cortePago)?' Como há corte pago nesta semana, mudar valor por peça marca ⚠ conferir diferença até reconfirmar ou desfazer o pagamento.':''),
-    'Salvar valores'))return;
+  if(!pessoa)return toast('Só funcionário aprovado com salário na folha pode ter valor editado. Atualize a página.');
+  const nome=pessoa.full_name;
+  const mudancas=[];
+  if(Math.round(Number(pessoa.piece_value??0.40)*100)!==Math.round(peca*100))
+    mudancas.push('valor por peça '+dinheiro(pessoa.piece_value??0.40)+' → '+dinheiro(peca));
+  if(Math.round(Number(pessoa.daily_value||0)*100)!==Math.round(diaria*100))
+    mudancas.push('diária '+dinheiro(pessoa.daily_value||0)+' → '+dinheiro(diaria));
+  if(Math.round(Number(pessoa.weekly_value||0)*100)!==Math.round(semanaValor*100))
+    mudancas.push('semana '+dinheiro(pessoa.weekly_value||0)+' → '+dinheiro(semanaValor));
+  if(!mudancas.length)return toast('Nada mudou: os valores já estavam assim. Nenhuma notificação foi enviada.');
+  if(!await confirmar('Editar salário',
+    'Salvar para '+nome+': '+mudancas.join('; ')+'? A pessoa recebe notificação no sininho e aviso na aba Costureiro com anterior, atual, quem editou e quando.'+(cortes.some(cortePago)?' Como há corte pago nesta semana, mudar valor por peça marca ⚠ conferir diferença até reconfirmar ou desfazer o pagamento.':''),
+    'Salvar e avisar'))return;
   const {data,error}=await sb.rpc('patroes_edit_salary',{
     p_user_id:userId,p_piece_value:peca,
     p_daily_value:diaria,p_weekly_value:semanaValor});
-  if(error)return toast(/patroes_edit_salary|function|schema cache/i.test(error.message||'')
-    ?'Edição de salário ainda não liberada no banco. Avise o Arthur para rodar o SQL da versão 74.'
+  if(error)return toast(/patroes_edit_salary|function|schema cache|check constraint|numeric field overflow/i.test(error.message||'')
+    ?'Edição ainda não liberada neste valor no banco. Avise o Arthur para rodar o SQL da versão 91.'
     :traduzErro(error.message));
-  toast(data===false?'Nada mudou: os valores já estavam assim.'
-    :'Valores salvos. '+nome+' foi avisado no sininho e na aba Costureiro ✓');
+  toast(data===false?'Nada mudou: os valores já estavam assim. Nenhuma notificação foi enviada.'
+    :'Salário salvo. '+nome+' foi avisado no sininho e na aba Costureiro ✓');
   carregarTudo(true);
 };
 function htmlBonusPatroes(){
@@ -6371,16 +6768,72 @@ function htmlBonusPatroes(){
   </div>`;
 }
 
+function htmlBotaoFuncionarios(){
+  if(!podePatroes())return '';
+  const pessoas=folhaPatroes&&Array.isArray(folhaPatroes.people)?folhaPatroes.people:[];
+  const total=folhaPatroes?resumoSalarios(pessoas):null;
+  return `<div class="card pagamento-card"><h2>👥 Funcionários</h2>
+    <p class="pequeno-txt">Todas as contas criadas aparecem. Aprovado mostra quanto pagar; aguardando/bloqueado fica identificado sem salário. Toque num aprovado para abrir a ficha completa com salário, contas, recebido, falta e Pix CNPJ.</p>
+    ${total?`<div class="salarios-resumo">
+      <div><span class="rot">Contas</span><b>${resumoContasFuncionarios(pessoas).total}</b></div>
+      <div><span class="rot">Aprovados</span><b>${total.quantidade}</b></div>
+      <div><span class="rot">Aguardando</span><b>${resumoContasFuncionarios(pessoas).aguardando??'—'}</b></div>
+      <div><span class="rot">Bloqueados</span><b>${resumoContasFuncionarios(pessoas).bloqueados??'—'}</b></div>
+      <div><span class="rot">Total a pagar</span><b>${dinheiro(total.totalPagar)}</b></div>
+      <div><span class="rot">Recebido</span><b>${dinheiro(total.recebido)}</b></div>
+      <div><span class="rot">Falta dos cortes</span><b>${dinheiro(total.falta)}</b></div>
+    </div>`:'<p class="pequeno-txt">Abra para carregar a lista de funcionários e salários.</p>'}
+    <button class="btn bloco" type="button" onclick="abrirFuncionarios()">Abrir Funcionários ›</button>
+  </div>`;
+}
+
 // ---------- Funções do patrão (v81, João Administrador e cargo Patrões) ----------
+function desenharFuncionarios(){
+  const el=$('funcionariosArea');if(!el)return;
+  if(!podePatroes()){
+    el.innerHTML=`<h2 class="titulo-pagina">👥 Funcionários</h2>
+      <div class="card"><div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div>
+      <div class="borrado-msg">Essa tela é só do administrador e de quem tem o cargo Patrões. Muito obrigado.</div></div></div>`;
+    return;
+  }
+  el.innerHTML=`<h2 class="titulo-pagina">👥 Funcionários</h2>
+    <p class="sub-pagina">Todas as contas criadas. Aprovados mostram salário; aguardando/bloqueado aparece identificado, sem salário inventado.</p>
+    <button class="btn sec" type="button" onclick="voltarFuncoesPatrao()">← Voltar para Funções do patrão</button>
+    ${htmlSalariosPatroes()}`;
+}
+function desenharFichaFuncionario(){
+  const el=$('fichaFuncionarioArea');if(!el)return;
+  if(!podePatroes()){
+    el.innerHTML=`<h2 class="titulo-pagina">Ficha do funcionário</h2>
+      <div class="card"><div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div>
+      <div class="borrado-msg">Essa tela é só do administrador e de quem tem o cargo Patrões. Muito obrigado.</div></div></div>`;
+    return;
+  }
+  const pessoas=folhaPatroes&&Array.isArray(folhaPatroes.people)?folhaPatroes.people:[];
+  const aberta=pessoas.find(p=>p.user_id===salarioPessoaAberta);
+  el.innerHTML=`<h2 class="titulo-pagina">Ficha do funcionário</h2>
+    <button class="btn sec" type="button" onclick="voltarListaSalarios()">← Voltar para Funcionários</button>
+    ${aberta?`<div class="card pagamento-card" id="salariosEquipe"><h2>${esc(aberta.full_name)}</h2>
+      <p class="pequeno-txt">Ficha completa. Só Patrões e o administrador veem salário, contas e Pix CNPJ.</p>
+      ${htmlFichaSalario(aberta)}</div>`
+      :`<div class="card pagamento-card"><h2>Funcionário não encontrado na folha</h2>
+        <p>${esc(mensagemErroFolhaPatroes())}</p>
+        <button class="btn bloco sec" type="button" onclick="tentarCarregarFolhaPatroes()">Tentar carregar salários de novo</button></div>`}`;
+}
 function desenharPatrao(){
   const el=$('patraoArea');if(!el)return;
+  const botaoArea=$('funcionariosBotaoArea');
   if(!podePatroes()){
     el.innerHTML=`<h2 class="titulo-pagina">Funções do patrão</h2>
       <div class="card"><div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div>
       <div class="borrado-msg">Essa aba é só do administrador e de quem tem o cargo Patrões. Muito obrigado.</div></div></div>`;
     const sp=$('sugestoesPacotesPatrao');if(sp)sp.innerHTML='';
+    if(botaoArea)botaoArea.innerHTML='';
+    desenharFuncionarios();desenharFichaFuncionario();
     return;
   }
+  if(salariosTela==='funcionarios'){desenharFuncionarios();return;}
+  if(salariosTela==='ficha'){desenharFichaFuncionario();return;}
   const pendPacotes=sugestoesPacotes.filter(x=>x.status==='pending').length;
   const recadosPrioridade=recados.filter(r=>recadoPrioridadePatroes(r)).length;
   const sugPrioridade=ehDono()?sugestoes.filter(sg=>{const u=usuarios.find(x=>x.id===sg.user_id);
@@ -6398,13 +6851,16 @@ function desenharPatrao(){
       <p class="pequeno-txt">Sugestões de pacotes ficam logo abaixo nesta aba.${ehDono()?' Sugestões recebidas também, só para o administrador.':''} Recado continua na aba Recado para conversar com a equipe.</p>
     </div>
     ${htmlPagamentoCortes()}
-    ${htmlSalariosPatroes()}
     ${htmlBonusPatroes()}`;
   const bc=$('btnCorteCaminhoPatrao');if(bc)bc.onclick=()=>enviarCorteCaminho(bc);
   el.querySelectorAll('.pessoas-padrao button,.pessoas button').forEach(b=>b.onclick=()=>{
     b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));});
+  const cs=$('cardSugestoes');if(cs)cs.classList.toggle('oculto',!ehDono());
   desenharSugestoesPacotes();
   desenharSugestoes();
+  // v91 navegação exata: botão Funcionários embaixo, no fim da página
+  // normal de Funções do patrão; clicar abre outra tela só de perfis.
+  if(botaoArea)botaoArea.innerHTML=htmlBotaoFuncionarios();
 }
 
 // ---------- Costureiro (tesoura) ----------
@@ -6558,7 +7014,7 @@ async function salvarAjustes(){
     ({error}=await sb.from('private_settings').upsert(dados));
     if(!error)toast('Salvo. Valor por corte fica neste aparelho até rodar o SQL novo.');
   }
-  if(error)toast(traduzErro(error.message));else if(Number(ajustes.piece_value)>0)valorPecaSalvo=true;
+  if(error)toast(traduzErro(error.message));else valorPecaSalvo=true;
 }
 window.mudarValorPecaCorte=async id=>{
   const corteValor=cortes.find(x=>x.id===id);if(corteValor&&bloqueioCortePago(corteValor,'Editar valor por peça deste corte'))return;
@@ -6982,19 +7438,26 @@ $('fundoMenuLateral').onclick=()=>fecharMenuLateral(true);
 
 // ---------- Abas (cada uma sua página) ----------
 document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=async()=>{
+  const _abaAnterior=paginaAtivaNome();
+  if(b.dataset.pag==='patrao'&&_abaAnterior==='patrao'){
+    salariosTela='funcoes';salarioPessoaAberta=null;
+  }
   // Selecionar navega e o menu popup fecha sozinho.
   fecharMenuLateral(false);
+  registrarTrocaAba(_abaAnterior,b.dataset.pag);
   document.querySelectorAll('nav#abas button').forEach(x=>{
     x.classList.toggle('sel',x===b);
     if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');
   });
   requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
   document.querySelectorAll('.pagina').forEach(p=>p.classList.toggle('ativa',p.id==='pag-'+b.dataset.pag));
+  if(b.dataset.pag==='patrao'&&salariosTela!=='funcoes'){
+    const paginas={funcionarios:'pag-funcionarios',ficha:'pag-ficha-funcionario'};
+    document.querySelectorAll('.pagina').forEach(p=>p.classList.toggle('ativa',p.id===paginas[salariosTela]));
+  }
   window.scrollTo({top:0});
   await garantirDadosAba(b.dataset.pag);
-  desenharMeta();desenharAba(b.dataset.pag);
-  if(b.dataset.pag==='notinha'&&ehPatroes())
-    bloqueioPop('Você não é gerente de produção. Não pode editar essa parte. Muito obrigado.');
+  desenharMeta();desenharAba(b.dataset.pag);atualizarBotaoVoltar();
 });
 
 // ---------- Atualização automática (sem deslogar) ----------
@@ -7188,7 +7651,7 @@ let chatIAHistorico=false;
 function abrirChatIA(){
   const chat=$('chatIA');const jaAberto=!chat.classList.contains('oculto');
   chat.classList.remove('oculto');document.body.classList.add('chat-ia-aberto');
-  if(!jaAberto&&!chatIAHistorico){try{history.pushState({smartJeansChat:true},'');chatIAHistorico=true;}catch(e){}}
+  if(!jaAberto){chatIAHistorico=false;registrarNavegacao({tipo:'modal',aba:paginaAtivaNome()});}
   chat.classList.remove('abrindo');void chat.offsetWidth;chat.classList.add('abrindo');
   rolarChatIA();
   if(!chatIAAbertoUmaVez){chatIAAbertoUmaVez=true;
@@ -7209,15 +7672,12 @@ function fecharChatIA(peloHistorico){
   chat.style.removeProperty('--chat-altura');
   chat.style.top='';chat.style.left='';chat.style.width='';
   document.body.classList.remove('chat-ia-aberto');
-  if(chatIAHistorico&&!peloHistorico){chatIAHistorico=false;try{history.back();}catch(e){}}
-  else if(peloHistorico)chatIAHistorico=false;
+  chatIAHistorico=false;
+  if(!peloHistorico&&pilhaNavegacao[pilhaNavegacao.length-1]?.tipo==='modal'){
+    pilhaNavegacao.pop();consumirHistoricoNavegacao();
+  }
+  atualizarBotaoVoltar();
 }
-window.addEventListener('popstate',()=>{
-  if(!$('chatIA').classList.contains('oculto'))fecharChatIA(true);
-});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('chatIA').classList.contains('oculto'))fecharChatIA(false);
-});
 $('btnIAFlutuante').onclick=abrirChatIA;
 $('btnVoltarChatIA').onclick=()=>fecharChatIA(false);
 $('btnFecharChatIA').onclick=()=>fecharChatIA(false);
@@ -7377,12 +7837,12 @@ function respostaLocalIA(pergunta){
   }
   if(!livre&&/(quanto (eu )?vou (ganhar|receber)|meu ganho|quanto ganho|quanto recebo|meu salario)/.test(t)){
     if(ehPatroes()){
-      const totalEquipe=cortes.reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0);
-      const pagoEquipe=cortes.filter(cortePago).reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0);
-      return 'Total da equipe nos cortes desta semana: '+dinheiro(totalEquipe)
-        +'. Já pago: '+dinheiro(pagoEquipe)+'. Falta pagar: '
-        +dinheiro(Math.max(0,totalEquipe-pagoEquipe))+'.'
-        +cortes.map(c=>'\n• '+c.title+': '+dinheiro(totalEquipeDoCorte(c)||0)
+      const resumo=resumoPagamentoPatroes();
+      return 'Já pago à equipe: '+textoTotalPagamento(resumo.jaPago)
+        +'. Falta pagar (cortes em andamento/finalizados): '
+        +textoTotalPagamento(resumo.faltaPagar)
+        +'. Selecionado agora: '+textoTotalPagamento(resumo.selecionadoAgora)+'.'
+        +cortes.map(c=>'\n• '+c.title+': '+textoTotalPagamento(totalEquipeDoCorte(c))
           +' — '+textoPagamentoCorte(c)).join('');
     }
     if(ehAuxiliar()){
@@ -7441,13 +7901,13 @@ const ACEITES_ACEITOS=['2026-12-30','2026-12-31-v72','2026-12-31-v74','2026-12-3
 const termosAceitos=()=>!!(perfil&&ACEITES_ACEITOS.includes(perfil.consent_version));
 function textoPrivacidadeHTML(){
   return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
-  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho, e, se você permitir, o endereço de notificação deste aparelho (para o aviso chegar na barra do celular; pode desativar na Conta), sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, se você cadastrar, sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
-  <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Seu Pix CNPJ só você, os Patrões e o administrador veem, para copiarem e pagarem você; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Coloque o Pix CNPJ antes do dia 4 de janeiro de 2027: depois disso o pagamento não será feito por CPF e o cadastro do Pix CNPJ passa a ser obrigatório para continuar usando o aplicativo (o administrador continua entrando para administrar e recuperar).</p>
+  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho dentro do aplicativo, sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, para funcionário aprovado (costureiro, gerente de produção ou auxiliar), sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
+  <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Quem precisa cadastrar Pix CNPJ no perfil é funcionário aprovado: costureiro, gerente de produção ou auxiliar. Patrões e o administrador não colocam Pix CNPJ no próprio perfil; eles só veem e copiam o Pix dos funcionários para pagar. Seu Pix CNPJ só você, os Patrões e o administrador veem; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Funcionário: coloque o Pix CNPJ antes do dia 4 de janeiro de 2027; depois disso o pagamento não será feito por CPF e o cadastro passa a ser obrigatório para continuar usando o aplicativo.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
   <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha e foto do perfil não são enviados. Ganho de outra pessoa só entra no resumo da Smart Jeans quando quem pergunta é Patrões ou o administrador, porque eles já veem salários para pagar; para os outros, não entra. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
-  <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site e envia a notificação para a barra do celular quando você permite (o aviso não leva salário nem Pix; recado selecionado só vai para quem foi marcado); Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
+  <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; os avisos ficam no sininho dentro do aplicativo, sem notificação na barra do celular nem contador no ícone; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao administrador; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
-  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta, mandam recado com prioridade, sugerem pacotes sem editar corte, confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
+  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta e todos os cortes lançados da semana atual e da seguinte, lançam e editam corte na Notinha como gerente (semana travada só o administrador; corte pago travado precisa desbloquear), mandam recado com prioridade, sugerem pacotes escolhendo qual gerente ou quais gerentes recebem e decidem (só os escolhidos veem e recebem aviso; o administrador recebe cópia), confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
   <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>
   </div>`;
@@ -7504,18 +7964,8 @@ function exigirAceiteRegras(){
  if(campoPix)campoPix.oninput=()=>{campoPix.value=formatarCNPJ(campoPix.value);};
  const bSalvarPix=$('btnSalvarPix');
  if(bSalvarPix)bSalvarPix.onclick=()=>salvarMeuPix('pixCnpjConta','pixContaMsg');
- const bAtivarPush=$('btnAtivarPush');if(bAtivarPush)bAtivarPush.onclick=ativarPush;
- const bTestarPush=$('btnTestarPush');if(bTestarPush)bTestarPush.onclick=testarPush;
- const bDesativarPush=$('btnDesativarPush');if(bDesativarPush)bDesativarPush.onclick=desativarPush;
- const bServidorPush=$('btnServidorPush');if(bServidorPush)bServidorPush.onclick=async()=>{
-   const config=await buscarConfigPush();
-   if(config&&config.configurado){
-     if(await confirmar('Recriar chaves do servidor','Recriar as chaves faz todo mundo precisar permitir as notificações de novo. Continuar?','Recriar'))
-       await configurarServidorPush(true);
-   }else if(await configurarServidorPush(false))await ativarPush();
- };
  const bCopiarPix=$('btnCopiarMeuPix');
- if(bCopiarPix)bCopiarPix.onclick=()=>{if(meuPixCnpj)copiarTextoPix(meuPixCnpj,bCopiarPix,'Meu Pix copiado ✓');};}
+ if(bCopiarPix)bCopiarPix.onclick=()=>{if(precisaPixCnpj()&&pixValidoSalvo())copiarTextoPix(meuPixCnpj,bCopiarPix,'Meu Pix copiado ✓');};}
 function msgPrivacidade(txt,ok){const m=$('privacidadeMsg');if(m)m.innerHTML=`<div class="${ok?'ok':'erro'}" style="margin-top:10px">${esc(txt)}</div>`;}
 $('btnBaixarDados').onclick=async()=>{
   try{
@@ -7524,7 +7974,7 @@ $('btnBaixarDados').onclick=async()=>{
       sb.from('suggestions').select('name,text,created_at').eq('user_id',eu.id).order('created_at'),
       sb.from('messages').select('text,recipient_ids,created_at').eq('author_id',eu.id).order('created_at'),
       sb.from('cuts').select('title,cut_date,status,created_at').eq('created_by',eu.id).order('created_at'),
-      sb.rpc('my_pix_key')]);
+      precisaPixCnpj()?sb.rpc('my_pix_key'):Promise.resolve({data:null})]);
     const dados={gerado_em:new Date().toISOString(),aviso_versao:AVISO_VERSAO,
       perfil:{nome:perfil.full_name,email:eu.email,categoria:perfil.category,status:perfil.status,criado_em:perfil.created_at,foto:'guardada no aplicativo (não vai neste arquivo)'},
       meus_valores_privados:priv.data||null,meu_pix_cnpj:(pix&&!pix.error)?pix.data:null,minhas_sugestoes:sug.data||[],
@@ -7537,13 +7987,15 @@ $('btnBaixarDados').onclick=async()=>{
   }catch(e){msgPrivacidade('Não consegui baixar agora. Confira a internet e tente de novo.');}
 };
 $('btnApagarPrivados').onclick=async()=>{
-  if(!await confirmar('Apagar meus valores privados','Apaga seu valor por peça, diária/semana, valores por corte e seu Pix CNPJ guardados na sua conta. Os cortes da equipe continuam.','Apagar'))return;
+  if(!await confirmar('Apagar meus valores privados',precisaPixCnpj()
+    ?'Apaga seu valor por peça, diária/semana, valores por corte e seu Pix CNPJ guardados na sua conta. Os cortes da equipe continuam.'
+    :'Apaga seu valor por peça, diária/semana e valores por corte guardados na sua conta. Os cortes da equipe continuam.','Apagar'))return;
   const [a,b,px]=await Promise.all([
     sb.from('private_settings').delete().eq('user_id',eu.id),
     sb.from('user_week_state').delete().eq('user_id',eu.id),
     sb.rpc('set_my_pix_key',{p_pix_cnpj:''})]);
   if(a.error||b.error||(px&&px.error&&!/set_my_pix_key|function|schema cache/i.test(px.error.message||'')))return msgPrivacidade('Não consegui apagar agora. Tente de novo.');
-  meuPixCnpj=null;meuPixConhecido=true;atualizarPixConta();atualizarBadgeSininho();msgPrivacidade('Seus valores privados e seu Pix CNPJ foram apagados. Ao usar de novo, o aplicativo pergunta o valor outra vez.',true);
+  meuPixCnpj=null;meuPixConhecido=true;gravarLembretePix(Date.now());atualizarPixConta();atualizarBadgeSininho();msgPrivacidade(precisaPixCnpj()?'Seus valores privados e seu Pix CNPJ foram apagados. Ao usar de novo, o aplicativo pergunta o valor outra vez.':'Seus valores privados foram apagados.',true);
   carregarTudo(true);
 };
 $('btnPedirExclusao').onclick=async()=>{
@@ -7568,7 +8020,7 @@ $('btnInstalar').onclick=async()=>{
   $('instalarAjuda').textContent='Neste navegador, use o menu (⋮ ou compartilhar) e toque em “Adicionar à tela inicial”. Se abriu pelo Messenger, abra o link no navegador do celular primeiro.';
 };
 
-registrarServiceWorkerPush();
+limparNotificacaoExternaAntiga();
 sb.auth.onAuthStateChange((evento,session)=>{
   if(evento==='SIGNED_IN'||evento==='TOKEN_REFRESHED'){if(session&&!eu)iniciar();}
   // SIGNED_OUT manual já recarrega pela função sairDaConta; não apaga nada aqui.

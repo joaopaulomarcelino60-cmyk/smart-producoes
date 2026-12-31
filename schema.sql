@@ -5732,3 +5732,1221 @@ revoke all on function public.edit_cut_bonus(uuid,numeric,int)
 grant execute on function public.edit_cut_bonus(uuid,numeric,int)
   to authenticated;
 -- Fim da seção da versão 82.
+
+-- ---------- Versão 87: folha Patrões corrigida + botão Voltar ----------
+-- Causa do erro visto na v86: a v78 redefiniu patroes_payroll, mas a
+-- CTE cortes_semana deixou de selecionar title/status/created_at e a
+-- CTE detalhe continuou usando co.title/co.status/co.created_at.
+-- CREATE FUNCTION em PL/pgSQL aceita sem executar a consulta; por isso
+-- o SQL deu Success e o erro só apareceu ao abrir Funções do patrão.
+-- Esta seção redefine a mesma RPC com o contrato completo, sem mudar
+-- permissão: continua só Patrões/administrador. Idempotente.
+create or replace function public.patroes_payroll(p_week_id uuid default null)
+returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_cuts jsonb; v_people jsonb; v_diaria numeric;
+begin
+  if not public.is_patroes() then
+    raise exception 'só Patrões e o administrador veem salários e total da equipe';
+  end if;
+  with pessoas as (
+    select p.id, p.full_name, p.category, p.status,
+           coalesce(s.pay_type,
+             case when p.category='auxiliar' then 'diaria' else 'peca' end)
+             as pay_type,
+           case when coalesce(s.piece_value,0) > 0 then s.piece_value
+                else 0.40 end as piece_value,
+           coalesce(s.daily_value,0) as daily_value,
+           coalesce(s.weekly_value,0) as weekly_value,
+           coalesce(s.piece_values,'{}'::jsonb) as piece_values,
+           px.pix_cnpj
+    from public.profiles p
+    left join public.private_settings s on s.user_id = p.id
+    left join public.pix_keys px on px.user_id = p.id
+    where (p.status='approved'
+           or lower(p.email)='joaopaulomarcelino60@gmail.com')
+      and coalesce(p.category,'gerente') in ('gerente','costureiro','auxiliar')
+  ),
+  cortes as (
+    select c.id, c.week_id, c.title, c.status, c.created_at,
+           coalesce(sum(pk.qty) filter (where pk.selected),0)::bigint
+             as pecas,
+           coalesce(b.bonus_per_piece,0) as bonus_per_piece,
+           coalesce(b.people,6) as people,
+           coalesce(a.faltaram,0) as faltaram,
+           coalesce(a.valor_falta,0) as valor_falta,
+           coalesce(cp.paid,false) as paid,
+           coalesce(cp.locked,false) as locked,
+           coalesce(cp.needs_review,false) as needs_review,
+           cp.paid_at, cp.paid_by, pp.full_name as paid_by_name
+    from public.cuts c
+    left join public.packages pk on pk.cut_id = c.id
+    left join public.cut_bonus b on b.cut_id = c.id
+    left join (
+      select cut_id, count(*)::int as faltaram,
+             coalesce(sum(piece_value),0) as valor_falta
+      from public.cut_absences group by cut_id
+    ) a on a.cut_id = c.id
+    left join public.cut_payments cp on cp.cut_id = c.id
+    left join public.profiles pp on pp.id = cp.paid_by
+    group by c.id, c.week_id, c.title, c.status, c.created_at,
+             b.bonus_per_piece, b.people, a.faltaram, a.valor_falta,
+             cp.paid, cp.locked, cp.needs_review, cp.paid_at, cp.paid_by, pp.full_name
+  ),
+  pessoa_corte as (
+    select pe.id as user_id, co.id as cut_id, co.week_id, co.paid,
+      case
+        when pe.category not in ('gerente','costureiro')
+          or pe.pay_type <> 'peca'
+          or exists (select 1 from public.cut_absences x
+                     where x.cut_id=co.id and x.user_id=pe.id)
+        then 0::numeric
+        else co.pecas * (
+          coalesce(nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                   pe.piece_value)
+          + co.bonus_per_piece /
+            greatest(1, co.people -
+              least(co.faltaram, greatest(0, co.people - 1)))
+          + co.valor_falta /
+            greatest(1, co.people -
+              least(co.faltaram, greatest(0, co.people - 1)))
+        )
+      end as valor
+    from pessoas pe cross join cortes co
+  ),
+  totais_corte as (
+    select co.*, coalesce(sum(pc.valor),0) as total_equipe
+    from cortes co
+    left join pessoa_corte pc on pc.cut_id = co.id
+    group by co.id, co.week_id, co.title, co.status, co.created_at,
+             co.pecas, co.bonus_per_piece, co.people, co.faltaram,
+             co.valor_falta, co.paid, co.locked, co.needs_review,
+             co.paid_at, co.paid_by, co.paid_by_name
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'cut_id', t.id, 'week_id', t.week_id, 'title', t.title,
+           'status', t.status, 'pecas', t.pecas,
+           'bonus_per_piece', t.bonus_per_piece, 'people', t.people,
+           'faltaram', t.faltaram,
+           'participantes', greatest(1, t.people -
+             least(t.faltaram, greatest(0, t.people - 1))),
+           'total_equipe', round(t.total_equipe,2),
+           'paid', t.paid, 'locked', t.locked, 'needs_review', t.needs_review,
+           'paid_at', t.paid_at,
+           'paid_by', t.paid_by, 'paid_by_name', t.paid_by_name
+         ) order by t.created_at), '[]'::jsonb)
+    into v_cuts
+  from totais_corte t;
+
+  with pessoas as (
+    select p.id, p.full_name, p.category, p.status,
+           coalesce(s.pay_type,
+             case when p.category='auxiliar' then 'diaria' else 'peca' end)
+             as pay_type,
+           case when coalesce(s.piece_value,0) > 0 then s.piece_value
+                else 0.40 end as piece_value,
+           coalesce(s.daily_value,0) as daily_value,
+           coalesce(s.weekly_value,0) as weekly_value,
+           coalesce(s.piece_values,'{}'::jsonb) as piece_values,
+           px.pix_cnpj
+    from public.profiles p
+    left join public.private_settings s on s.user_id = p.id
+    left join public.pix_keys px on px.user_id = p.id
+    where (p.status='approved'
+           or lower(p.email)='joaopaulomarcelino60@gmail.com')
+      and coalesce(p.category,'gerente') in ('gerente','costureiro','auxiliar')
+  ),
+  cortes_semana as (
+    select c.id, c.title, c.status, c.created_at,
+           coalesce(sum(pk.qty) filter (where pk.selected),0)::bigint
+             as pecas,
+           coalesce(b.bonus_per_piece,0) as bonus_per_piece,
+           coalesce(b.people,6) as people,
+           coalesce(a.faltaram,0) as faltaram,
+           coalesce(a.valor_falta,0) as valor_falta,
+           coalesce(cp.paid,false) as paid
+    from public.cuts c
+    left join public.packages pk on pk.cut_id = c.id
+    left join public.cut_bonus b on b.cut_id = c.id
+    left join (
+      select cut_id, count(*)::int as faltaram,
+             coalesce(sum(piece_value),0) as valor_falta
+      from public.cut_absences group by cut_id
+    ) a on a.cut_id = c.id
+    left join public.cut_payments cp on cp.cut_id = c.id
+    where p_week_id is not null and c.week_id = p_week_id
+    group by c.id, c.title, c.status, c.created_at,
+             b.bonus_per_piece, b.people, a.faltaram,
+             a.valor_falta, cp.paid
+  ),
+  detalhe as (
+    select pe.id as user_id, co.id as cut_id, co.title, co.status,
+           co.created_at, co.pecas, co.bonus_per_piece, co.valor_falta,
+           co.paid,
+           greatest(1, co.people -
+             least(co.faltaram, greatest(0, co.people - 1)))
+             as participantes,
+           exists (select 1 from public.cut_absences x
+                   where x.cut_id=co.id and x.user_id=pe.id) as faltou,
+           coalesce(nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                    pe.piece_value) as piece_value_cut,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * coalesce(
+                  nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                  pe.piece_value) end as base,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * co.bonus_per_piece /
+                  greatest(1, co.people -
+                    least(co.faltaram, greatest(0, co.people - 1)))
+                end as bonus_share,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * co.valor_falta /
+                  greatest(1, co.people -
+                    least(co.faltaram, greatest(0, co.people - 1)))
+                end as extra
+    from pessoas pe cross join cortes_semana co
+  ),
+  valores as (
+    select pe.*,
+      coalesce(sum(d.base + d.bonus_share + d.extra),0) as ganho_cortes,
+      coalesce(sum(case when d.paid
+        then d.base + d.bonus_share + d.extra else 0 end),0)
+        as recebido_cortes,
+      coalesce(sum(d.base),0) as base_semana,
+      coalesce(sum(d.bonus_share),0) as bonus_semana,
+      coalesce(sum(d.extra),0) as extra_semana,
+      coalesce(jsonb_agg(jsonb_build_object(
+        'cut_id', d.cut_id, 'title', d.title, 'status', d.status,
+        'pecas', d.pecas, 'piece_value_cut', d.piece_value_cut,
+        'bonus_per_piece', d.bonus_per_piece,
+        'participantes', d.participantes, 'valor_falta', d.valor_falta,
+        'faltou', d.faltou, 'paid', d.paid,
+        'base', round(d.base,2), 'bonus_share', round(d.bonus_share,2),
+        'extra', round(d.extra,2),
+        'pretotal', round(d.base + d.bonus_share + d.extra,2)
+      ) order by d.created_at) filter (where d.cut_id is not null),
+        '[]'::jsonb) as cortes_detalhe
+    from pessoas pe
+    left join detalhe d on d.user_id = pe.id
+    group by pe.id, pe.full_name, pe.category, pe.status, pe.pay_type,
+             pe.piece_value, pe.daily_value, pe.weekly_value,
+             pe.piece_values, pe.pix_cnpj
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'user_id', v.id, 'full_name', v.full_name,
+           'category', v.category, 'pay_type', v.pay_type,
+           'piece_value', v.piece_value,
+           'daily_value', v.daily_value,
+           'weekly_value', v.weekly_value, 'pix_cnpj', v.pix_cnpj,
+           'ganho_cortes', round(v.ganho_cortes,2),
+           'base_semana', round(v.base_semana,2),
+           'bonus_semana', round(v.bonus_semana,2),
+           'extra_semana', round(v.extra_semana,2),
+           'cortes_detalhe', v.cortes_detalhe,
+           'recebido_cortes', round(v.recebido_cortes,2),
+           'falta_cortes', round(v.ganho_cortes - v.recebido_cortes,2),
+           'valor_diaria_semana', round(case v.pay_type
+             when 'diaria' then v.daily_value * 6
+             when 'semana' then v.weekly_value else 0 end,2),
+           'ganho_semana', round(v.ganho_cortes + case v.pay_type
+             when 'diaria' then v.daily_value * 6
+             when 'semana' then v.weekly_value else 0 end,2)
+         ) order by v.full_name), '[]'::jsonb),
+         coalesce(sum(case v.pay_type
+           when 'diaria' then v.daily_value * 6
+           when 'semana' then v.weekly_value else 0 end),0)
+    into v_people, v_diaria
+  from valores v;
+
+  return jsonb_build_object(
+    'cuts', v_cuts,
+    'people', v_people,
+    'diaria_semana_total', round(coalesce(v_diaria,0),2));
+end $$;
+revoke all on function public.patroes_payroll(uuid) from public, anon;
+grant execute on function public.patroes_payroll(uuid) to authenticated;
+-- Fim da seção da versão 87.
+
+-- ---------- Versão 88: Patrões na Notinha + destinatários da sugestão ----------
+-- João liberou: Patrões veem todos os cortes lançados da semana atual e
+-- da seguinte, sugerem pacotes em qualquer status e lançam/editam na
+-- Notinha como gerente, respeitando semana travada e corte pago travado.
+-- Ao sugerir pacotes, Patrões escolhem um, vários ou todos os gerentes;
+-- só os escolhidos veem/decidem/recebem notificação (push segue a
+-- notificação). João Administrador recebe cópia e, como administrador,
+-- também pode decidir. Sugestões antigas sem destinatário continuam
+-- visíveis para todos os gerentes. Idempotente; sem novo aceite de termos.
+
+create or replace function public.proxima_semana_info()
+returns table (year int, month int, week_no int)
+language sql stable set search_path = public as $$
+  select case when s.week_no < 4 then s.year
+              when s.month < 12 then s.year else s.year + 1 end,
+         case when s.week_no < 4 then s.month
+              when s.month < 12 then s.month + 1 else 1 end,
+         case when s.week_no < 4 then s.week_no + 1 else 1 end
+  from public.semana_atual() s
+$$;
+revoke all on function public.proxima_semana_info() from public, anon;
+grant execute on function public.proxima_semana_info() to authenticated;
+
+create or replace function public.week_current_or_next(
+  p_year int, p_month int, p_week_no int)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.semana_atual() s
+     where s.year = p_year and s.month = p_month and s.week_no = p_week_no
+    union all
+    select 1 from public.proxima_semana_info() s
+     where s.year = p_year and s.month = p_month and s.week_no = p_week_no
+  )
+$$;
+revoke all on function public.week_current_or_next(int,int,int)
+  from public, anon;
+grant execute on function public.week_current_or_next(int,int,int)
+  to authenticated;
+
+create or replace function public.week_id_current_or_next(p_week_id uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.weeks w
+     where w.id = p_week_id
+       and public.week_current_or_next(w.year, w.month, w.week_no)
+  )
+$$;
+revoke all on function public.week_id_current_or_next(uuid)
+  from public, anon;
+grant execute on function public.week_id_current_or_next(uuid)
+  to authenticated;
+
+create or replace function public.cut_current_or_next(p_cut_id uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.cuts c
+     where c.id = p_cut_id
+       and public.week_id_current_or_next(c.week_id)
+  )
+$$;
+revoke all on function public.cut_current_or_next(uuid) from public, anon;
+grant execute on function public.cut_current_or_next(uuid) to authenticated;
+
+-- Quem edita corte: João Administrador, gerente de produção ou Patrões.
+-- Não amplia salário, usuários, sugestões recebidas nem trava de semana:
+-- essas funções continuam nas suas próprias regras.
+create or replace function public.can_edit_cuts() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_manager()
+      or (public.my_status() = 'approved' and public.my_category() = 'patroes')
+$$;
+revoke all on function public.can_edit_cuts() from public, anon;
+grant execute on function public.can_edit_cuts() to authenticated;
+
+-- Criar semana destino: gerente/João como antes; Patrões só atual/seguinte;
+-- aprovado comum continua só criando a semana atual se ela ainda não existe.
+drop policy if exists weeks_insert on public.weeks;
+create policy weeks_insert on public.weeks for insert with check (
+  closed = false and locked = false
+  and (
+    public.is_manager()
+    or (public.my_status() = 'approved' and public.my_category() = 'patroes'
+        and public.week_current_or_next(year, month, week_no))
+    or (public.is_approved() and (goal is null or goal = 2000)
+        and exists (select 1 from public.semana_atual() s
+                     where s.year = weeks.year and s.month = weeks.month
+                       and s.week_no = weeks.week_no))
+  )
+);
+
+-- Cortes: Patrões escrevem só na semana atual/seguinte e fora de semana
+-- travada. Gerente continua como antes; João Administrador escreve em
+-- qualquer semana. Corte pago travado continua barrado pelos gatilhos v82.
+drop policy if exists cuts_insert on public.cuts;
+create policy cuts_insert on public.cuts for insert with check (
+  public.can_edit_cuts() and created_by = auth.uid()
+  and (public.is_owner()
+       or (not exists (select 1 from public.weeks w
+                        where w.id = week_id and w.locked)
+           and (public.is_manager()
+                or public.week_id_current_or_next(week_id))))
+);
+drop policy if exists cuts_update on public.cuts;
+create policy cuts_update on public.cuts for update
+  using (
+    public.can_edit_cuts()
+    and (public.is_owner()
+         or (not exists (select 1 from public.weeks w
+                          where w.id = week_id and w.locked)
+             and (public.is_manager()
+                  or public.week_id_current_or_next(week_id))))
+  )
+  with check (
+    public.can_edit_cuts()
+    and (public.is_owner()
+         or (not exists (select 1 from public.weeks w
+                          where w.id = week_id and w.locked)
+             and (public.is_manager()
+                  or public.week_id_current_or_next(week_id))))
+  );
+drop policy if exists cuts_delete on public.cuts;
+create policy cuts_delete on public.cuts for delete
+  using (
+    public.can_edit_cuts()
+    and (public.is_owner()
+         or (not exists (select 1 from public.weeks w
+                          where w.id = week_id and w.locked)
+             and (public.is_manager()
+                  or public.week_id_current_or_next(week_id))))
+  );
+
+-- Pacotes seguem a mesma regra do corte.
+drop policy if exists packages_write on public.packages;
+create policy packages_write on public.packages for all
+  using (
+    public.can_edit_cuts()
+    and (public.is_owner()
+         or (not exists (select 1 from public.cuts c
+                           join public.weeks w on w.id = c.week_id
+                          where c.id = cut_id and w.locked)
+             and (public.is_manager()
+                  or public.cut_current_or_next(cut_id))))
+  )
+  with check (
+    public.can_edit_cuts()
+    and (public.is_owner()
+         or (not exists (select 1 from public.cuts c
+                           join public.weeks w on w.id = c.week_id
+                          where c.id = cut_id and w.locked)
+             and (public.is_manager()
+                  or public.cut_current_or_next(cut_id))))
+  );
+
+-- Bônus direto do lançamento/edição: mesma regra. A edição com aviso e
+-- histórico continua pelas funções edit_cut_bonus/edit_default_bonus.
+drop policy if exists bonus_write on public.cut_bonus;
+create policy bonus_write on public.cut_bonus for all
+  using (
+    public.can_edit_cuts()
+    and (public.is_owner()
+         or (not exists (select 1 from public.cuts c
+                           join public.weeks w on w.id = c.week_id
+                          where c.id = cut_id and w.locked)
+             and (public.is_manager()
+                  or public.cut_current_or_next(cut_id))))
+  )
+  with check (
+    public.can_edit_cuts()
+    and (public.is_owner()
+         or (not exists (select 1 from public.cuts c
+                           join public.weeks w on w.id = c.week_id
+                          where c.id = cut_id and w.locked)
+             and (public.is_manager()
+                  or public.cut_current_or_next(cut_id))))
+  );
+
+-- Editar corte transacional também libera Patrões na atual/seguinte.
+create or replace function public.update_cut_with_packages(
+  p_cut_id uuid, p_title text, p_packages jsonb)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_week uuid; v_locked boolean; item jsonb; v_id uuid;
+  v_size int; v_qty int; v_selected boolean; v_ids uuid[] := '{}';
+begin
+  if not public.can_edit_cuts() then
+    raise exception 'só o administrador, o gerente de produção e os Patrões editam corte';
+  end if;
+  if p_title is null or char_length(trim(p_title)) not between 1 and 120 then
+    raise exception 'nome do corte inválido';
+  end if;
+  if p_packages is null or jsonb_typeof(p_packages) <> 'array'
+     or jsonb_array_length(p_packages) not between 1 and 100 then
+    raise exception 'deixe pelo menos um pacote';
+  end if;
+  select c.week_id, w.locked into v_week, v_locked
+    from public.cuts c join public.weeks w on w.id = c.week_id
+   where c.id = p_cut_id
+   for update of c;
+  if v_week is null then raise exception 'corte não encontrado'; end if;
+  if v_locked and not public.is_owner() then
+    raise exception 'semana travada: só o João (administrador) edita corte nela';
+  end if;
+  if not public.is_manager()
+     and not public.week_id_current_or_next(v_week) then
+    raise exception 'Patrões editam corte da semana atual ou da semana seguinte';
+  end if;
+  perform public.assert_cut_editable(p_cut_id, true,
+    'nome e pacotes editados depois do pagamento');
+  for item in select * from jsonb_array_elements(p_packages) loop
+    v_size := (item->>'size')::int;
+    v_qty := (item->>'qty')::int;
+    v_selected := coalesce((item->>'selected')::boolean, true);
+    if v_size is null or v_size not in (34,36,38,40,42,44,46,48) then
+      raise exception 'tamanho precisa ser par, de 34 a 48';
+    end if;
+    if v_qty is null or v_qty not between 1 and 100000 then
+      raise exception 'quantidade de cada pacote precisa ser de 1 a 100000';
+    end if;
+    if item->>'id' is not null and item->>'id' <> '' then
+      v_id := (item->>'id')::uuid;
+      if v_id = any (v_ids) then raise exception 'pacote repetido na edição'; end if;
+      if not exists (select 1 from public.packages
+                      where id = v_id and cut_id = p_cut_id) then
+        raise exception 'pacote não pertence a este corte';
+      end if;
+      v_ids := v_ids || v_id;
+    end if;
+  end loop;
+  update public.cuts set title = trim(p_title) where id = p_cut_id;
+  delete from public.packages
+   where cut_id = p_cut_id and not (id = any (v_ids));
+  for item in select * from jsonb_array_elements(p_packages) loop
+    v_size := (item->>'size')::int;
+    v_qty := (item->>'qty')::int;
+    v_selected := coalesce((item->>'selected')::boolean, true);
+    if item->>'id' is not null and item->>'id' <> '' then
+      update public.packages
+         set size = v_size, qty = v_qty, selected = v_selected
+       where id = (item->>'id')::uuid and cut_id = p_cut_id;
+    else
+      insert into public.packages (cut_id, size, qty, selected)
+      values (p_cut_id, v_size, v_qty, v_selected);
+    end if;
+  end loop;
+  return true;
+end $$;
+revoke all on function public.update_cut_with_packages(uuid,text,jsonb)
+  from public, anon;
+grant execute on function public.update_cut_with_packages(uuid,text,jsonb)
+  to authenticated;
+
+-- Destinatários gerentes da sugestão de pacotes.
+alter table public.package_suggestions
+  add column if not exists recipient_ids uuid[] not null default '{}'::uuid[];
+alter table public.package_suggestions
+  add column if not exists recipient_names text[] not null default '{}'::text[];
+create index if not exists idx_package_suggestions_recipients
+  on public.package_suggestions using gin (recipient_ids);
+
+-- Leitura: autor Patrões/João vê a própria; João vê cópia de todas;
+-- gerente só vê se foi escolhido. Lista vazia = sugestão antiga, todos
+-- os gerentes continuam vendo para não perder decisão pendente.
+drop policy if exists package_suggestions_select on public.package_suggestions;
+create policy package_suggestions_select on public.package_suggestions
+  for select using (
+    public.is_owner()
+    or (public.is_patroes() and author_id = auth.uid())
+    or (public.my_status() = 'approved' and public.my_category() = 'gerente'
+        and (coalesce(cardinality(recipient_ids),0) = 0
+             or auth.uid() = any (recipient_ids)))
+  );
+drop policy if exists package_suggestions_insert on public.package_suggestions;
+create policy package_suggestions_insert on public.package_suggestions
+  for insert with check (
+    public.is_patroes() and author_id = auth.uid() and status = 'pending'
+    and coalesce(cardinality(recipient_ids),0) between 1 and 50
+  );
+
+-- Guard: qualquer status, só semana atual/seguinte, corte pago travado não
+-- recebe sugestão de mudança, destinatário precisa ser gerente aprovado,
+-- sem repetir e sem ser o autor. Nomes vêm do perfil no servidor.
+create or replace function public.package_suggestions_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_status text; v_title text; item jsonb; v_pkg record;
+  v_mode text; v_suggested int; v_normalized jsonb := '[]'::jsonb;
+  v_seen uuid[] := '{}'; v_recipient uuid; v_recipient_name text;
+  v_recipients uuid[] := '{}'; v_recipient_names text[] := '{}';
+  v_paid boolean; v_locked boolean;
+begin
+  if not public.is_patroes() then
+    raise exception 'só quem está na categoria Patrões, ou o administrador, sugere pacotes';
+  end if;
+  new.author_id := auth.uid();
+  new.status := 'pending';
+  new.decided_by := null;
+  new.decided_at := null;
+  select c.status, c.title, coalesce(cp.paid,false), coalesce(cp.locked,false)
+    into v_status, v_title, v_paid, v_locked
+    from public.cuts c
+    left join public.cut_payments cp on cp.cut_id = c.id
+   where c.id = new.cut_id;
+  if v_title is null then raise exception 'corte não encontrado'; end if;
+  if not public.cut_current_or_next(new.cut_id) then
+    raise exception 'só dá para sugerir pacote de corte da semana atual ou da semana seguinte';
+  end if;
+  if v_paid and v_locked then
+    raise exception '🔒 Corte pago e travado: desbloqueie o corte antes de sugerir mudança de pacote';
+  end if;
+  if new.recipient_ids is null
+     or coalesce(cardinality(new.recipient_ids),0) not between 1 and 50 then
+    raise exception 'escolha pelo menos um gerente para receber e decidir a sugestão';
+  end if;
+  foreach v_recipient in array new.recipient_ids loop
+    if v_recipient = new.author_id then
+      raise exception 'o gerente escolhido não pode ser quem enviou a sugestão';
+    end if;
+    if v_recipient = any (v_recipients) then
+      raise exception 'gerente escolhido repetido na sugestão';
+    end if;
+    select full_name into v_recipient_name
+      from public.profiles
+     where id = v_recipient and status = 'approved' and category = 'gerente';
+    if v_recipient_name is null then
+      raise exception 'escolha somente gerente de produção aprovado para receber a sugestão';
+    end if;
+    v_recipients := v_recipients || v_recipient;
+    v_recipient_names := v_recipient_names || v_recipient_name;
+  end loop;
+  new.recipient_ids := v_recipients;
+  new.recipient_names := v_recipient_names;
+  select full_name into new.author_name
+    from public.profiles where id = new.author_id;
+  new.cut_title := v_title;
+  if new.items is null or jsonb_typeof(new.items) <> 'array'
+     or jsonb_array_length(new.items) not between 1 and 50 then
+    raise exception 'marque pelo menos um pacote';
+  end if;
+  for item in select * from jsonb_array_elements(new.items) loop
+    select p.id, p.size, p.qty into v_pkg
+      from public.packages p
+     where p.id = (item->>'package_id')::uuid and p.cut_id = new.cut_id;
+    if v_pkg.id is null then
+      raise exception 'pacote não pertence a este corte';
+    end if;
+    if v_pkg.id = any (v_seen) then
+      raise exception 'pacote repetido na sugestão';
+    end if;
+    v_seen := v_seen || v_pkg.id;
+    v_mode := item->>'mode';
+    if v_mode = 'inteiro' then
+      v_suggested := v_pkg.qty;
+    elsif v_mode = 'metade' then
+      if v_pkg.qty < 2 then
+        raise exception 'pacote de 1 peça não tem metade';
+      end if;
+      v_suggested := floor(v_pkg.qty / 2.0)::int;
+    elsif v_mode = 'quantidade' then
+      v_suggested := (item->>'suggested_qty')::int;
+      if v_suggested is null or v_suggested not between 1 and v_pkg.qty then
+        raise exception 'quantidade sugerida fora do pacote';
+      end if;
+    else
+      raise exception 'escolha inteiro, metade ou outra quantidade';
+    end if;
+    v_normalized := v_normalized || jsonb_build_array(jsonb_build_object(
+      'package_id', v_pkg.id,
+      'size', v_pkg.size,
+      'mode', v_mode,
+      'original_qty', v_pkg.qty,
+      'suggested_qty', v_suggested,
+      'remainder_qty', v_pkg.qty - v_suggested
+    ));
+  end loop;
+  new.items := v_normalized;
+  return new;
+end $$;
+revoke all on function public.package_suggestions_guard()
+  from public, anon, authenticated;
+drop trigger if exists package_suggestions_guard_trg on public.package_suggestions;
+create trigger package_suggestions_guard_trg
+  before insert on public.package_suggestions
+  for each row execute function public.package_suggestions_guard();
+
+-- Notificação/push: só gerentes escolhidos + cópia do João. Quem enviou
+-- não recebe a própria notificação de decisão pendente.
+create or replace function public.notify_package_suggestion_insert()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.notifications
+    (user_id,kind,title,body,target_tab,target_id,dedupe_key)
+  select p.id,'sugestao_pacotes',
+         '⭐ Prioridade dos Patrões: sugestão de pacotes',
+         coalesce(new.author_name,'Patrões')||' sugeriu pacotes em "'||
+         new.cut_title||'". Para decidir: '||
+         coalesce(array_to_string(new.recipient_names, ', '),'gerente escolhido')||
+         '. Toque para aceitar ou recusar.',
+         'recado',new.id,'sugestao-pacotes:'||new.id::text
+  from public.profiles p
+  where p.id <> new.author_id
+    and (lower(p.email)='joaopaulomarcelino60@gmail.com'
+         or (p.status='approved' and p.category='gerente'
+             and p.id = any (new.recipient_ids)))
+  on conflict (user_id,dedupe_key) do nothing;
+  return new;
+end $$;
+revoke all on function public.notify_package_suggestion_insert()
+  from public, anon, authenticated;
+drop trigger if exists notifications_package_suggestion_insert
+  on public.package_suggestions;
+create trigger notifications_package_suggestion_insert
+  after insert on public.package_suggestions
+  for each row execute function public.notify_package_suggestion_insert();
+
+-- Decisão: gerente escolhido (ou qualquer gerente nas antigas sem lista)
+-- ou João Administrador na cópia dele. Gerente não escolhido não decide.
+create or replace function public.decide_package_suggestion(
+  p_suggestion_id uuid, p_accept boolean)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  sug record; item jsonb; v_pkg record; v_locked boolean;
+  v_suggested int; v_owner uuid;
+begin
+  select * into sug from public.package_suggestions
+   where id = p_suggestion_id for update;
+  if sug.id is null then raise exception 'sugestão não encontrada'; end if;
+  if not public.is_owner()
+     and not (public.my_status() = 'approved'
+              and public.my_category() = 'gerente'
+              and (coalesce(cardinality(sug.recipient_ids),0) = 0
+                   or auth.uid() = any (sug.recipient_ids))) then
+    raise exception 'só o gerente escolhido, ou o administrador na cópia dele, decide esta sugestão de pacotes';
+  end if;
+  if sug.status <> 'pending' then
+    raise exception 'essa sugestão já foi decidida';
+  end if;
+  select w.locked into v_locked
+    from public.cuts c join public.weeks w on w.id = c.week_id
+   where c.id = sug.cut_id;
+  if v_locked and not public.is_owner() then
+    raise exception 'semana travada: só o João (administrador) decide nela';
+  end if;
+  if p_accept then
+    perform public.assert_cut_editable(sug.cut_id, true,
+      'sugestão de pacotes aceita depois do pagamento');
+    for item in select * from jsonb_array_elements(sug.items) loop
+      select p.id, p.size, p.qty into v_pkg
+        from public.packages p
+       where p.id = (item->>'package_id')::uuid and p.cut_id = sug.cut_id
+       for update;
+      if v_pkg.id is null then
+        raise exception 'pacote da sugestão não existe mais; recuse e peça nova sugestão';
+      end if;
+      v_suggested := (item->>'suggested_qty')::int;
+      if v_pkg.qty <> (item->>'original_qty')::int
+         or v_suggested is null or v_suggested not between 1 and v_pkg.qty then
+        raise exception 'o pacote mudou depois da sugestão; recuse e peça nova sugestão';
+      end if;
+      if v_suggested = v_pkg.qty then
+        update public.packages set selected = true where id = v_pkg.id;
+      else
+        update public.packages
+           set qty = v_suggested, selected = true
+         where id = v_pkg.id;
+        insert into public.packages (cut_id, size, qty, selected)
+        values (sug.cut_id, v_pkg.size, v_pkg.qty - v_suggested, false);
+      end if;
+    end loop;
+  end if;
+  update public.package_suggestions
+     set status = case when p_accept then 'accepted' else 'rejected' end,
+         decided_by = auth.uid(), decided_at = now()
+   where id = p_suggestion_id;
+  perform public.notify_insert(sug.author_id,'sugestao_pacotes',
+    case when p_accept then 'Sugestão de pacotes aceita ✓'
+         else 'Sugestão de pacotes recusada' end,
+    case when p_accept
+         then 'Sua sugestão em "'||sug.cut_title||'" foi aceita e aplicada. O resto ficou preservado.'
+         else 'Sua sugestão em "'||sug.cut_title||'" foi recusada. A seleção real não mudou.' end,
+    'recado',sug.id,'sugestao-pacotes-decidida:'||sug.id::text);
+  select id into v_owner from public.profiles
+   where lower(email)='joaopaulomarcelino60@gmail.com' limit 1;
+  if v_owner is not null and v_owner <> auth.uid() and v_owner <> sug.author_id then
+    perform public.notify_insert(v_owner,'sugestao_pacotes',
+      case when p_accept then 'Cópia: sugestão de pacotes aceita ✓'
+           else 'Cópia: sugestão de pacotes recusada' end,
+      'A sugestão em "'||sug.cut_title||'", para '||
+      coalesce(array_to_string(sug.recipient_names, ', '),'gerente escolhido')||
+      case when p_accept then ', foi aceita e aplicada.'
+           else ', foi recusada. A seleção real não mudou.' end,
+      'recado',sug.id,'sugestao-pacotes-decidida-copia:'||sug.id::text);
+  end if;
+  return true;
+end $$;
+revoke all on function public.decide_package_suggestion(uuid,boolean)
+  from public, anon;
+grant execute on function public.decide_package_suggestion(uuid,boolean)
+  to authenticated;
+
+-- Histórico do João mostra para quais gerentes a sugestão foi.
+create or replace function public.audit_package_suggestions() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.audit_event(new.author_id,new.author_id,
+      'sugestao_pacotes_enviada','sugestao_pacotes',new.id::text,
+      'Sugeriu pacotes em "'||new.cut_title||'" para '||
+      coalesce(array_to_string(new.recipient_names, ', '),'gerente escolhido'),
+      '{}'::jsonb,
+      jsonb_build_object('corte',new.cut_title,'status',new.status,
+        'itens',new.items,'gerentes_destinatarios',new.recipient_names));
+    return new;
+  end if;
+  if old.status is not distinct from new.status then return new; end if;
+  perform public.audit_event(auth.uid(),new.author_id,
+    case when new.status='accepted'
+         then 'sugestao_pacotes_aceita' else 'sugestao_pacotes_recusada' end,
+    'sugestao_pacotes',new.id::text,
+    case when new.status='accepted'
+         then 'Aceitou sugestão de pacotes em "'||new.cut_title||'"'
+         else 'Recusou sugestão de pacotes em "'||new.cut_title||'"' end,
+    jsonb_build_object('corte',new.cut_title,'status',old.status,
+      'itens',old.items,'gerentes_destinatarios',old.recipient_names),
+    jsonb_build_object('corte',new.cut_title,'status',new.status,
+      'itens',new.items,'gerentes_destinatarios',new.recipient_names));
+  return new;
+end $$;
+revoke all on function public.audit_package_suggestions()
+  from public, anon, authenticated;
+drop trigger if exists audit_package_suggestions_trg
+  on public.package_suggestions;
+create trigger audit_package_suggestions_trg
+  after insert or update on public.package_suggestions
+  for each row execute function public.audit_package_suggestions();
+-- Fim da seção da versão 88.
+
+-- ---------- Versão 91: todas as contas em Funcionários + editar salário ----------
+-- Idempotente. Patrões/João Administrador veem todas as contas criadas:
+-- aprovado com salário na folha; aguardando/bloqueado/recusado identificado,
+-- sem salário/Pix inventado e sem edição até aprovar. A lista de contas não
+-- devolve email, salário nem Pix. Edição aceita qualquer valor válido >= 0
+-- (inclusive baixar até R$ 0,00), avisa a pessoa no sininho/push e no valor,
+-- com anterior/atual/quem/quando. Push continua sem valor na barra.
+
+-- Remove tetos antigos das colunas de valor, mantendo só >= 0.
+do $$
+declare r record;
+begin
+  for r in
+    select conname from pg_constraint
+    where conrelid='public.private_settings'::regclass and contype='c'
+      and (pg_get_constraintdef(oid) ilike '%piece_value%'
+        or pg_get_constraintdef(oid) ilike '%daily_value%'
+        or pg_get_constraintdef(oid) ilike '%weekly_value%')
+  loop
+    execute format('alter table public.private_settings drop constraint %I',r.conname);
+  end loop;
+end $$;
+alter table public.private_settings
+  alter column piece_value type numeric(10,2),
+  alter column daily_value type numeric(10,2),
+  alter column weekly_value type numeric(10,2);
+alter table public.private_settings
+  add constraint private_settings_piece_value_nonnegative
+    check (piece_value >= 0),
+  add constraint private_settings_daily_value_nonnegative
+    check (daily_value >= 0),
+  add constraint private_settings_weekly_value_nonnegative
+    check (weekly_value >= 0);
+
+-- Todas as contas (perfis criados), só Patrões/João. Sem email/salário/Pix.
+create or replace function public.patroes_contas_funcionarios()
+returns table (id uuid, full_name text, photo_data text, status text,
+               category text, created_at timestamptz, administrador boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_patroes() then
+    raise exception 'só Patrões e o administrador veem as contas dos funcionários';
+  end if;
+  return query
+    select p.id, p.full_name, p.photo_data, p.status, p.category, p.created_at,
+           coalesce(p.administrador,false)
+    from public.profiles p
+    order by case p.status when 'pending' then 0 when 'blocked' then 1
+               when 'rejected' then 2 else 3 end,
+             p.full_name, p.created_at;
+end $$;
+revoke all on function public.patroes_contas_funcionarios() from public, anon;
+grant execute on function public.patroes_contas_funcionarios() to authenticated;
+
+-- Folha igual à v87, mas R$ 0,00 salvo é valor real; só sem registro usa 0,40.
+create or replace function public.patroes_payroll(p_week_id uuid default null)
+returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_cuts jsonb; v_people jsonb; v_diaria numeric;
+begin
+  if not public.is_patroes() then
+    raise exception 'só Patrões e o administrador veem salários e total da equipe';
+  end if;
+  with pessoas as (
+    select p.id, p.full_name, p.category, p.status,
+           coalesce(s.pay_type,
+             case when p.category='auxiliar' then 'diaria' else 'peca' end)
+             as pay_type,
+           coalesce(s.piece_value,0.40) as piece_value,
+           coalesce(s.daily_value,0) as daily_value,
+           coalesce(s.weekly_value,0) as weekly_value,
+           coalesce(s.piece_values,'{}'::jsonb) as piece_values,
+           px.pix_cnpj
+    from public.profiles p
+    left join public.private_settings s on s.user_id = p.id
+    left join public.pix_keys px on px.user_id = p.id
+    where (p.status='approved'
+           or lower(p.email)='joaopaulomarcelino60@gmail.com')
+      and coalesce(p.category,'gerente') in ('gerente','costureiro','auxiliar')
+  ),
+  cortes as (
+    select c.id, c.week_id, c.title, c.status, c.created_at,
+           coalesce(sum(pk.qty) filter (where pk.selected),0)::bigint
+             as pecas,
+           coalesce(b.bonus_per_piece,0) as bonus_per_piece,
+           coalesce(b.people,6) as people,
+           coalesce(a.faltaram,0) as faltaram,
+           coalesce(a.valor_falta,0) as valor_falta,
+           coalesce(cp.paid,false) as paid,
+           coalesce(cp.locked,false) as locked,
+           coalesce(cp.needs_review,false) as needs_review,
+           cp.paid_at, cp.paid_by, pp.full_name as paid_by_name
+    from public.cuts c
+    left join public.packages pk on pk.cut_id = c.id
+    left join public.cut_bonus b on b.cut_id = c.id
+    left join (
+      select cut_id, count(*)::int as faltaram,
+             coalesce(sum(piece_value),0) as valor_falta
+      from public.cut_absences group by cut_id
+    ) a on a.cut_id = c.id
+    left join public.cut_payments cp on cp.cut_id = c.id
+    left join public.profiles pp on pp.id = cp.paid_by
+    group by c.id, c.week_id, c.title, c.status, c.created_at,
+             b.bonus_per_piece, b.people, a.faltaram, a.valor_falta,
+             cp.paid, cp.locked, cp.needs_review, cp.paid_at, cp.paid_by, pp.full_name
+  ),
+  pessoa_corte as (
+    select pe.id as user_id, co.id as cut_id, co.week_id, co.paid,
+      case
+        when pe.category not in ('gerente','costureiro')
+          or pe.pay_type <> 'peca'
+          or exists (select 1 from public.cut_absences x
+                     where x.cut_id=co.id and x.user_id=pe.id)
+        then 0::numeric
+        else co.pecas * (
+          coalesce(nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                   pe.piece_value)
+          + co.bonus_per_piece /
+            greatest(1, co.people -
+              least(co.faltaram, greatest(0, co.people - 1)))
+          + co.valor_falta /
+            greatest(1, co.people -
+              least(co.faltaram, greatest(0, co.people - 1)))
+        )
+      end as valor
+    from pessoas pe cross join cortes co
+  ),
+  totais_corte as (
+    select co.*, coalesce(sum(pc.valor),0) as total_equipe
+    from cortes co
+    left join pessoa_corte pc on pc.cut_id = co.id
+    group by co.id, co.week_id, co.title, co.status, co.created_at,
+             co.pecas, co.bonus_per_piece, co.people, co.faltaram,
+             co.valor_falta, co.paid, co.locked, co.needs_review,
+             co.paid_at, co.paid_by, co.paid_by_name
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'cut_id', t.id, 'week_id', t.week_id, 'title', t.title,
+           'status', t.status, 'pecas', t.pecas,
+           'bonus_per_piece', t.bonus_per_piece, 'people', t.people,
+           'faltaram', t.faltaram,
+           'participantes', greatest(1, t.people -
+             least(t.faltaram, greatest(0, t.people - 1))),
+           'total_equipe', round(t.total_equipe,2),
+           'paid', t.paid, 'locked', t.locked, 'needs_review', t.needs_review,
+           'paid_at', t.paid_at,
+           'paid_by', t.paid_by, 'paid_by_name', t.paid_by_name
+         ) order by t.created_at), '[]'::jsonb)
+    into v_cuts
+  from totais_corte t;
+
+  with pessoas as (
+    select p.id, p.full_name, p.category, p.status,
+           coalesce(s.pay_type,
+             case when p.category='auxiliar' then 'diaria' else 'peca' end)
+             as pay_type,
+           coalesce(s.piece_value,0.40) as piece_value,
+           coalesce(s.daily_value,0) as daily_value,
+           coalesce(s.weekly_value,0) as weekly_value,
+           coalesce(s.piece_values,'{}'::jsonb) as piece_values,
+           px.pix_cnpj
+    from public.profiles p
+    left join public.private_settings s on s.user_id = p.id
+    left join public.pix_keys px on px.user_id = p.id
+    where (p.status='approved'
+           or lower(p.email)='joaopaulomarcelino60@gmail.com')
+      and coalesce(p.category,'gerente') in ('gerente','costureiro','auxiliar')
+  ),
+  cortes_semana as (
+    select c.id, c.title, c.status, c.created_at,
+           coalesce(sum(pk.qty) filter (where pk.selected),0)::bigint
+             as pecas,
+           coalesce(b.bonus_per_piece,0) as bonus_per_piece,
+           coalesce(b.people,6) as people,
+           coalesce(a.faltaram,0) as faltaram,
+           coalesce(a.valor_falta,0) as valor_falta,
+           coalesce(cp.paid,false) as paid
+    from public.cuts c
+    left join public.packages pk on pk.cut_id = c.id
+    left join public.cut_bonus b on b.cut_id = c.id
+    left join (
+      select cut_id, count(*)::int as faltaram,
+             coalesce(sum(piece_value),0) as valor_falta
+      from public.cut_absences group by cut_id
+    ) a on a.cut_id = c.id
+    left join public.cut_payments cp on cp.cut_id = c.id
+    where p_week_id is not null and c.week_id = p_week_id
+    group by c.id, c.title, c.status, c.created_at,
+             b.bonus_per_piece, b.people, a.faltaram,
+             a.valor_falta, cp.paid
+  ),
+  detalhe as (
+    select pe.id as user_id, co.id as cut_id, co.title, co.status,
+           co.created_at, co.pecas, co.bonus_per_piece, co.valor_falta,
+           co.paid,
+           greatest(1, co.people -
+             least(co.faltaram, greatest(0, co.people - 1)))
+             as participantes,
+           exists (select 1 from public.cut_absences x
+                   where x.cut_id=co.id and x.user_id=pe.id) as faltou,
+           coalesce(nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                    pe.piece_value) as piece_value_cut,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * coalesce(
+                  nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                  pe.piece_value) end as base,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * co.bonus_per_piece /
+                  greatest(1, co.people -
+                    least(co.faltaram, greatest(0, co.people - 1)))
+                end as bonus_share,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * co.valor_falta /
+                  greatest(1, co.people -
+                    least(co.faltaram, greatest(0, co.people - 1)))
+                end as extra
+    from pessoas pe cross join cortes_semana co
+  ),
+  valores as (
+    select pe.*,
+      coalesce(sum(d.base + d.bonus_share + d.extra),0) as ganho_cortes,
+      coalesce(sum(case when d.paid
+        then d.base + d.bonus_share + d.extra else 0 end),0)
+        as recebido_cortes,
+      coalesce(sum(d.base),0) as base_semana,
+      coalesce(sum(d.bonus_share),0) as bonus_semana,
+      coalesce(sum(d.extra),0) as extra_semana,
+      coalesce(jsonb_agg(jsonb_build_object(
+        'cut_id', d.cut_id, 'title', d.title, 'status', d.status,
+        'pecas', d.pecas, 'piece_value_cut', d.piece_value_cut,
+        'bonus_per_piece', d.bonus_per_piece,
+        'participantes', d.participantes, 'valor_falta', d.valor_falta,
+        'faltou', d.faltou, 'paid', d.paid,
+        'base', round(d.base,2), 'bonus_share', round(d.bonus_share,2),
+        'extra', round(d.extra,2),
+        'pretotal', round(d.base + d.bonus_share + d.extra,2)
+      ) order by d.created_at) filter (where d.cut_id is not null),
+        '[]'::jsonb) as cortes_detalhe
+    from pessoas pe
+    left join detalhe d on d.user_id = pe.id
+    group by pe.id, pe.full_name, pe.category, pe.status, pe.pay_type,
+             pe.piece_value, pe.daily_value, pe.weekly_value,
+             pe.piece_values, pe.pix_cnpj
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'user_id', v.id, 'full_name', v.full_name,
+           'category', v.category, 'pay_type', v.pay_type,
+           'piece_value', v.piece_value,
+           'daily_value', v.daily_value,
+           'weekly_value', v.weekly_value, 'pix_cnpj', v.pix_cnpj,
+           'ganho_cortes', round(v.ganho_cortes,2),
+           'base_semana', round(v.base_semana,2),
+           'bonus_semana', round(v.bonus_semana,2),
+           'extra_semana', round(v.extra_semana,2),
+           'cortes_detalhe', v.cortes_detalhe,
+           'recebido_cortes', round(v.recebido_cortes,2),
+           'falta_cortes', round(v.ganho_cortes - v.recebido_cortes,2),
+           'valor_diaria_semana', round(case v.pay_type
+             when 'diaria' then v.daily_value * 6
+             when 'semana' then v.weekly_value else 0 end,2),
+           'ganho_semana', round(v.ganho_cortes + case v.pay_type
+             when 'diaria' then v.daily_value * 6
+             when 'semana' then v.weekly_value else 0 end,2)
+         ) order by v.full_name), '[]'::jsonb),
+         coalesce(sum(case v.pay_type
+           when 'diaria' then v.daily_value * 6
+           when 'semana' then v.weekly_value else 0 end),0)
+    into v_people, v_diaria
+  from valores v;
+
+  return jsonb_build_object(
+    'cuts', v_cuts,
+    'people', v_people,
+    'diaria_semana_total', round(coalesce(v_diaria,0),2));
+end $$;
+revoke all on function public.patroes_payroll(uuid) from public, anon;
+grant execute on function public.patroes_payroll(uuid) to authenticated;
+-- Fim da seção da versão 87.
+
+-- Edição de salário sem teto de negócio, com aviso completo à pessoa.
+create or replace function public.patroes_edit_salary(
+  p_user_id uuid, p_piece_value numeric,
+  p_daily_value numeric, p_weekly_value numeric)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_actor uuid := auth.uid(); v_actor_name text; v_target record;
+  v_before record; v_notice uuid; v_detalhes text := '';
+begin
+  if v_actor is null or not public.is_patroes() then
+    raise exception 'só Patrões e o administrador editam valores da equipe';
+  end if;
+  -- Qualquer quantia válida a partir de zero, em centavos. O limite é só
+  -- o da coluna numeric(10,2); não há teto de negócio para aumentar/baixar.
+  if p_piece_value is null or p_piece_value < 0 or p_piece_value > 99999999.99
+     or p_daily_value is null or p_daily_value < 0
+     or p_daily_value > 99999999.99
+     or p_weekly_value is null or p_weekly_value < 0
+     or p_weekly_value > 99999999.99 then
+    raise exception 'confira os valores: qualquer valor válido a partir de R$ 0,00';
+  end if;
+  p_piece_value := round(p_piece_value,2);
+  p_daily_value := round(p_daily_value,2);
+  p_weekly_value := round(p_weekly_value,2);
+  select p.id, p.full_name, p.category, p.status into v_target
+  from public.profiles p where p.id = p_user_id;
+  if v_target.id is null
+     or not (v_target.status='approved'
+             or lower((select email from public.profiles
+                       where id=p_user_id)) =
+                'joaopaulomarcelino60@gmail.com')
+     or coalesce(v_target.category,'gerente')
+          not in ('gerente','costureiro','auxiliar') then
+    raise exception 'pessoa não encontrada na equipe';
+  end if;
+  select coalesce(s.pay_type,
+           case when v_target.category='auxiliar' then 'diaria'
+                else 'peca' end) as pay_type,
+         coalesce(s.piece_value,0.40) as piece_value,
+         coalesce(s.daily_value,0) as daily_value,
+         coalesce(s.weekly_value,0) as weekly_value,
+         coalesce(s.piece_values,'{}'::jsonb) as piece_values
+    into v_before
+  from (select 1) um
+  left join public.private_settings s on s.user_id = p_user_id;
+  if v_before.piece_value = p_piece_value
+     and v_before.daily_value = p_daily_value
+     and v_before.weekly_value = p_weekly_value then
+    return false;
+  end if;
+  insert into public.private_settings
+    (user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,
+     updated_at)
+  values (p_user_id,p_piece_value,v_before.pay_type,p_daily_value,
+          p_weekly_value,v_before.piece_values,now())
+  on conflict (user_id) do update set
+    piece_value = excluded.piece_value,
+    daily_value = excluded.daily_value,
+    weekly_value = excluded.weekly_value,
+    updated_at = excluded.updated_at;
+  select full_name into v_actor_name from public.profiles where id = v_actor;
+  if v_before.piece_value is distinct from p_piece_value then
+    v_detalhes := v_detalhes || ' Valor por peça: ' ||
+      public.brl(v_before.piece_value) || ' → ' ||
+      public.brl(p_piece_value) || '.';
+  end if;
+  if v_before.daily_value is distinct from p_daily_value then
+    v_detalhes := v_detalhes || ' Valor da diária: ' ||
+      public.brl(v_before.daily_value) || ' → ' ||
+      public.brl(p_daily_value) || '.';
+  end if;
+  if v_before.weekly_value is distinct from p_weekly_value then
+    v_detalhes := v_detalhes || ' Valor da semana: ' ||
+      public.brl(v_before.weekly_value) || ' → ' ||
+      public.brl(p_weekly_value) || '.';
+  end if;
+  insert into public.salary_edit_notices
+    (user_id,actor_id,actor_name,kind,summary,before_data,after_data)
+  values (p_user_id,v_actor,coalesce(v_actor_name,'Patrões'),'salario',
+    'Seu salário foi alterado pelos patrões.' || v_detalhes,
+    jsonb_build_object('pessoa',v_target.full_name,
+      'tipo_pagamento',v_before.pay_type,
+      'valor_por_peca',v_before.piece_value,
+      'valor_diaria',v_before.daily_value,
+      'valor_semana',v_before.weekly_value),
+    jsonb_build_object('pessoa',v_target.full_name,
+      'tipo_pagamento',v_before.pay_type,
+      'valor_por_peca',p_piece_value,
+      'valor_diaria',p_daily_value,
+      'valor_semana',p_weekly_value,
+      'editado_por',v_actor_name,'editado_em',now()))
+  returning id into v_notice;
+  perform public.notify_insert(p_user_id,'valor_editado',
+    'Seu salário foi alterado pelos patrões',
+    'Editado por '||coalesce(v_actor_name,'Patrões')||' em '||
+    to_char(now() at time zone 'America/Sao_Paulo','DD/MM/YYYY HH24:MI')||'.'||
+    v_detalhes||' Toque para ver na aba Costureiro.',
+    'costureiro',v_notice,'valor-editado:'||v_notice::text);
+  perform public.audit_event(v_actor,p_user_id,'salario_editado_patroes',
+    'salario',p_user_id::text,
+    'Editou valores de '||v_target.full_name||' (Patrões/administrador)',
+    jsonb_build_object('pessoa',v_target.full_name,
+      'tipo_pagamento',v_before.pay_type,
+      'valor_por_peca',v_before.piece_value,
+      'valor_diaria',v_before.daily_value,
+      'valor_semana',v_before.weekly_value),
+    jsonb_build_object('pessoa',v_target.full_name,
+      'tipo_pagamento',v_before.pay_type,
+      'valor_por_peca',p_piece_value,
+      'valor_diaria',p_daily_value,
+      'valor_semana',p_weekly_value,
+      'editado_por',v_actor_name));
+  return true;
+end $$;
+revoke all on function public.patroes_edit_salary(uuid,numeric,numeric,numeric)
+  from public, anon;
+grant execute on function public.patroes_edit_salary(uuid,numeric,numeric,numeric)
+  to authenticated;
+-- Fim da seção da versão 91.
+
+-- ---------- Versão 92: remover notificação externa ----------
+-- João removeu a função de notificação que não funcionou. Desliga o
+-- gatilho que chamava /api/push e apaga assinaturas/configuração do
+-- aparelho, sem apagar public.notifications: o sininho interno, o
+-- histórico e o recado com o aplicativo aberto continuam iguais.
+-- Idempotente e sem novo aceite de termos.
+drop trigger if exists notifications_push on public.notifications;
+drop function if exists public.notify_push_trigger();
+drop function if exists public.push_criar_teste();
+drop function if exists public.push_setup_vapid(text,text,text);
+drop function if exists public.push_public_config();
+drop function if exists public.claim_push(uuid,text);
+drop function if exists public.push_remover_invalidas(text,text[]);
+drop table if exists public.push_subscriptions;
+drop table if exists public.push_config;
+alter table public.notifications drop column if exists push_sent_at;
+-- Fim da seção da versão 92.

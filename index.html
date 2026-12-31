@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-29">
+<meta name="app-version" content="2026-12-30-30">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -659,6 +659,72 @@ details.corte-card[open ] .corte-seta{transform:rotate(180deg)}
 .quadro .q-pre-sub{text-align:center;font-size:19px;color:#f4f1e6;margin-top:2px}
 .quadro .pt{font-size:24px}
 @media (max-width:380px){.quadro .q-total-num{font-size:52px}.quadro .q-nome{font-size:26px}.quadro .q-pre{font-size:21px}}
+
+/* ===== Reel DhIwKPMp4m1: 10 microinterações (adaptadas aos prints) ===== */
+/* 1 Toggle Squash: interruptor/caixa achata ao tocar e volta com mola */
+input[type=checkbox]{transition:transform .18s cubic-bezier(.34,1.8,.5,1)}
+label.pacote:active input[type=checkbox],label.lembrar:active input[type=checkbox],
+input[type=checkbox].squash{transform:scaleX(1.25) scaleY(.68)}
+.escolha button{transition:transform .18s cubic-bezier(.34,1.8,.5,1),background .15s,color .15s}
+.escolha button:active{transform:scaleX(1.06) scaleY(.88)}
+/* 2 Hold to Confirm: botão perigoso enche enquanto segura */
+.btn.segurar-confirmar{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.btn.segurar-confirmar .encher{position:absolute;inset:0;width:0;background:rgba(255,255,255,.38);pointer-events:none}
+.btn.segurar-confirmar.segurando .encher{width:100%;transition:width .9s linear}
+.btn.segurar-confirmar span.rotulo{position:relative;z-index:1}
+/* 3 Magnetic Button: botão principal acompanha o toque de leve */
+.btn:not(.sec):not(.perigo),.btn-lancar-foto{transition:transform .16s ease,box-shadow .16s ease;will-change:transform}
+.btn.magnetico{box-shadow:0 10px 22px rgba(120,60,0,.38)}
+/* 4 Tab Pill Glide: pílula desliza atrás da aba escolhida */
+nav#abas{position:fixed}
+#pilulaAbas{position:absolute;top:6px;bottom:calc(6px + env(safe-area-inset-bottom));left:0;width:0;
+ background:#f7e8d5;border-radius:18px;transition:left .32s cubic-bezier(.34,1.4,.5,1),width .32s cubic-bezier(.34,1.4,.5,1);
+ pointer-events:none;z-index:0}
+nav#abas button{z-index:1}
+nav#abas button.sel::after{display:none}
+/* 5 Skeleton Handoff: esqueleto brilhando vira o conteúdo */
+.esqueleto{border-radius:28px;background:#fff;border:2px solid #e0a05c;padding:22px 20px;margin-bottom:18px;
+ transition:opacity .35s ease,transform .35s ease}
+.esqueleto i{display:block;height:18px;border-radius:99px;margin:12px 0;
+ background:linear-gradient(90deg,#f3e3cf 25%,#fff6e8 50%,#f3e3cf 75%);background-size:200% 100%;
+ animation:esqueletoBrilho 1.1s linear infinite}
+.esqueleto i.curto{width:55%}.esqueleto i.medio{width:78%}
+.esqueleto.saindo{opacity:0;transform:translateY(8px) scale(.99)}
+@keyframes esqueletoBrilho{to{background-position:-200% 0}}
+.pagina.ativa .card,.pagina.ativa .meta-topo,.pagina.ativa details.corte-card{animation:conteudoEntra .32s ease both}
+@keyframes conteudoEntra{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 6 Button to Progress: botão vira barra de progresso ao salvar/ler */
+.btn.btn-progresso,.btn-lancar-foto.btn-progresso{position:relative;overflow:hidden;pointer-events:none;opacity:.92}
+.btn.btn-progresso::after,.btn-lancar-foto.btn-progresso::after{content:"";position:absolute;left:0;bottom:0;height:6px;
+ width:12%;background:#ffd93d;border-radius:99px;animation:botaoProgresso 1.6s ease-in-out infinite}
+@keyframes botaoProgresso{0%{width:10%}55%{width:72%}100%{width:94%}}
+/* 7 Origin-Aware Menu: popup nasce do botão tocado */
+.modal{transform-origin:var(--origem-x,50%) var(--origem-y,50%)}
+.modal.nascendo{animation:menuNasce .26s cubic-bezier(.34,1.45,.5,1) both}
+@keyframes menuNasce{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:none}}
+details.corte-card[open ] .corte-detalhe{animation:menuNasce .24s ease both;transform-origin:top center}
+/* 8 Search Expand: busca pequena expande ao tocar */
+.busca-expande{display:flex;align-items:center;gap:8px;width:52px;max-width:100%;margin:0 0 14px auto;
+ background:#fdf6ec;border:2px solid #e0a05c;border-radius:999px;padding:4px 6px 4px 14px;
+ transition:width .32s cubic-bezier(.34,1.3,.5,1)}
+.busca-expande:focus-within,.busca-expande.com-texto{width:100%}
+.busca-expande .lupa{font-size:19px;flex:none}
+.busca-expande input{border:none!important;box-shadow:none!important;background:transparent!important;
+ min-height:42px!important;padding:8px 4px!important;width:100%;font-size:16px}
+/* 9 Velocity Tilt: cartão inclina de leve conforme a rolagem/toque */
+.card,.meta-topo,details.corte-card,.hist-linha{transition:transform .22s ease;will-change:transform}
+.card.inclinando,.meta-topo.inclinando,details.corte-card.inclinando,.hist-linha.inclinando{transition:transform .08s linear}
+/* 10 Liquid Heart: coração do quadro pulsa como líquido */
+.quadro .q-coracao{cursor:pointer;display:inline-block;transform-origin:center;
+ transition:transform .2s cubic-bezier(.34,1.9,.5,1),color .2s}
+.quadro .q-coracao:active{transform:scaleX(1.22) scaleY(.78)}
+.quadro .q-coracao.pulsando{animation:coracaoLiquido .85s cubic-bezier(.34,1.7,.5,1) both;color:#ff6f9c}
+@keyframes coracaoLiquido{0%{transform:scale(1)}28%{transform:scaleX(1.3) scaleY(.72)}52%{transform:scaleX(.82) scaleY(1.28)}
+ 74%{transform:scaleX(1.12) scaleY(.9)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .card,.meta-topo,details.corte-card,.hist-linha,.btn{transform:none!important}
+}
 </style>
 </head>
 <body>
@@ -2991,6 +3057,178 @@ iniciar();
     previa.onerror=function(){previa.classList.add('oculto');if(vazia)vazia.classList.remove('oculto');};
     previa.src=endereco;
   });
+})();
+</script>
+
+<script>
+/* Reel DhIwKPMp4m1 — 10 microinterações adaptadas, sem mudar função/dado. */
+(function(){
+'use strict';
+var semMovimento=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var ultimoBotao=null;
+
+/* 7 (base): lembrar o botão tocado para o popup nascer dele */
+document.addEventListener('pointerdown',function(e){
+  var b=e.target.closest&&e.target.closest('button,summary,.btn-lancar-foto');
+  if(b)ultimoBotao=b;
+  /* 1 Toggle Squash */
+  var cx=e.target.closest&&e.target.closest('label.pacote,label.lembrar');
+  if(cx){var i=cx.querySelector('input[type=checkbox]');
+    if(i){i.classList.add('squash');setTimeout(function(){i.classList.remove('squash');},190);}}
+},{passive:true});
+
+/* 3 Magnetic Button + 6 Button to Progress */
+document.addEventListener('pointermove',function(e){
+  if(semMovimento||e.pointerType==='touch')return;
+  var b=e.target.closest&&e.target.closest('.btn:not(.sec):not(.perigo),.btn-lancar-foto');
+  if(!b)return;
+  var r=b.getBoundingClientRect();
+  var dx=((e.clientX-r.left)/r.width-.5)*7, dy=((e.clientY-r.top)/r.height-.5)*5;
+  b.classList.add('magnetico');
+  b.style.transform='translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px) scale(1.015)';
+},{passive:true});
+document.addEventListener('pointerout',function(e){
+  var b=e.target.closest&&e.target.closest('.btn,.btn-lancar-foto');
+  if(b&&!b.contains(e.relatedTarget)){b.classList.remove('magnetico');b.style.transform='';}
+},{passive:true});
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');
+  if(!b)return;
+  if(!semMovimento){b.style.transform='scale(.965)';
+    setTimeout(function(){b.style.transform='';},170);}
+  var rotulo=(b.textContent||'').toLowerCase();
+  if(/salvar|lançar|lancar|enviar|entrar|criar conta|conferir|perguntar|organizar|atualizar|aplicar|passar resto/.test(rotulo)
+     &&!b.classList.contains('segurar-confirmar')){
+    b.classList.add('btn-progresso');
+    setTimeout(function(){b.classList.remove('btn-progresso');},2600);
+  }
+},true);
+
+/* 2 Hold to Confirm: só apagar/bloquear; resto continua toque normal */
+if(typeof confirmar==='function'){
+  var confirmarOriginal=confirmar;
+  confirmar=function(titulo,texto,rotulo){
+    rotulo=rotulo||'Confirmar';
+    if(!/apagar|bloquear/i.test(titulo+' '+rotulo))return confirmarOriginal(titulo,texto,rotulo);
+    return new Promise(function(res){
+      modal('<h2>'+esc(titulo)+'</h2><p style="margin-top:8px">'+esc(texto)+'</p>'+
+        '<p class="pequeno-txt" style="margin-top:10px">Segure o botão vermelho por 1 segundo para confirmar.</p>'+
+        '<div class="acoes"><button class="btn sec" id="mNao">Cancelar</button>'+
+        '<button class="btn perigo segurar-confirmar" id="mSim"><span class="encher"></span>'+
+        '<span class="rotulo">Segurar para '+esc(rotulo.toLowerCase())+'</span></button></div>');
+      var feito=false,temporizador=null,sim=document.getElementById('mSim');
+      function terminar(v){if(feito)return;feito=true;clearTimeout(temporizador);fecharModal();res(v);}
+      document.getElementById('mNao').onclick=function(){terminar(false);};
+      function comecar(e){if(e)e.preventDefault();sim.classList.add('segurando');
+        temporizador=setTimeout(function(){terminar(true);},900);}
+      function parar(){sim.classList.remove('segurando');clearTimeout(temporizador);}
+      sim.addEventListener('pointerdown',comecar);
+      ['pointerup','pointerleave','pointercancel'].forEach(function(ev){sim.addEventListener(ev,parar);});
+      sim.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&!e.repeat)comecar(e);});
+      sim.addEventListener('keyup',parar);
+      sim.addEventListener('click',function(e){e.preventDefault();});
+    });
+  };
+}
+
+/* 7 Origin-Aware Menu */
+if(typeof modal==='function'){
+  var modalOriginal=modal;
+  modal=function(html){
+    modalOriginal(html);
+    var caixa=document.getElementById('modalCaixa');
+    if(caixa&&ultimoBotao){
+      var r=ultimoBotao.getBoundingClientRect();
+      caixa.style.setProperty('--origem-x',Math.max(0,Math.min(100,(r.left+r.width/2)/window.innerWidth*100))+'%');
+      caixa.style.setProperty('--origem-y',Math.max(0,Math.min(100,(r.top+r.height/2)/window.innerHeight*100))+'%');
+    }
+    if(caixa&&!semMovimento){caixa.classList.remove('nascendo');void caixa.offsetWidth;caixa.classList.add('nascendo');}
+  };
+}
+
+/* 4 Tab Pill Glide */
+var nav=document.getElementById('abas'),pilula=null;
+function moverPilula(){
+  if(!nav)return;
+  if(!pilula){pilula=document.createElement('span');pilula.id='pilulaAbas';pilula.setAttribute('aria-hidden','true');
+    nav.insertBefore(pilula,nav.firstChild);}
+  var sel=nav.querySelector('button.sel');
+  if(!sel||nav.classList.contains('oculto')){pilula.style.width='0';return;}
+  pilula.style.left=sel.offsetLeft+'px';pilula.style.width=sel.offsetWidth+'px';
+}
+if(nav){
+  nav.addEventListener('click',function(){setTimeout(moverPilula,0);});
+  window.addEventListener('resize',moverPilula);
+  new MutationObserver(function(){moverPilula();}).observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});
+  setTimeout(moverPilula,300);
+}
+
+/* 5 Skeleton Handoff: ao trocar de aba, esqueleto curto vira conteúdo */
+var esqueletosVistos={};
+document.querySelectorAll('nav#abas button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var pag=document.getElementById('pag-'+b.dataset.pag);
+    if(!pag||semMovimento||esqueletosVistos[b.dataset.pag])return;
+    esqueletosVistos[b.dataset.pag]=1;
+    var esq=document.createElement('div');esq.className='esqueleto';esq.setAttribute('aria-hidden','true');
+    esq.innerHTML='<i class="curto"></i><i></i><i class="medio"></i>';
+    pag.insertBefore(esq,pag.firstChild);
+    setTimeout(function(){esq.classList.add('saindo');
+      setTimeout(function(){esq.remove();},360);},420);
+  });
+});
+
+/* 8 Search Expand: busca que expande em Cortes e Usuários (filtra na tela) */
+function porBusca(antesDe,alvoSeletor,rotulo){
+  var alvo=document.querySelector(antesDe);
+  if(!alvo||alvo.parentElement.querySelector('.busca-expande'))return;
+  var caixa=document.createElement('label');caixa.className='busca-expande';
+  caixa.innerHTML='<span class="lupa" aria-hidden="true">🔎</span>';
+  var campo=document.createElement('input');campo.type='search';campo.placeholder=rotulo;
+  campo.setAttribute('aria-label',rotulo);caixa.appendChild(campo);
+  alvo.parentElement.insertBefore(caixa,alvo);
+  campo.addEventListener('input',function(){
+    caixa.classList.toggle('com-texto',!!campo.value.trim());
+    var termo=campo.value.trim().toLowerCase();
+    document.querySelectorAll(alvoSeletor).forEach(function(el){
+      el.style.display=(!termo||el.textContent.toLowerCase().indexOf(termo)>-1)?'':'none';});
+  });
+}
+porBusca('#listaCortes','#listaCortes details.corte-card','Buscar corte');
+porBusca('#listaUsuarios','#listaUsuarios .usuario','Buscar usuário');
+
+/* 9 Velocity Tilt: inclina conforme velocidade da rolagem, volta sozinho */
+if(!semMovimento){
+  var ultimoY=window.scrollY,ultimoT=performance.now(),voltando=null;
+  window.addEventListener('scroll',function(){
+    var agora=performance.now(),dt=Math.max(1,agora-ultimoT);
+    var velocidade=(window.scrollY-ultimoY)/dt;ultimoY=window.scrollY;ultimoT=agora;
+    var giro=Math.max(-1.6,Math.min(1.6,velocidade*1.4));
+    document.querySelectorAll('.pagina.ativa .card,.pagina.ativa details.corte-card').forEach(function(c){
+      c.classList.add('inclinando');
+      c.style.transform='perspective(700px) rotateX('+(-giro).toFixed(2)+'deg)';});
+    clearTimeout(voltando);
+    voltando=setTimeout(function(){
+      document.querySelectorAll('.inclinando').forEach(function(c){
+        c.classList.remove('inclinando');c.style.transform='';});},130);
+  },{passive:true});
+}
+
+/* 10 Liquid Heart: tocar no coração do quadro; meta batida também pulsa */
+document.addEventListener('click',function(e){
+  var cor=e.target.closest&&e.target.closest('.quadro .q-coracao');
+  if(cor&&!semMovimento){cor.classList.remove('pulsando');void cor.offsetWidth;
+    cor.classList.add('pulsando');setTimeout(function(){cor.classList.remove('pulsando');},900);}
+});
+var metaTexto=document.querySelector('.meta-falta');
+if(metaTexto&&!semMovimento){
+  new MutationObserver(function(){
+    if(/meta batida|passou da meta|bateu a meta/i.test(metaTexto.textContent)){
+      document.querySelectorAll('.quadro .q-coracao').forEach(function(cor){
+        cor.classList.add('pulsando');setTimeout(function(){cor.classList.remove('pulsando');},900);});
+    }
+  }).observe(metaTexto,{childList:true,characterData:true,subtree:true});
+}
 })();
 </script>
 </body>

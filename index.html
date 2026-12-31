@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-65">
+<meta name="app-version" content="2026-12-30-66">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1332,6 +1332,42 @@ details.quadro-ferramentas[open] .quadro-ferramentas-seta{transform:rotate(180de
 #toast.toast-erro{background:linear-gradient(165deg,#7a1f12,#421006)!important;color:#fff!important;
  border-color:#ffd93d!important}
 #toast *{color:#fff!important}
+
+/* v66: painel 5 — trilho lateral de ícones sempre visível (expanding sidebar).
+   Recolhido: só ícones/foto da Conta, conteúdo empurrado para o lado, nada
+   tampado nem cortado. Expandido ao tocar: nomes aparecem em liquid glass. */
+body.painel-ativo{padding-left:calc(78px + env(safe-area-inset-left))}
+#menuLateral{width:78px;padding-left:max(8px,env(safe-area-inset-left));padding-right:8px;
+ border-radius:0 26px 26px 0;transition:width .42s cubic-bezier(.28,1.18,.38,1),transform .42s cubic-bezier(.28,1.18,.38,1),visibility 0s linear .42s}
+body.painel-ativo #menuLateral{transform:translateX(0);visibility:visible;pointer-events:auto;
+ transition:width .42s cubic-bezier(.28,1.18,.38,1),transform .42s cubic-bezier(.28,1.18,.38,1),visibility 0s}
+body.painel-ativo #menuLateral.aberto{width:min(84vw,330px)}
+.menu-lateral-topo{justify-content:center;padding:2px 0 10px}
+.menu-lateral-titulo{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;
+ transition:max-width .35s ease,opacity .25s ease}
+#menuLateral.aberto .menu-lateral-topo{justify-content:flex-start;padding:4px 2px 16px}
+#menuLateral.aberto .menu-lateral-titulo{max-width:220px;opacity:1}
+.btn-fechar-menu{width:44px;height:44px;font-size:30px;line-height:1;transition:transform .35s cubic-bezier(.3,1.4,.45,1)}
+#menuLateral.aberto .btn-fechar-menu{font-size:20px;font-weight:900}
+nav#abas button.sel .rotulo-aba{font-weight:900;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:3px;text-decoration-color:rgba(255,255,255,.85)}
+nav#abas button{justify-content:center;gap:0;min-height:58px;padding:8px 4px;margin:2px 0}
+nav#abas button .rotulo-aba{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;
+ transition:max-width .35s ease,opacity .22s ease,margin .35s ease}
+#menuLateral.aberto nav#abas button{justify-content:flex-start;gap:14px;min-height:64px;padding:10px 14px;margin:3px 0}
+#menuLateral.aberto nav#abas button .rotulo-aba{max-width:190px;opacity:1}
+nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-size:24px}
+#menuLateral.aberto nav#abas button .ic,#menuLateral.aberto nav#abas button .foto-aba-conta{width:40px;height:40px;font-size:26px}
+@media (max-width:380px){
+ body.painel-ativo{padding-left:calc(70px + env(safe-area-inset-left))}
+ #menuLateral{width:70px}
+ body.painel-ativo #menuLateral.aberto{width:min(86vw,318px)}
+ nav#abas button{min-height:54px}
+ nav#abas button .ic,nav#abas button .foto-aba-conta{width:35px;height:35px;font-size:22px}
+ #menuLateral.aberto nav#abas button{min-height:60px;padding:9px 12px;gap:12px}
+}
+@media (prefers-reduced-motion:reduce){
+ #menuLateral,.menu-lateral-titulo,nav#abas button .rotulo-aba,.btn-fechar-menu{transition:none}
+}
 </style>
 </head>
 <body>
@@ -1675,20 +1711,20 @@ details.quadro-ferramentas[open] .quadro-ferramentas-seta{transform:rotate(180de
 </main>
 
 <div id="fundoMenuLateral" aria-hidden="true"></div>
-<aside id="menuLateral" role="dialog" aria-modal="true" aria-label="Menu do aplicativo" aria-hidden="true">
+<aside id="menuLateral" aria-label="Menu do aplicativo" aria-hidden="true">
   <div class="menu-lateral-topo">
     <div class="menu-lateral-titulo"><b>Smart Produções</b><small>Menu</small></div>
-    <button class="btn-fechar-menu" id="btnFecharMenuLateral" type="button" aria-label="Fechar menu">✕</button>
+    <button class="btn-fechar-menu" id="btnFecharMenuLateral" type="button" aria-label="Expandir menu" aria-expanded="false">›</button>
   </div>
 <nav id="abas" class="oculto" aria-label="Abas do aplicativo">
-  <button data-pag="quadro" class="sel"><span class="ic">🖥️</span>Quadro</button>
-  <button data-pag="grafico"><span class="ic">📊</span>Gráfico</button>
-  <button data-pag="notinha"><span class="ic">🗒️</span>Notinha</button>
-  <button data-pag="recado"><span class="ic">📣</span>Recado</button>
-  <button data-pag="costureiro"><span class="ic">✂</span>Costureiro</button>
-  <button data-pag="sugestao"><span class="ic">💡</span>Sugestão</button>
-  <button data-pag="conta"><img class="foto-aba-conta" id="fotoAbaConta" alt="">Conta</button>
-  <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👤👤</span>Usuários</button>
+  <button data-pag="quadro" class="sel" aria-current="page" aria-label="Quadro" title="Quadro"><span class="ic">🖥️</span><span class="rotulo-aba">Quadro</span></button>
+  <button data-pag="grafico" aria-label="Gráfico" title="Gráfico"><span class="ic">📊</span><span class="rotulo-aba">Gráfico</span></button>
+  <button data-pag="notinha" aria-label="Notinha" title="Notinha"><span class="ic">🗒️</span><span class="rotulo-aba">Notinha</span></button>
+  <button data-pag="recado" aria-label="Recado" title="Recado"><span class="ic">📣</span><span class="rotulo-aba">Recado</span></button>
+  <button data-pag="costureiro" aria-label="Costureiro" title="Costureiro"><span class="ic">✂</span><span class="rotulo-aba">Costureiro</span></button>
+  <button data-pag="sugestao" aria-label="Sugestão" title="Sugestão"><span class="ic">💡</span><span class="rotulo-aba">Sugestão</span></button>
+  <button data-pag="conta" aria-label="Conta" title="Conta"><img class="foto-aba-conta" id="fotoAbaConta" alt=""><span class="rotulo-aba">Conta</span></button>
+  <button data-pag="usuarios" id="abaUsuarios" class="oculto" aria-label="Usuários" title="Usuários"><span class="ic">👤👤</span><span class="rotulo-aba">Usuários</span></button>
 </nav>
 </aside>
 
@@ -3244,7 +3280,7 @@ async function iniciar(){
       :'Seu cadastro foi enviado. O João precisa aprovar para você ver os cortes.';
     $('telaEspera').classList.remove('oculto');return;
   }
-  $('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuLateral').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
+  document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuLateral').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();
   $('abaUsuarios').classList.remove('oculto');
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.toggle('oculto',!ehPatroes());
@@ -5267,41 +5303,44 @@ window.bloquearUsuario=async(id,nome)=>{
   mudarUsuario(id,{status:'blocked'});};
 
 
-// ---------- Menu lateral (v59) ----------
-// Os mesmos botões das antigas abas de baixo, agora na gaveta lateral.
+// ---------- Painel 5 (v66): trilho de ícones que expande ----------
+// Recolhido, o trilho fica sempre visível na lateral só com ícones (e a
+// foto da Conta); tocar nos três risquinhos ou na setinha expande e mostra
+// os nomes. Escolher uma aba, tocar fora ou Esc recolhe de volta ao trilho.
 function menuLateralAberto(){return $('menuLateral').classList.contains('aberto');}
+function sincronizarPainel(){
+  const aberto=menuLateralAberto(), ativo=document.body.classList.contains('painel-ativo');
+  $('menuLateral').setAttribute('aria-hidden',ativo?'false':'true');
+  $('btnMenuLateral').setAttribute('aria-expanded',aberto?'true':'false');
+  $('btnMenuLateral').setAttribute('aria-label','Expandir menu');
+  $('btnFecharMenuLateral').setAttribute('aria-expanded',aberto?'true':'false');
+  $('btnFecharMenuLateral').setAttribute('aria-label',aberto?'Fechar menu':'Expandir menu');
+  $('btnFecharMenuLateral').textContent=aberto?'✕':'›';
+  $('fundoMenuLateral').classList.toggle('aberto',aberto);
+  document.body.classList.toggle('menu-lateral-aberto',aberto);
+}
 function abrirMenuLateral(){
-  $('menuLateral').classList.add('aberto');
-  $('menuLateral').setAttribute('aria-hidden','false');
-  $('fundoMenuLateral').classList.add('aberto');
-  $('btnMenuLateral').setAttribute('aria-expanded','true');
-  $('btnMenuLateral').setAttribute('aria-label','Fechar menu');
-  document.body.classList.add('menu-lateral-aberto');
-  requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();
-    const sel=document.querySelector('nav#abas button.sel');
-    if(sel)sel.focus({preventScroll:true});});
+  $('menuLateral').classList.add('aberto');sincronizarPainel();
+  requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
 }
 function fecharMenuLateral(devolverFoco){
   const estavaAberto=menuLateralAberto();
-  $('menuLateral').classList.remove('aberto');
-  $('menuLateral').setAttribute('aria-hidden','true');
-  $('fundoMenuLateral').classList.remove('aberto');
-  $('btnMenuLateral').setAttribute('aria-expanded','false');
-  $('btnMenuLateral').setAttribute('aria-label','Abrir menu');
-  document.body.classList.remove('menu-lateral-aberto');
+  $('menuLateral').classList.remove('aberto');sincronizarPainel();
+  requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
   if(estavaAberto&&devolverFoco)$('btnMenuLateral').focus({preventScroll:true});
 }
-$('btnMenuLateral').onclick=()=>menuLateralAberto()?fecharMenuLateral(true):abrirMenuLateral();
-$('btnFecharMenuLateral').onclick=()=>fecharMenuLateral(true);
+$('btnMenuLateral').onclick=()=>abrirMenuLateral();
+$('btnFecharMenuLateral').onclick=()=>menuLateralAberto()?fecharMenuLateral(true):abrirMenuLateral();
 $('fundoMenuLateral').onclick=()=>fecharMenuLateral(true);
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&menuLateralAberto())fecharMenuLateral(true);
-});
 
 // ---------- Abas (cada uma sua página) ----------
 document.querySelectorAll('nav#abas button').forEach(b=>b.onclick=async()=>{
-  fecharMenuLateral();
-  document.querySelectorAll('nav#abas button').forEach(x=>x.classList.toggle('sel',x===b));
+  // Painel expandido continua aberto ao navegar; fecha só fora ou no X.
+  document.querySelectorAll('nav#abas button').forEach(x=>{
+    x.classList.toggle('sel',x===b);
+    if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');
+  });
+  requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
   document.querySelectorAll('.pagina').forEach(p=>p.classList.toggle('ativa',p.id==='pag-'+b.dataset.pag));
   window.scrollTo({top:0});
   await garantirDadosAba(b.dataset.pag);

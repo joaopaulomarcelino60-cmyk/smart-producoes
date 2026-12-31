@@ -22,6 +22,7 @@ const OWNER_EMAIL = 'joaopaulomarcelino60@gmail.com';
 // padrão atual gratuito é o 3.5 Flash-Lite, com reservas se o modelo sair do ar.
 const MODELOS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean))];
 const esperar = ms => new Promise(r => setTimeout(r, ms));
+const crypto = require('crypto');
 
 const LIMITE_CORPO = 6_500_000;       // bytes do JSON recebido (até 6 fotos comprimidas)
 const LIMITE_IMAGEM_B64 = 1_400_000;  // ~1 MB por foto
@@ -30,7 +31,11 @@ const LIMITE_TEXTO = 12_000;          // pergunta + contexto
 const JANELA_MS = 60_000;
 const MAX_POR_MINUTO = 12;
 const MAX_POR_DIA = 150;
-const chamadas = new Map(); // por instância do servidor; freio simples antiabuso
+const chamadas = new Map(); // reserva por instância se o SQL do limite durável ainda não rodou
+const MAX_GLOBAL_MINUTO = 60;
+const MAX_GLOBAL_DIA = 1000;
+const MAX_IP_MINUTO = 30;
+const MAX_IP_DIA = 300;
 
 function responder(res, status, corpo) {
   res.statusCode = status;
@@ -45,13 +50,13 @@ function erro(res, status, codigo, mensagem) {
   responder(res, status, { ok: false, codigo, mensagem });
 }
 
-function dentroDoLimite(chave) {
+function dentroDoLimite(chave, maxMinuto = MAX_POR_MINUTO, maxDia = MAX_POR_DIA) {
   const agora = Date.now();
   const dia = new Date(agora).toISOString().slice(0, 10);
   let r = chamadas.get(chave);
   if (!r || r.dia !== dia) r = { dia, totalDia: 0, recentes: [] };
   r.recentes = r.recentes.filter(t => agora - t < JANELA_MS);
-  if (r.recentes.length >= MAX_POR_MINUTO || r.totalDia >= MAX_POR_DIA) {
+  if (r.recentes.length >= maxMinuto || r.totalDia >= maxDia) {
     chamadas.set(chave, r);
     return false;
   }
@@ -77,6 +82,57 @@ async function lerCorpo(req) {
   }
   const texto = Buffer.concat(partes).toString('utf8');
   return texto ? JSON.parse(texto) : {};
+}
+
+
+function ipDaRequisicao(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || String(req.headers['x-real-ip'] || req.socket?.remoteAddress || 'sem-ip').trim();
+}
+function hashIp(ip) {
+  // Agrupa IPv4 /24 e IPv6 /64 e hasheia com sal do servidor: limite por rede
+  // sem guardar IP puro no banco. Defina AI_IP_HASH_SALT na Vercel.
+  let rede = String(ip || 'sem-ip').toLowerCase();
+  const v4 = rede.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/);
+  if (v4) rede = v4[1] + '.' + v4[2] + '.' + v4[3] + '.0/24';
+  else if (rede.includes(':')) rede = rede.split(':').slice(0, 4).join(':') + '::/64';
+  const sal = String(process.env.AI_IP_HASH_SALT || 'smart-producoes-defina-AI_IP_HASH_SALT');
+  return crypto.createHmac('sha256', sal).update(rede).digest('hex');
+}
+let ultimoAlerta = {};
+async function alertarErro(codigo, mensagem) {
+  const url = String(process.env.ERROR_ALERT_WEBHOOK_URL || '').trim();
+  if (!url) return false;
+  const agora = Date.now();
+  if (agora - (ultimoAlerta[codigo] || 0) < 5 * 60_000) return false;
+  ultimoAlerta[codigo] = agora;
+  const limpa = String(mensagem || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]')
+    .replace(/https?:\/\/\S+/g, '[link]').replace(/\d{6,}/g, '[numero]').slice(0, 240);
+  try {
+    await fetch(url, { method: 'POST', signal: AbortSignal.timeout(4000),
+      headers: { 'Content-Type': 'application/json',
+        ...(process.env.ERROR_ALERT_TOKEN ? { Authorization: 'Bearer ' + process.env.ERROR_ALERT_TOKEN } : {}) },
+      body: JSON.stringify({ app: 'smart-producoes', origem: 'api/ia', codigo,
+        mensagem: limpa, quando: new Date().toISOString() }) });
+    return true;
+  } catch (e) { return false; }
+}
+async function limiteDuravel(req, sessao) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const ipHash = hashIp(ipDaRequisicao(req));
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/consume_ai_quota', {
+      method: 'POST', signal: AbortSignal.timeout(5000),
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_ip_hash: ipHash }) });
+    if (r.ok) return (await r.json()) === true;
+    // SQL ainda não rodado/função ausente: cai para freio em memória abaixo.
+    if (![400, 404].includes(r.status)) await alertarErro('LIMITE_IA_BANCO', 'RPC de limite da IA respondeu ' + r.status);
+  } catch (e) { await alertarErro('LIMITE_IA_BANCO', e.message); }
+  return dentroDoLimite('u:' + sessao.user.id)
+    && dentroDoLimite('ip:' + ipHash, MAX_IP_MINUTO, MAX_IP_DIA)
+    && dentroDoLimite('global', MAX_GLOBAL_MINUTO, MAX_GLOBAL_DIA);
 }
 
 async function usuarioAprovado(req) {
@@ -462,12 +518,13 @@ const handler = async (req, res) => {
   if (sessao.bloqueado) {
     return erro(res, 403, 'NAO_APROVADO', 'Sua conta ainda não foi aprovada pelo João, então a IA não abre.');
   }
-  if (!dentroDoLimite(sessao.user.id)) {
+  if (!await limiteDuravel(req, sessao)) {
     return erro(res, 429, 'MUITAS_CHAMADAS', 'Muitas chamadas seguidas para a IA. Espere um minuto e tente de novo.');
   }
 
   const chave = String(process.env.GEMINI_API_KEY || '').trim().replace(/^["']|["']$/g, '');
   if (!chave) {
+    await alertarErro('SEM_CHAVE', 'GEMINI_API_KEY ausente na Vercel');
     return erro(res, 503, 'SEM_CHAVE',
       'A IA ainda não foi ligada: falta colocar a chave gratuita do Gemini na Vercel (GEMINI_API_KEY). O leitor simples continua como reserva.');
   }
@@ -480,6 +537,8 @@ const handler = async (req, res) => {
       return erro(res, 400, 'IMAGEM_INVALIDA', 'Essa foto não abriu para a IA. Escolha outra foto da galeria ou complete na mão.');
     }
     if (e.codigo && e.mensagem) {
+      if (!e.status || e.status >= 500 || e.codigo === 'CHAVE_INVALIDA')
+        await alertarErro(e.codigo, e.mensagem);
       return responder(res, e.status && e.status >= 400 && e.status < 600 ? e.status : 502,
         { ok: false, codigo: e.codigo, mensagem: e.mensagem, detalhe: e.detalhe || '', modelo: e.modelo || '' });
     }
@@ -490,5 +549,5 @@ const handler = async (req, res) => {
   }
 };
 
-handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, dentroDoLimite, detalheGemini, MODELOS };
+handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, dentroDoLimite, detalheGemini, MODELOS, ipDaRequisicao, hashIp, alertarErro };
 module.exports = handler;

@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-53">
+<meta name="app-version" content="2026-12-30-54">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1050,6 +1050,40 @@ body{background-color:#6486ab;background-image:
 .notif-item.arrastando{transition:none!important;cursor:grabbing}
 .notif-item.voltando{transition:transform .28s cubic-bezier(.22,1.25,.36,1)}
 .notif-item.saindo{transition:transform .24s ease-in,opacity .24s ease-in}
+/* Versão 54: sininho em tela cheia (pedido do João), não pop-up.
+   Topo fixo no tema com Voltar/Fechar; a lista rola e o arrastar
+   para apagar continua igual, nos dois sentidos. */
+body.notif-tela-aberta{overflow:hidden}
+.modal-fundo.notif-tela-cheia{padding:0;align-items:stretch;justify-content:stretch;
+ background:#6486ab;backdrop-filter:none;-webkit-backdrop-filter:none}
+.modal-fundo.notif-tela-cheia .modal{width:100%;max-width:none;height:100vh;height:100dvh;
+ max-height:none;border:none;border-radius:0;padding:0;display:flex;flex-direction:column;
+ overflow:hidden;background:linear-gradient(180deg,#fdf6ec,#f6e8d5);
+ animation:notifTelaCheia .3s cubic-bezier(.22,1,.36,1) both}
+@keyframes notifTelaCheia{from{opacity:.4;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.modal-fundo.notif-tela-cheia .modal{animation:none}}
+.notif-topo{flex:none;display:flex;align-items:center;gap:10px;color:#fff;
+ background:linear-gradient(135deg,#c96a1b,#8a3d05 58%,#274b73 150%);
+ padding:calc(12px + env(safe-area-inset-top)) 14px 12px;
+ box-shadow:0 6px 20px rgba(90,40,0,.28)}
+.notif-topo .notif-voltar,.notif-topo .notif-fechar{flex:none;height:46px;border:none;cursor:pointer;
+ background:rgba(255,255,255,.2);color:#fff;font-weight:900}
+.notif-topo .notif-voltar{border-radius:999px;padding:0 16px;display:flex;align-items:center;gap:7px;font-size:16px}
+.notif-topo .notif-voltar .seta{font-size:24px;line-height:1}
+.notif-topo .notif-fechar{width:46px;border-radius:50%;font-size:20px}
+.notif-topo .notif-titulo{flex:1;min-width:0;line-height:1.15}
+.notif-topo .notif-titulo b{display:block;font-size:22px;letter-spacing:.2px}
+.notif-topo .notif-titulo small{display:block;margin-top:3px;font-size:13px;font-weight:700;opacity:.94}
+.notif-conteudo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+ width:100%;max-width:820px;margin:0 auto;
+ padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+.notif-conteudo>p{line-height:1.5;color:#4a3a2a}
+.modal-fundo.notif-tela-cheia .notif-lista{max-height:none;overflow:visible;padding-right:0}
+@media (max-width:520px){
+ .notif-topo{padding-left:10px;padding-right:10px;gap:8px}
+ .notif-topo .notif-voltar{padding:0 12px;font-size:15px}
+ .notif-topo .notif-titulo b{font-size:20px}
+}
 .semana-destino{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
 .semana-destino button{min-height:62px;border-radius:17px;border:2px solid #e0a05c;background:linear-gradient(180deg,#fff,#fff4e6);color:#7a3d05;padding:11px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px rgba(110,60,10,.12)}
 .semana-destino button small{display:block;margin-top:3px;color:#7a6650;font-size:13px;font-weight:700}
@@ -1963,11 +1997,20 @@ async function abrirSininho(){
       <b>${ICONE_NOTIF[n.kind]||'🔔'} ${esc(n.title)}</b><span>${esc(n.body)}</span>
       <small>${n.read_at?'Lida':'Não lida'}${quando?' · '+esc(quando):''} · toque para abrir · arraste para o lado para apagar</small></button></div>`;
   }).join(''):'<p>Nenhuma notificação ainda.</p>';
-  modal(`<h2>🔔 Notificações</h2>
-    <p style="margin-top:8px">Corte novo, recado, meta, semana encerrando/encerrada e outros avisos ficam guardados aqui. Para apagar um aviso do histórico, arraste o cartão para qualquer lado; se arrastar pouco, ele volta.</p>
+  modal(`<div class="notif-topo">
+      <button class="notif-voltar" id="btnVoltarSininho" type="button" aria-label="Voltar"><span class="seta" aria-hidden="true">←</span><span>Voltar</span></button>
+      <span class="notif-titulo"><b>🔔 Notificações</b><small>histórico de avisos da equipe</small></span>
+      <button class="notif-fechar" id="btnFecharSininho" type="button" aria-label="Fechar notificações">✕</button>
+    </div>
+    <div class="notif-conteudo">
+    <p>Corte novo, recado, meta, semana encerrando/encerrada e outros avisos ficam guardados aqui. Para apagar um aviso do histórico, arraste o cartão para qualquer lado; se arrastar pouco, ele volta.</p>
     ${notificacoesDisponiveis?'':'<div class="aviso" style="margin-top:10px">Falta rodar no banco o SQL do sininho. Avise o Arthur.</div>'}
     <div class="notif-lista">${lista}</div>
-    <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
+    </div>`,false,'notif-tela-cheia');
+  notifTelaAberta=true;
+  if(!notifHistorico){try{history.pushState({smartProducoesSininho:true},'');notifHistorico=true;}catch(e){}}
+  $('btnVoltarSininho').onclick=()=>fecharModal();
+  $('btnFecharSininho').onclick=()=>fecharModal();
   ligarArrasteNotificacoes();
   // Abrir o sininho marca como lidas e o número some; o histórico continua.
   if(naoLidas.length){
@@ -1978,6 +2021,9 @@ async function abrirSininho(){
     if(error)await carregarNotificacoes();
   }
 }
+let notifTelaAberta=false,notifHistorico=false;
+window.addEventListener('popstate',()=>{if(notifTelaAberta)fecharModal(false,true);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&notifTelaAberta)fecharModal();});
 $('btnSininho').onclick=abrirSininho;
 
 function popAviso(titulo,texto){
@@ -1987,10 +2033,19 @@ function popAviso(titulo,texto){
 }
 function toast(txt){const t=$('toast');t.textContent=txt;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000);}
 let modalObrigatorio=false,recusarModalObrigatorio=null;
-function modal(html,obrigatorio=false){modalObrigatorio=!!obrigatorio;$('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;}
-function fecharModal(forcado=false){
+function modal(html,obrigatorio=false,classe=''){modalObrigatorio=!!obrigatorio;
+  $('modalFundo').className='modal-fundo'+(classe?' '+classe:'');
+  document.body.classList.toggle('notif-tela-aberta',classe==='notif-tela-cheia');
+  $('modalCaixa').innerHTML=html;$('modalFundo').style.display='flex';$('modalCaixa').scrollTop=0;}
+function fecharModal(forcado=false,peloHistorico=false){
   if(modalObrigatorio&&forcado!==true){if(recusarModalObrigatorio)recusarModalObrigatorio();return;}
   modalObrigatorio=false;recusarModalObrigatorio=null;$('modalFundo').style.display='none';
+  $('modalFundo').className='modal-fundo';document.body.classList.remove('notif-tela-aberta');
+  if(typeof notifTelaAberta!=='undefined'&&notifTelaAberta){
+    notifTelaAberta=false;
+    if(notifHistorico&&!peloHistorico){notifHistorico=false;try{history.back();}catch(e){}}
+    else if(peloHistorico)notifHistorico=false;
+  }
   if(typeof mostrarProximoAvisoCorte==='function')mostrarProximoAvisoCorte();}
 $('modalFundo').addEventListener('click',e=>{if(e.target.id==='modalFundo')fecharModal();});
 function confirmar(titulo,texto,rotulo='Confirmar'){return new Promise(res=>{
@@ -2049,7 +2104,8 @@ async function fotoParaIA(file){
 }
 function contextoIA(){
   const total=totalSemana(),totalMeta=totalMetaSemana(),meta=semana?(semana.goal||null):null;
-  const ctx={semana:semana?('Semana '+semana.week_no+' '+MESES[semana.month-1]+' '+semana.year):'',
+  const ctx={versao_app:(document.querySelector('meta[name="app-version"]')||{}).content||'',
+    semana:semana?('Semana '+semana.week_no+' '+MESES[semana.month-1]+' '+semana.year):'',
     total_pecas_selecionadas:total,total_pecas_contando_meta:totalMeta,
     pecas_proximo_fila_nao_contam_meta:total-totalMeta,
     regra_meta:'Só corte em andamento ou finalizado conta para a meta. Corte próximo da fila, só lançado, não conta.',
@@ -5022,6 +5078,8 @@ $('btnIAAjuda').onclick=async()=>{
   const pergunta=$('iaPergunta').value.trim();
   const el=$('iaResposta');el.classList.remove('oculto');
   if(!pergunta){el.innerHTML='<div class="aviso">Escreva a pergunta primeiro.</div>';return;}
+  if(!ehDono()&&perguntaConfigOuAuditoriaIA(pergunta)){
+    el.innerHTML=`<div class="ok">✨ ${esc(RESPOSTA_SEM_ADMIN)}</div>`;return;}
   $('btnIAAjuda').disabled=true;el.innerHTML='<div class="aviso">✨ Smart Jeans está pensando…</div>';
   const local=respostaLocalIA(pergunta);
   if(local){el.innerHTML=`<div class="ok">✨ ${esc(local).replace(/\n/g,'<br>')}</div>`;
@@ -5159,6 +5217,29 @@ function pedirConfirmacaoValorPeca(valor){
 function textoSemAcentoIA(txt){
   return String(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 }
+// Configuração/auditoria é só do dono. Quem não é dono recebe esta frase
+// exata, sem detalhe. O servidor (/api/ia) decide de novo pela conta
+// autenticada e busca a auditoria no banco só para o dono.
+const RESPOSTA_SEM_ADMIN='Permissão não concedida por falta de acesso de administrador.';
+function perguntaConfigOuAuditoriaIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  return /auditoria|historico de alterac|historico do perfil|registro de alterac/.test(t)
+    || /\bquem\b[^?]{0,40}\b(mudou|alterou|mexeu|apagou|excluiu|bloqueou|desbloqueou|aprovou|recusou|desmarcou|marcou|trocou|colocou|tirou|editou|lancou|fechou|reabriu|travou|destravou)\b/.test(t)
+    || /o que (foi )?(mudou|alterado|alteraram|mexeram|mudaram)/.test(t)
+    || /\b(alteracoes|mudancas)\b[^?]{0,30}\b(app|aplicativo|meta|corte|semana|bonus|perfil|usuario|equipe|hoje|ontem|semana passada)\b/.test(t)
+    || /configurac(ao|oes) (do|da|de|dos|das) (app|aplicativo|usuario|usuarios|cargo|cargos|equipe|bonus|meta|sistema)/.test(t)
+    || /como (esta|estao|ficou|ficaram) configurad/.test(t)
+    || /quem (esta|estao|foi|foram) (bloquead|aprovad|pendente|aguardando)/.test(t)
+    || /(lista|quais|quem sao) (de |dos |as )?(usuarios|cargos da equipe|pessoas aprovadas|pessoas bloqueadas)/.test(t)
+    || /cargo (de|da|do) [a-z]/.test(t)
+    || /bonus padrao (esta|ficou|configurad|atual)/.test(t)
+    || /quantos (usuarios|pessoas|contas|cadastros)/.test(t)
+    || /(total|quantidade|numero) de (usuarios|pessoas|contas|cadastros)/.test(t)
+    || /termos aceitos|quem aceitou (os )?termos|quantos aceitaram|aceite dos termos|quem nao aceitou/.test(t)
+    || /acoes (dos|das|de) (usuarios|pessoas|equipe)|o que [a-z]+ (fez|andou fazendo) (no|na) (app|aplicativo|sistema)/.test(t)
+    || /notificacoes (do sistema|da equipe|de todo mundo|enviadas)|quantas notificacoes (foram|o sistema)/.test(t)
+    || /configuracao (geral|do sistema)|como (esta|anda) o sistema|resumo do sistema/.test(t);
+}
 function numeroInteiroIA(txt){
   const n=Number(String(txt||'').replace(/\./g,'').replace(',','.'));
   return Number.isFinite(n)?Math.round(n):null;
@@ -5291,6 +5372,7 @@ async function enviarChatIA(){
     if(valor){pedirConfirmacaoValorPeca(valor);return;}
     if(aguardandoValorPeca){bolhaIA('Não entendi o valor. Escreva só o número, por exemplo 0,50 ou 50 centavos.');return;}
   }
+  if(!ehDono()&&perguntaConfigOuAuditoriaIA(pergunta)){bolhaIA(RESPOSTA_SEM_ADMIN);return;}
   const local=respostaLocalIA(pergunta);
   const pensando=bolhaDigitandoIA();
   if(local){await new Promise(r=>setTimeout(r,480));virarRespostaIA(pensando,local);return;}

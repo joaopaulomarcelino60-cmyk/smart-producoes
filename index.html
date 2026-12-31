@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-34">
+<meta name="app-version" content="2026-12-30-35">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -980,7 +980,7 @@ label{margin-top:16px}
 
   <div id="app" class="oculto">
     <!-- NOTINHA -->
-    <section class="pagina ativa" id="pag-notinha">
+    <section class="pagina" id="pag-notinha">
       <div class="card" id="cardRecado">
         <h2>Recado para a equipe</h2>
         <div id="recadoTopo"></div>
@@ -1051,7 +1051,7 @@ label{margin-top:16px}
     </section>
 
     <!-- QUADRO -->
-    <section class="pagina" id="pag-quadro">
+    <section class="pagina ativa" id="pag-quadro">
       <h2 class="titulo-pagina">Quadro de produção</h2>
       <div class="pilulas-filtro" id="filtroQuadro">
         <button type="button" data-f="semana" class="sel">Esta semana</button>
@@ -1121,8 +1121,8 @@ label{margin-top:16px}
 </main>
 
 <nav id="abas" class="oculto">
-  <button data-pag="notinha" class="sel"><span class="ic">🗒️</span>Notinha</button>
-  <button data-pag="quadro"><span class="ic">🖥️</span>Quadro</button>
+  <button data-pag="quadro" class="sel"><span class="ic">🖥️</span>Quadro</button>
+  <button data-pag="notinha"><span class="ic">🗒️</span>Notinha</button>
   <button data-pag="costureiro"><span class="ic">✂</span>Costureiro</button>
   <button data-pag="sugestao"><span class="ic">💡</span>Sugestão</button>
   <button data-pag="usuarios" id="abaUsuarios" class="oculto"><span class="ic">👤👤</span>Usuários</button>

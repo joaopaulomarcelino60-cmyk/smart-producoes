@@ -25,5 +25,7 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "lang": "pt-BR",
+  "dir": "ltr"
 }

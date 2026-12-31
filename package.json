@@ -1,0 +1,1 @@
+{"dependencies":{"web-push":"^3.6.7"},"description":"Smart Produções — site estático + funções da Vercel (IA e push).","engines":{"node":">=18"},"name":"smart-producoes","private":true,"version":"2026.12.30-78"}

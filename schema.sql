@@ -4389,3 +4389,440 @@ alter table public.profiles
   generated always as (lower(email) = 'joaopaulomarcelino60@gmail.com') stored;
 grant select (administrador) on public.profiles to authenticated;
 -- Fim da seção da versão 77.
+
+-- ---------- Versão 78: conferência antes de pagar + push no celular ----------
+-- Conferência: só tela, usando patroes_payroll (servidor já trava Patrões/
+-- administrador; gerente não recebe folha). Aqui a folha volta a trazer
+-- cortes_detalhe/base/bônus/extra da v73 (a v74 tinha perdido ao somar o
+-- Pix), que a conferência e as contas explicadas usam.
+-- Push: assinatura por aparelho com RLS (só a própria pessoa), gatilho nas
+-- notifications existentes (destinatário já decidido no banco: recado
+-- selecionado só marcados) chamando /api/push via pg_net com segredo
+-- compartilhado guardado em tabela privada. claim_push marca uma vez só
+-- (dedupe). Sem segredo configurado, gatilho não chama nada e o sininho
+-- continua igual. Idempotente, não apaga dados.
+create extension if not exists pg_net;
+
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  endpoint text not null unique check (char_length(endpoint) between 10 and 2000),
+  p256dh text not null check (char_length(p256dh) between 10 and 500),
+  auth text not null check (char_length(auth) between 5 and 500),
+  user_agent text check (user_agent is null or char_length(user_agent) <= 240),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_push_subscriptions_user
+  on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from public, anon, authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+drop policy if exists push_subscriptions_own on public.push_subscriptions;
+create policy push_subscriptions_own on public.push_subscriptions
+  for all using (user_id = auth.uid() and public.is_approved())
+  with check (user_id = auth.uid() and public.is_approved());
+
+-- Segredo compartilhado banco <-> /api/push. Tabela privada: ninguém lê
+-- pela API. O valor é inserido UMA vez na publicação (SQL Editor, fora do
+-- schema.sql e fora do chat) igual ao PUSH_WEBHOOK_SECRET da Vercel.
+create table if not exists public.push_config (
+  id boolean primary key default true check (id),
+  webhook_secret text
+);
+alter table public.push_config enable row level security;
+revoke all on public.push_config from public, anon, authenticated;
+insert into public.push_config (id) values (true) on conflict (id) do nothing;
+
+alter table public.notifications
+  add column if not exists push_sent_at timestamptz;
+
+-- Reivindica o envio uma vez só e devolve dados seguros + assinaturas do
+-- destinatário. Exige o segredo: usuário comum não forja push para outro.
+create or replace function public.claim_push(
+  p_notification_id uuid, p_secret text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_secret text; v_notif record; v_assinaturas jsonb; v_nao_lidas int;
+begin
+  select webhook_secret into v_secret from public.push_config where id;
+  if v_secret is null or v_secret = '' or p_secret is distinct from v_secret then
+    raise exception 'segredo de push inválido';
+  end if;
+  update public.notifications
+     set push_sent_at = now()
+   where id = p_notification_id and push_sent_at is null
+   returning * into v_notif;
+  if v_notif.id is null then return null; end if; -- já enviado: dedupe
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)), '[]'::jsonb)
+    into v_assinaturas
+    from public.push_subscriptions s
+    join public.profiles p on p.id = s.user_id
+   where s.user_id = v_notif.user_id
+     and (p.status = 'approved'
+          or lower(p.email) = 'joaopaulomarcelino60@gmail.com');
+  select count(*)::int into v_nao_lidas
+    from public.notifications
+   where user_id = v_notif.user_id and read_at is null;
+  return jsonb_build_object(
+    'id', v_notif.id, 'kind', v_notif.kind, 'title', v_notif.title,
+    'body', v_notif.body, 'target_tab', v_notif.target_tab,
+    'target_id', v_notif.target_id, 'nao_lidas', v_nao_lidas,
+    'assinaturas', v_assinaturas);
+end $$;
+revoke all on function public.claim_push(uuid,text) from public, anon;
+grant execute on function public.claim_push(uuid,text) to authenticated, anon;
+
+create or replace function public.push_remover_invalidas(
+  p_secret text, p_endpoints text[])
+returns int language plpgsql security definer set search_path = public as $$
+declare v_secret text; v_n int;
+begin
+  select webhook_secret into v_secret from public.push_config where id;
+  if v_secret is null or v_secret = '' or p_secret is distinct from v_secret then
+    raise exception 'segredo de push inválido';
+  end if;
+  delete from public.push_subscriptions where endpoint = any(p_endpoints);
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+revoke all on function public.push_remover_invalidas(text,text[]) from public, anon;
+grant execute on function public.push_remover_invalidas(text,text[]) to authenticated, anon;
+
+-- Gatilho: notificação nova (destinatário já decidido pelas regras do
+-- sininho) chama o endpoint. Sem segredo/assinatura, não chama nada.
+-- pg_net é assíncrono: falha de rede não trava quem mandou o recado.
+create or replace function public.notify_push_trigger() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_secret text;
+begin
+  select webhook_secret into v_secret from public.push_config where id;
+  if v_secret is null or v_secret = '' then return new; end if;
+  if not exists (select 1 from public.push_subscriptions s
+                  where s.user_id = new.user_id) then return new; end if;
+  perform net.http_post(
+    url := 'https://smart-producoes.vercel.app/api/push',
+    body := jsonb_build_object('notification_id', new.id),
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-push-secret', v_secret),
+    timeout_milliseconds := 8000);
+  return new;
+exception when others then
+  return new; -- push nunca pode travar recado/corte
+end $$;
+revoke all on function public.notify_push_trigger() from public, anon, authenticated;
+drop trigger if exists notifications_push on public.notifications;
+create trigger notifications_push after insert on public.notifications
+  for each row execute function public.notify_push_trigger();
+
+-- Regras novas (push/assinatura do aparelho): aceite uma vez nesta versão.
+create or replace function public.my_consent_status()
+returns table (consent_version text, consent_at timestamptz, termos_aceitos boolean)
+language sql stable security definer set search_path = public as $$
+  select p.consent_version, p.consent_at,
+         (p.consent_version = '2026-12-31-v78')
+  from public.profiles p
+  where p.id = auth.uid()
+$$;
+revoke all on function public.my_consent_status() from public, anon;
+grant execute on function public.my_consent_status() to authenticated;
+drop function if exists public.owner_profiles();
+create function public.owner_profiles()
+returns table (id uuid, email text, full_name text, photo_data text,
+               status text, category text, created_at timestamptz,
+               termos_aceitos boolean)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.email, p.full_name, p.photo_data, p.status, p.category,
+         p.created_at, (p.consent_version = '2026-12-31-v78')
+  from public.profiles p
+  where public.is_owner()
+  order by p.created_at
+$$;
+revoke all on function public.owner_profiles() from public, anon;
+grant execute on function public.owner_profiles() to authenticated;
+
+create or replace function public.audit_profiles() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_actor uuid := coalesce(auth.uid(), new.id); v_summary text;
+begin
+  if tg_op = 'INSERT' then
+    perform public.audit_event(v_actor,new.id,'perfil_criado','perfil',
+      new.id::text,'Criou conta: '||new.full_name,
+      '{}'::jsonb,
+      jsonb_build_object('nome',new.full_name,'status',new.status,
+        'categoria',public.audit_category_label(new.category),
+        'termos_aceitos',new.consent_version='2026-12-31-v78'));
+    return new;
+  end if;
+  if old.full_name is not distinct from new.full_name
+     and old.status is not distinct from new.status
+     and old.category is not distinct from new.category
+     and old.consent_version is not distinct from new.consent_version
+     and old.photo_data is not distinct from new.photo_data then
+    return new;
+  end if;
+  v_summary := case
+    when old.consent_version is distinct from new.consent_version
+         and new.consent_version='2026-12-31-v78'
+      then 'Aceitou privacidade e regras de uso: '||new.full_name
+    when old.status is distinct from new.status and new.status='approved'
+      then 'Aprovou/desbloqueou: '||new.full_name
+    when old.status is distinct from new.status and new.status='blocked'
+      then 'Bloqueou: '||new.full_name
+    when old.status is distinct from new.status and new.status='rejected'
+      then 'Recusou cadastro: '||new.full_name
+    when old.category is distinct from new.category
+      then 'Mudou categoria de '||new.full_name||' para '||
+           public.audit_category_label(new.category)
+    when old.full_name is distinct from new.full_name
+      then 'Mudou nome do perfil: '||new.full_name
+    else 'Alterou perfil: '||new.full_name end;
+  perform public.audit_event(v_actor,new.id,'perfil_alterado','perfil',
+    new.id::text,v_summary,
+    jsonb_build_object('nome',old.full_name,'status',old.status,
+      'categoria',public.audit_category_label(old.category),
+      'termos_aceitos',old.consent_version='2026-12-31-v78'),
+    jsonb_build_object('nome',new.full_name,'status',new.status,
+      'categoria',public.audit_category_label(new.category),
+      'termos_aceitos',new.consent_version='2026-12-31-v78'));
+  return new;
+end $$;
+drop trigger if exists audit_profiles_trg on public.profiles;
+create trigger audit_profiles_trg after insert or update on public.profiles
+  for each row execute function public.audit_profiles();
+
+-- Folha dos Patrões com contas explicadas restauradas (v73) + Pix (v74):
+create or replace function public.patroes_payroll(p_week_id uuid default null)
+returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_cuts jsonb; v_people jsonb; v_diaria numeric;
+begin
+  if not public.is_patroes() then
+    raise exception 'só Patrões e o administrador veem salários e total da equipe';
+  end if;
+  with pessoas as (
+    select p.id, p.full_name, p.category, p.status,
+           coalesce(s.pay_type,
+             case when p.category='auxiliar' then 'diaria' else 'peca' end)
+             as pay_type,
+           case when coalesce(s.piece_value,0) > 0 then s.piece_value
+                else 0.40 end as piece_value,
+           coalesce(s.daily_value,0) as daily_value,
+           coalesce(s.weekly_value,0) as weekly_value,
+           coalesce(s.piece_values,'{}'::jsonb) as piece_values,
+           px.pix_cnpj
+    from public.profiles p
+    left join public.private_settings s on s.user_id = p.id
+    left join public.pix_keys px on px.user_id = p.id
+    where (p.status='approved'
+           or lower(p.email)='joaopaulomarcelino60@gmail.com')
+      and coalesce(p.category,'gerente') in ('gerente','costureiro','auxiliar')
+  ),
+  cortes as (
+    select c.id, c.week_id, c.title, c.status, c.created_at,
+           coalesce(sum(pk.qty) filter (where pk.selected),0)::bigint
+             as pecas,
+           coalesce(b.bonus_per_piece,0) as bonus_per_piece,
+           coalesce(b.people,6) as people,
+           coalesce(a.faltaram,0) as faltaram,
+           coalesce(a.valor_falta,0) as valor_falta,
+           coalesce(cp.paid,false) as paid,
+           cp.paid_at, cp.paid_by, pp.full_name as paid_by_name
+    from public.cuts c
+    left join public.packages pk on pk.cut_id = c.id
+    left join public.cut_bonus b on b.cut_id = c.id
+    left join (
+      select cut_id, count(*)::int as faltaram,
+             coalesce(sum(piece_value),0) as valor_falta
+      from public.cut_absences group by cut_id
+    ) a on a.cut_id = c.id
+    left join public.cut_payments cp on cp.cut_id = c.id
+    left join public.profiles pp on pp.id = cp.paid_by
+    group by c.id, c.week_id, c.title, c.status, c.created_at,
+             b.bonus_per_piece, b.people, a.faltaram, a.valor_falta,
+             cp.paid, cp.paid_at, cp.paid_by, pp.full_name
+  ),
+  pessoa_corte as (
+    select pe.id as user_id, co.id as cut_id, co.week_id, co.paid,
+      case
+        when pe.category not in ('gerente','costureiro')
+          or pe.pay_type <> 'peca'
+          or exists (select 1 from public.cut_absences x
+                     where x.cut_id=co.id and x.user_id=pe.id)
+        then 0::numeric
+        else co.pecas * (
+          coalesce(nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                   pe.piece_value)
+          + co.bonus_per_piece /
+            greatest(1, co.people -
+              least(co.faltaram, greatest(0, co.people - 1)))
+          + co.valor_falta /
+            greatest(1, co.people -
+              least(co.faltaram, greatest(0, co.people - 1)))
+        )
+      end as valor
+    from pessoas pe cross join cortes co
+  ),
+  totais_corte as (
+    select co.*, coalesce(sum(pc.valor),0) as total_equipe
+    from cortes co
+    left join pessoa_corte pc on pc.cut_id = co.id
+    group by co.id, co.week_id, co.title, co.status, co.created_at,
+             co.pecas, co.bonus_per_piece, co.people, co.faltaram,
+             co.valor_falta, co.paid, co.paid_at, co.paid_by,
+             co.paid_by_name
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'cut_id', t.id, 'week_id', t.week_id, 'title', t.title,
+           'status', t.status, 'pecas', t.pecas,
+           'bonus_per_piece', t.bonus_per_piece, 'people', t.people,
+           'faltaram', t.faltaram,
+           'participantes', greatest(1, t.people -
+             least(t.faltaram, greatest(0, t.people - 1))),
+           'total_equipe', round(t.total_equipe,2),
+           'paid', t.paid, 'paid_at', t.paid_at,
+           'paid_by', t.paid_by, 'paid_by_name', t.paid_by_name
+         ) order by t.created_at), '[]'::jsonb)
+    into v_cuts
+  from totais_corte t;
+
+  with pessoas as (
+    select p.id, p.full_name, p.category, p.status,
+           coalesce(s.pay_type,
+             case when p.category='auxiliar' then 'diaria' else 'peca' end)
+             as pay_type,
+           case when coalesce(s.piece_value,0) > 0 then s.piece_value
+                else 0.40 end as piece_value,
+           coalesce(s.daily_value,0) as daily_value,
+           coalesce(s.weekly_value,0) as weekly_value,
+           coalesce(s.piece_values,'{}'::jsonb) as piece_values,
+           px.pix_cnpj
+    from public.profiles p
+    left join public.private_settings s on s.user_id = p.id
+    left join public.pix_keys px on px.user_id = p.id
+    where (p.status='approved'
+           or lower(p.email)='joaopaulomarcelino60@gmail.com')
+      and coalesce(p.category,'gerente') in ('gerente','costureiro','auxiliar')
+  ),
+  cortes_semana as (
+    select c.id,
+           coalesce(sum(pk.qty) filter (where pk.selected),0)::bigint
+             as pecas,
+           coalesce(b.bonus_per_piece,0) as bonus_per_piece,
+           coalesce(b.people,6) as people,
+           coalesce(a.faltaram,0) as faltaram,
+           coalesce(a.valor_falta,0) as valor_falta,
+           coalesce(cp.paid,false) as paid
+    from public.cuts c
+    left join public.packages pk on pk.cut_id = c.id
+    left join public.cut_bonus b on b.cut_id = c.id
+    left join (
+      select cut_id, count(*)::int as faltaram,
+             coalesce(sum(piece_value),0) as valor_falta
+      from public.cut_absences group by cut_id
+    ) a on a.cut_id = c.id
+    left join public.cut_payments cp on cp.cut_id = c.id
+    where p_week_id is not null and c.week_id = p_week_id
+    group by c.id, b.bonus_per_piece, b.people, a.faltaram,
+             a.valor_falta, cp.paid
+  ),
+  detalhe as (
+    select pe.id as user_id, co.id as cut_id, co.title, co.status,
+           co.created_at, co.pecas, co.bonus_per_piece, co.valor_falta,
+           co.paid,
+           greatest(1, co.people -
+             least(co.faltaram, greatest(0, co.people - 1)))
+             as participantes,
+           exists (select 1 from public.cut_absences x
+                   where x.cut_id=co.id and x.user_id=pe.id) as faltou,
+           coalesce(nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                    pe.piece_value) as piece_value_cut,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * coalesce(
+                  nullif(pe.piece_values ->> co.id::text,'')::numeric,
+                  pe.piece_value) end as base,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * co.bonus_per_piece /
+                  greatest(1, co.people -
+                    least(co.faltaram, greatest(0, co.people - 1)))
+                end as bonus_share,
+           case when pe.category not in ('gerente','costureiro')
+                  or pe.pay_type <> 'peca'
+                  or exists (select 1 from public.cut_absences x
+                             where x.cut_id=co.id and x.user_id=pe.id)
+                then 0::numeric
+                else co.pecas * co.valor_falta /
+                  greatest(1, co.people -
+                    least(co.faltaram, greatest(0, co.people - 1)))
+                end as extra
+    from pessoas pe cross join cortes_semana co
+  ),
+  valores as (
+    select pe.*,
+      coalesce(sum(d.base + d.bonus_share + d.extra),0) as ganho_cortes,
+      coalesce(sum(case when d.paid
+        then d.base + d.bonus_share + d.extra else 0 end),0)
+        as recebido_cortes,
+      coalesce(sum(d.base),0) as base_semana,
+      coalesce(sum(d.bonus_share),0) as bonus_semana,
+      coalesce(sum(d.extra),0) as extra_semana,
+      coalesce(jsonb_agg(jsonb_build_object(
+        'cut_id', d.cut_id, 'title', d.title, 'status', d.status,
+        'pecas', d.pecas, 'piece_value_cut', d.piece_value_cut,
+        'bonus_per_piece', d.bonus_per_piece,
+        'participantes', d.participantes, 'valor_falta', d.valor_falta,
+        'faltou', d.faltou, 'paid', d.paid,
+        'base', round(d.base,2), 'bonus_share', round(d.bonus_share,2),
+        'extra', round(d.extra,2),
+        'pretotal', round(d.base + d.bonus_share + d.extra,2)
+      ) order by d.created_at) filter (where d.cut_id is not null),
+        '[]'::jsonb) as cortes_detalhe
+    from pessoas pe
+    left join detalhe d on d.user_id = pe.id
+    group by pe.id, pe.full_name, pe.category, pe.status, pe.pay_type,
+             pe.piece_value, pe.daily_value, pe.weekly_value,
+             pe.piece_values, pe.pix_cnpj
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'user_id', v.id, 'full_name', v.full_name,
+           'category', v.category, 'pay_type', v.pay_type,
+           'piece_value', v.piece_value,
+           'daily_value', v.daily_value,
+           'weekly_value', v.weekly_value, 'pix_cnpj', v.pix_cnpj,
+           'ganho_cortes', round(v.ganho_cortes,2),
+           'base_semana', round(v.base_semana,2),
+           'bonus_semana', round(v.bonus_semana,2),
+           'extra_semana', round(v.extra_semana,2),
+           'cortes_detalhe', v.cortes_detalhe,
+           'recebido_cortes', round(v.recebido_cortes,2),
+           'falta_cortes', round(v.ganho_cortes - v.recebido_cortes,2),
+           'valor_diaria_semana', round(case v.pay_type
+             when 'diaria' then v.daily_value * 6
+             when 'semana' then v.weekly_value else 0 end,2),
+           'ganho_semana', round(v.ganho_cortes + case v.pay_type
+             when 'diaria' then v.daily_value * 6
+             when 'semana' then v.weekly_value else 0 end,2)
+         ) order by v.full_name), '[]'::jsonb),
+         coalesce(sum(case v.pay_type
+           when 'diaria' then v.daily_value * 6
+           when 'semana' then v.weekly_value else 0 end),0)
+    into v_people, v_diaria
+  from valores v;
+
+  return jsonb_build_object(
+    'cuts', v_cuts,
+    'people', v_people,
+    'diaria_semana_total', round(coalesce(v_diaria,0),2));
+end $$;
+revoke all on function public.patroes_payroll(uuid) from public, anon;
+grant execute on function public.patroes_payroll(uuid) to authenticated;
+-- Fim da seção da versão 78.

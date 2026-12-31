@@ -344,3 +344,179 @@ João e em outro navegador; arrastar sininho; lançar para semana futura e
 trazer de volta; editar corte; conta Patrões de teste (Quadro/meta/histórico/
 Costureiro/Notinha/recado rápido/sugestão inteiro-metade-quantidade aceita e
 recusada); recado selecionado não vazando; auditoria com duas contas.
+
+
+## Versão 72 — pagamento por corte, salários dos Patrões/dono e prioridade (2026-12-31)
+
+**Não publicar antes do SQL.** Ordem certa:
+
+1. Supabase > SQL Editor > rodar a seção final inteira de `schema.sql`, do
+   marcador `-- ---------- Versão 72: pagamento por corte + salários dos Patrões/dono + histórico claro (2026-12-31) ----------`
+   até `-- Fim da seção da versão 72.` É idempotente, não apaga dados e
+   recupera registros reais antigos do histórico sem duplicar.
+2. Publicar juntos `index.html` (app-version `2026-12-30-72`), `api/ia.js`
+   e `schema.sql` como referência. Ninguém precisa sair da conta; as regras
+   novas de privacidade pedem aceite uma vez.
+
+O que entra:
+
+- **Pagamento:** Patrões e dono veem todos os cortes da semana, selecionam
+  um, dois, vários ou todos a receber, veem total da equipe selecionado, já
+  pago e falta pagar, e confirmam com data/quem. Gerente organiza, corrige
+  e desfaz sem ver salário/total da equipe. Equipe vê cada corte Pago ou
+  A receber e o próprio recebido/falta receber. Quadro, Notinha, Gráfico/
+  histórico, WhatsApp e Smart Jeans respeitam o status. Diária/semana fica
+  separada: marcar corte pago não marca diária/semana como paga.
+- **Salários:** só Patrões e o dono veem valor por peça/diária/semana,
+  bônus, ganho por corte/semana, recebido e falta de costureiro, auxiliar e
+  gerente. Só Patrões e o dono editam esses valores e o bônus. A pessoa
+  afetada recebe aviso no sininho e na aba Costureiro/tesoura, no local do
+  valor, com anterior, atual, quem editou e quando. Dono vê a edição no
+  histórico. Outros não veem salário alheio; auxiliar continua sem bônus.
+- **Dono:** João tem todas as funções de todos os cargos, incluindo
+  Patrões, gerente, costureiro e auxiliar, sem liberar salário para os
+  outros.
+- **Prioridade dos Patrões:** recado e sugestão deles sobem com destaque
+  dourado e aviso no sininho conforme o destino. Recado selecionado continua
+  só para quem foi marcado; sugestão de pacotes avisa dono/gerentes;
+  sugestão geral continua só do dono.
+- **Histórico do dono:** lista real de pessoas, padrão Tudo, entradas em
+  português claro com quem fez, antes, depois e quando, sem termos
+  técnicos. Inclui pagamento e edição de salário/bônus.
+
+Configuração da Smart Jeans conferida no código, sem expor chave:
+`GEMINI_API_KEY` só na Vercel; modelos com reserva; foto da notinha vai
+para `/api/ia`, e se a IA falhar o leitor do celular tenta como reserva,
+sem inventar pacote. Pendências de configuração já conhecidas:
+`AI_IP_HASH_SALT`, alerta de erro, captcha/Auth/email e backup restaurável
+testado em projeto separado.
+
+Testes no aparelho/contas ainda necessários: Patrões selecionar 1, 2,
+vários e todos; pagar um corte e deixar outro a receber; desfazer; gerente
+corrigir sem ver salário; costureiro/auxiliar verem Pago/A receber e aviso
+de valor no sininho e no Costureiro; dono usar função de Patrões e gerente
+na mesma conta; histórico com pessoas/filtros; recado/sugestão prioridade;
+Smart Jeans perguntando pagamento/salário como Patrões, dono, gerente,
+costureiro e auxiliar; notinha real com IA e com fallback.
+
+
+## Versão 73 — contas explicadas nos salários (2026-12-31)
+
+**Não publicar antes do SQL.** Rodar no Supabase só a seção final de
+`schema.sql`, de `-- ---------- Versão 73: contas explicadas nos salários dos Patrões/dono (2026-12-31) ----------`
+até `-- Fim da seção da versão 73.` (idempotente, não apaga dados; exige a
+v72 já rodada). Depois publicar `index.html` (app-version `2026-12-30-73`)
+e `schema.sql` como referência; `api/ia.js` não muda.
+
+Em **Salários da equipe · Patrões**, cada pessoa mostra a conta, não só o
+saldo: por corte, peças × valor da peça = base; peças × bônus ÷
+participantes = parte do bônus; extra de quem faltou quando houver;
+pré-total; Pago/A receber; semana com base + bônus + extra = total,
+recebido e falta. Diária mostra valor × 6 dias; semana mostra o valor da
+semana, separados dos cortes. Auxiliar continua sem bônus de costureiro.
+Só Patrões e o dono veem (mesma trava no servidor).
+
+
+## Versão 74 — Pix CNPJ no perfil (2026-12-31)
+
+**Não publicar antes do SQL.** Rodar no Supabase só a seção final de
+`schema.sql`, de `-- ---------- Versão 74: Pix CNPJ no perfil + copiar na folha (2026-12-31) ----------`
+até `-- Fim da seção da versão 74.` (idempotente, não apaga dados; exige a
+v73 já rodada). Depois publicar `index.html` (app-version `2026-12-30-74`)
+e `schema.sql` como referência; `api/ia.js` não muda. Regras novas pedem
+aceite uma vez: versão `2026-12-31-v74`.
+
+Cada pessoa cadastra na aba **Conta** a própria chave Pix, sempre **CNPJ**
+(valida formato e dígitos verificadores na tela e no servidor; Pix de CPF
+não funciona aqui). Na folha **Salários da equipe · Patrões**, cada pessoa
+mostra o Pix CNPJ (ou "ainda não colocou") e o botão **Copiar Pix** copia
+só os dígitos, com aviso "Pix copiado ✓". Privacidade no servidor (RLS +
+funções): só a própria pessoa, Patrões e dono leem; gerente, costureiro e
+auxiliar não leem o Pix de outra pessoa. Pix não vai para a Smart Jeans,
+entra no "Baixar meus dados" e sai no "Apagar meus valores privados".
+Histórico do dono registra cadastro/remoção sem guardar o número.
+
+Aviso para todos colocarem antes do pagamento: popup na entrada
+(dispensável por sessão), item no sininho e aviso na Conta enquanto não
+preencher, com botão **Ir para Conta**. Texto: colocar antes do dia
+**4 de janeiro de 2027**; depois disso o pagamento **não será feito por
+CPF**. A partir de 4 jan 2027, quem está aprovado e sem Pix CNPJ precisa
+cadastrar no popup obrigatório para continuar (com Sair da conta). O dono
+não fica travado (vê aviso dispensável, para administrar/recuperar) e erro
+do servidor/sem SQL v74 não trava ninguém.
+
+Ao lado do **Copiar Pix**, cada pessoa tem **Copiar valor total**: soma a
+falta receber dos cortes + diária/semana separada (quando aplicável), com a
+composição escrita na folha, e copia no formato de colar no banco
+(ex.: `1234,56`), com aviso mostrando a conta.
+
+## v75 — sininho alinhado e rolagem até a última (local, não publicada)
+
+Sem SQL. Publicar `index.html` app-version `2026-12-30-75` depois das
+versões anteriores. Cards de notificação com largura simétrica (sem
+`100dvw`), primeiro cartão inteiro ao abrir (`scrollTop=0` + respiro no
+topo) e lista rolável com respiro final real de `100dvh`, para puxar sem
+limite até a última notificação encostar no topo da lista, abaixo do
+cabeçalho, inteira. Swipe para apagar e tema preservados.
+
+## v76 — botões só depois da vinheta (local, não publicada)
+
+Sem SQL. Publicar `index.html` app-version `2026-12-30-76` depois das
+versões anteriores. Durante a animação de abertura, menu flutuante,
+Smart Jeans, sininho e toast ficam totalmente escondidos (antes o menu
+e a Smart Jeans apareciam por cima da vinheta). Eles só são liberados
+com a vinheta terminada (ou pulada no toque) **e** a entrada pronta:
+login, completar cadastro, tela de espera/bloqueado ou aplicativo.
+Ao liberar, entram dos lados/baixo com animação elástica magnética,
+overshoot curto e stagger suave (menu, Smart Jeans, sininho; total
+abaixo de 600ms). Toast chamado durante a vinheta fica guardado e
+aparece depois. Movimento reduzido encurta a vinheta e tira a animação.
+Sair da conta recarrega a página e a regra vale de novo.
+
+
+## v77 — cargo Administrador (local, não publicada)
+
+Rodar no Supabase só a seção final de `schema.sql`, de
+`-- ---------- Versão 77: cargo visível Administrador (2026-12-31) ----------`
+até `-- Fim da seção da versão 77.` (idempotente, não apaga dados; exige a
+v74 já rodada). Depois publicar `index.html` app-version `2026-12-30-77`,
+`api/ia.js` e `schema.sql` como referência no mesmo link.
+
+O cargo visível do João passa a ser **Administrador** no selo, Conta, topo,
+recados, folha de salários, lista de faltas, privacidade/regras, histórico,
+notificações e Smart Jeans. Textos antigos vindos do servidor com "dono"
+são mostrados como administrador. Permissões, email master e categorias
+gravadas não mudam. A coluna gerada `profiles.administrador` só marca quem
+é o administrador para a equipe ver o selo sem ler o email de outra pessoa.
+
+## Versão 78 — conferência antes de pagar + push no celular + sininho
+
+Local, ainda NÃO publicada nesta nota. Ordem de publicação:
+
+1. **Supabase SQL:** rodar só a seção final `Versão 78` do `schema.sql`
+   (do cabeçalho da v78 até `Fim da seção da versão 78`). Idempotente.
+   Cria `push_subscriptions` (RLS: só a própria pessoa), `push_config`
+   privada, `notifications.push_sent_at`, `claim_push` (dedupe),
+   gatilho `notifications_push` via pg_net, consentimento v78 e folha
+   dos Patrões com `cortes_detalhe` restaurado.
+2. **Segredos (nunca no chat/código):** gerar o par VAPID e um segredo
+   aleatório longo. Na Vercel (Production): `VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (ex.: `mailto:` do João) e
+   `PUSH_WEBHOOK_SECRET`. No Supabase SQL Editor, uma vez, gravar o
+   MESMO segredo em `push_config` (substituir o marcador na hora, sem
+   commitar): `update public.push_config set webhook_secret = '<segredo>' where id;`
+   Sem isso, push não sai e o sininho continua funcionando.
+3. **GitHub/Vercel:** subir `index.html`, `schema.sql`, `sw.js`,
+   `api/push.js`, `package.json`, `manifest.json`, `vercel.json`
+   (dependência `web-push` instala no deploy). Conferir Ready + login.
+4. **Teste no aparelho:** João instala/abre, permite no pop-up, testa em
+   Conta → Enviar notificação de teste; outra conta manda recado com o
+   app fechado e confere barra do celular + contador no ícone; recado
+   selecionado só chega a quem foi marcado; iPhone só instalado na
+   tela inicial. Conferência: Patrões/administrador veem pessoas,
+   valores, falta, bônus, ausência e total antes de confirmar; gerente
+   confirma sem ver valores. Sininho: puxar até a última encostar
+   inteira abaixo do cabeçalho, primeira inteira, swipe apagar.
+5. Regras v78: aceite uma vez de novo (push/assinatura do aparelho).
+   Pix CNPJ salvo some do pop-up/sininho/Conta e não volta; só volta
+   se a pessoa apagar os valores privados.

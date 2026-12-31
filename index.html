@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-77">
+<meta name="app-version" content="2026-12-30-78">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-74">
+<link rel="manifest" href="manifest.json?v=2026-12-30-78">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1613,6 +1613,22 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 .modal-fundo.notif-tela-cheia .notif-swipe{flex:none;width:100%;min-width:0;margin:0}
 .modal-fundo.notif-tela-cheia .notif-item{display:block;width:100%;min-width:0;margin:0}
 
+/* v78: conferência antes de pagar (só Patrões/administrador), push na
+   barra do celular e rolagem do sininho até a última encostar no topo.
+   Causa v75: padding-bottom gigante de container rolável é ignorado/
+   recortado em navegador de celular (Chrome/Samsung); por isso a última
+   não subia. Correção: espaçador REAL no fim da lista, dimensionado por
+   JS para a última parar inteira logo abaixo do cabeçalho. */
+.modal-fundo.notif-tela-cheia .notif-lista{padding:10px 2px 14px;scroll-padding-bottom:14px}
+.notif-espacador-fim{flex:none;width:100%;height:0;pointer-events:none}
+.conferencia-lista{display:grid;gap:10px;margin-top:12px;max-height:52dvh;overflow-y:auto;
+ overscroll-behavior:contain;padding-right:2px}
+.conferencia-pessoa{background:#fff;border:2px solid #ecd8bd;border-radius:16px;padding:11px 12px}
+.conferencia-pessoa .nome{font-size:17px;font-weight:900;color:#2c3542;overflow-wrap:anywhere}
+.conferencia-pessoa .detalhe{color:#5a6a7a;line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+.conferencia-cortes{margin:10px 0 0;padding-left:20px;line-height:1.55}
+.push-estado{font-weight:800;line-height:1.45}
+
 /* v76: botões só depois da vinheta e da entrada (login/app/espera).
    Menu, Smart Jeans, sininho e toast ficam totalmente escondidos durante
    a abertura; depois entram dos lados/baixo com elástico magnético,
@@ -1993,6 +2009,14 @@ body.botoes-entrando #btnSininho{animation:botaoEntraTopo .44s .11s cubic-bezier
         <button class="btn bloco sec oculto" id="btnCopiarMeuPix" type="button" style="margin-top:10px">Copiar meu Pix</button>
         <p class="pequeno-txt" id="pixContaMsg" role="status"></p>
       </div>
+      <div class="card" id="cardPush"><h2>🔔 Notificações no celular</h2>
+        <p class="pequeno-txt">Com as notificações permitidas, recado e outros avisos chegam na barra de notificações do próprio celular, mesmo com o aplicativo fechado. Sem salário nem Pix no aviso.</p>
+        <p class="push-estado" id="pushEstado" role="status">Conferindo neste aparelho…</p>
+        <button class="btn bloco verde" id="btnAtivarPush" type="button" style="margin-top:10px">Permitir notificações neste aparelho</button>
+        <button class="btn bloco sec oculto" id="btnTestarPush" type="button" style="margin-top:10px">Enviar notificação de teste para mim</button>
+        <button class="btn bloco sec oculto" id="btnDesativarPush" type="button" style="margin-top:10px">Desativar neste aparelho</button>
+        <p class="pequeno-txt" id="pushAjuda">Android (Chrome/Samsung Internet): permita quando o celular perguntar. iPhone: primeiro instale na tela inicial (Sugestão → Instalar), abra pelo ícone e permita aqui. O contador no ícone aparece só onde o celular/navegador suporta.</p>
+      </div>
       <div class="card"><h2>Privacidade e seus dados</h2>
         <p class="pequeno-txt">Veja quais dados o aplicativo guarda, para que usa, o que vai para a Smart Jeans e como baixar ou pedir a exclusão dos seus dados. Hoje o aplicativo é gratuito: nada é cobrado sem aviso e aceite antes.</p>
         <button class="btn bloco sec" id="btnPrivacidade" type="button">Ler privacidade e regras de uso</button>
@@ -2246,6 +2270,7 @@ $('btnBloqueioOk').onclick=fecharBloqueio;
 $('bloqueioFundo').addEventListener('click',e=>{if(e.target.id==='bloqueioFundo')fecharBloqueio();});
 async function sairDaConta(){
   if(!await confirmar('Sair da conta','Você vai sair da conta neste aparelho. Para voltar, entre de novo com email e senha.','Sair da conta'))return;
+  try{if(typeof desativarPush==='function')await desativarPush();}catch(e){}
   await sb.auth.signOut();
   location.reload();
 }
@@ -2506,6 +2531,10 @@ async function salvarMeuPix(campoId,msgId){
     if(msg)msg.textContent=t;toast(t);return false;}
   meuPixCnpj=data||d;meuPixConhecido=true;
   if(campo)campo.value=formatarCNPJ(meuPixCnpj);
+  // Pix salvo válido: popup, sininho/badge e aviso da Conta somem na hora
+  // e não voltam nos próximos acessos (só voltam se apagar/invalidar).
+  const itemPix=document.getElementById('notifPixCnpj');
+  if(itemPix&&itemPix.closest('.notif-swipe'))itemPix.closest('.notif-swipe').remove();
   atualizarPixConta();atualizarBadgeSininho();
   toast('Pix CNPJ salvo ✓ Os Patrões já conseguem copiar para pagar.');
   return true;
@@ -2607,6 +2636,7 @@ function atualizarBadgeSininho(){
   const n=notificacoes.filter(x=>!x.read_at).length+(pixFaltando()?1:0);
   badge.textContent=n>99?'99+':String(n);
   badge.classList.toggle('oculto',!n);
+  sincronizarBadgeIcone(n);
   btn.setAttribute('aria-label',n?`Notificações: ${n} não lida${n===1?'':'s'}`:'Notificações');
 }
 async function carregarNotificacoes(){
@@ -2656,7 +2686,10 @@ async function apagarNotificacao(id,elemento){
     return false;
   }
   const wrap=elemento&&elemento.closest('.notif-swipe');if(wrap)wrap.remove();
-  if(!notificacoes.length){const listaEl=document.querySelector('.notif-lista');if(listaEl)listaEl.innerHTML='<p>Nenhuma notificação ainda.</p>';}
+  const listaEl=document.querySelector('.notif-lista');
+  if(listaEl)ajustarEspacadorSininho(listaEl);
+  if(!notificacoes.length&&listaEl&&!listaEl.querySelector('.notif-swipe'))
+    listaEl.innerHTML='<p>Nenhuma notificação ainda.</p>';
   return true;
 }
 function ligarArrasteNotificacoes(){
@@ -2711,6 +2744,177 @@ function ligarArrasteNotificacoes(){
     });
   });
 }
+
+// v78: espaçador real no fim do sininho. Padding-bottom de container
+// rolável é ignorado/recortado em navegador de celular, então a última
+// notificação não subia até o topo (v75). O espaçador é um elemento de
+// verdade, dimensionado para a última parar inteira logo abaixo do
+// cabeçalho: altura = área visível - altura da última - respiro do topo.
+// Sem rolagem necessária (poucas notificações), espaçador fica zero.
+function ajustarEspacadorSininho(lista){
+  if(!lista)return;
+  const esp=lista.querySelector('.notif-espacador-fim');if(!esp)return;
+  const cartoes=[...lista.querySelectorAll('.notif-swipe')];
+  if(!cartoes.length){esp.style.height='0px';return;}
+  esp.style.height='0px';
+  const ultimo=cartoes[cartoes.length-1];
+  const precisaRolar=lista.scrollHeight>lista.clientHeight+1;
+  if(!precisaRolar)return;
+  const respiroTopo=10;
+  const altura=Math.max(0,lista.clientHeight-ultimo.offsetHeight-respiroTopo-14);
+  esp.style.height=altura+'px';
+}
+window.addEventListener('resize',()=>{
+  const lista=document.querySelector('.notif-lista');
+  if(lista&&document.body.classList.contains('notif-tela-aberta'))
+    ajustarEspacadorSininho(lista);
+});
+
+// ---------- Push na barra do celular (v78) ----------
+// Service worker + assinatura por aparelho guardada no banco com RLS
+// (só a própria pessoa). Quem envia é o servidor (gatilho no banco ->
+// /api/push com segredo compartilhado); ninguém forja push para outro.
+// Sem salário/Pix no aviso: o servidor monta texto seguro por tipo.
+let _swPush=null,_pushInscricao=null,_pushPopupSessao=false;
+function pushSuportado(){
+  return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+}
+function ehIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent||'');}
+function appInstalado(){
+  return window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches
+    ||window.navigator.standalone===true;
+}
+function sincronizarBadgeIcone(n){
+  try{
+    if(n>0&&navigator.setAppBadge)navigator.setAppBadge(Math.min(n,99)).catch(()=>{});
+    else if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});
+  }catch(e){}
+}
+async function registrarServiceWorkerPush(){
+  if(!('serviceWorker' in navigator))return null;
+  if(_swPush)return _swPush;
+  try{_swPush=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+    await navigator.serviceWorker.ready;return _swPush;}
+  catch(e){return null;}
+}
+function chavePublicaParaBytes(b64){
+  const pad='='.repeat((4-b64.length%4)%4);
+  const bruto=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  return Uint8Array.from(bruto,c=>c.charCodeAt(0));
+}
+async function buscarConfigPush(){
+  try{const r=await fetch('/api/push',{method:'GET',cache:'no-store'});
+    if(!r.ok)return null;return await r.json();}catch(e){return null;}
+}
+async function salvarInscricaoPush(sub){
+  const j=sub.toJSON?sub.toJSON():sub;
+  const {error}=await sb.from('push_subscriptions').upsert({
+    user_id:eu.id,endpoint:j.endpoint,
+    p256dh:j.keys&&j.keys.p256dh,auth:j.keys&&j.keys.auth,
+    user_agent:String(navigator.userAgent||'').slice(0,240),
+    updated_at:new Date().toISOString()},{onConflict:'endpoint'});
+  return !error;
+}
+async function apagarInscricaoPush(endpoint){
+  if(!endpoint)return;
+  try{await sb.from('push_subscriptions').delete()
+    .eq('user_id',eu.id).eq('endpoint',endpoint);}catch(e){}
+}
+async function estadoPushAtual(){
+  if(!pushSuportado())return 'sem-suporte';
+  if(ehIOS()&&!appInstalado())return 'ios-instalar';
+  if(Notification.permission==='denied')return 'negado';
+  const reg=await registrarServiceWorkerPush();
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  if(e.data&&e.data.tipo==='push-assinatura-mudou'&&eu)ativarPush();});
+  if(!reg)return 'sem-suporte';
+  _pushInscricao=await reg.pushManager.getSubscription().catch(()=>null);
+  if(_pushInscricao&&Notification.permission==='granted')return 'ativo';
+  return 'desativado';
+}
+async function atualizarPushConta(){
+  const estado=$('pushEstado'),ativar=$('btnAtivarPush'),
+        testar=$('btnTestarPush'),desativar=$('btnDesativarPush');
+  if(!estado||!eu||!perfil)return;
+  const st=await estadoPushAtual();
+  const textos={
+    'ativo':'✅ Notificações ativas neste aparelho: recado chega na barra do celular, mesmo com o aplicativo fechado.',
+    'desativado':'Notificações ainda não permitidas neste aparelho.',
+    'negado':'⚠️ O celular bloqueou as notificações deste aplicativo. Libere nas configurações do navegador/celular (Notificações) e volte aqui.',
+    'ios-instalar':'📱 No iPhone, primeiro instale na tela inicial (aba Sugestão → Instalar), abra pelo ícone e permita aqui.',
+    'sem-suporte':'Este navegador não suporta notificação na barra do celular. Use Chrome ou Samsung Internet atualizado, ou instale na tela inicial.'};
+  estado.textContent=textos[st]||textos.desativado;
+  if(ativar)ativar.classList.toggle('oculto',st==='ativo'||st==='sem-suporte');
+  if(testar)testar.classList.toggle('oculto',st!=='ativo');
+  if(desativar)desativar.classList.toggle('oculto',st!=='ativo');
+  return st;
+}
+async function ativarPush(){
+  if(!pushSuportado())
+    return toast(ehIOS()&&!appInstalado()
+      ?'No iPhone, instale na tela inicial primeiro e abra pelo ícone.'
+      :'Este navegador não suporta notificação na barra do celular.');
+  const config=await buscarConfigPush();
+  if(!config||!config.configurado||!config.chavePublica)
+    return toast('Notificação no celular ainda não liberada no servidor. Avise o Arthur.');
+  const permissao=await Notification.requestPermission().catch(()=>'denied');
+  if(permissao!=='granted'){
+    atualizarPushConta();
+    return toast('Permissão não concedida. Sem permitir, o recado só aparece dentro do aplicativo.');
+  }
+  const reg=await registrarServiceWorkerPush();
+  if(!reg)return toast('Não consegui preparar as notificações neste aparelho.');
+  try{
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,
+      applicationServerKey:chavePublicaParaBytes(config.chavePublica)});
+    _pushInscricao=sub;
+    if(!await salvarInscricaoPush(sub))
+      return toast('Permitiu no celular, mas não salvou no servidor. Tente de novo.');
+    toast('Notificações ativadas neste aparelho ✓');
+  }catch(e){toast('Não consegui ativar agora. Confira a permissão do celular e tente de novo.');}
+  atualizarPushConta();
+}
+async function desativarPush(){
+  const reg=await registrarServiceWorkerPush();
+  const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
+  if(sub){await apagarInscricaoPush(sub.endpoint);
+    await sub.unsubscribe().catch(()=>{});}
+  _pushInscricao=null;sincronizarBadgeIcone(0);
+  toast('Notificações desativadas neste aparelho.');
+  atualizarPushConta();
+}
+async function testarPush(){
+  try{
+    const {data}=await sb.auth.getSession();
+    const token=data&&data.session&&data.session.access_token;
+    const r=await fetch('/api/push',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({acao:'teste'})});
+    const j=await r.json().catch(()=>({}));
+    toast(r.ok&&j.enviados>0
+      ?'Teste enviado: olhe a barra de notificações do celular ✓'
+      :'Teste não saiu agora. Confira se as notificações estão ativas neste aparelho.');
+  }catch(e){toast('Teste não saiu agora. Confira a internet e tente de novo.');}
+}
+// Pop-up ao entrar (uma vez por sessão, só quem ainda não permitiu):
+// explica e o botão dispara a permissão do próprio celular.
+async function mostrarPopupPushEntrada(){
+  if(_pushPopupSessao||!eu||!perfil||perfil.status!=='approved'&&!ehDono())return;
+  if(!pushSuportado()||Notification.permission!=='default')return;
+  if($('modalFundo')&&$('modalFundo').style.display==='flex')return;
+  const config=await buscarConfigPush();
+  if(!config||!config.configurado)return; // servidor sem chave: não promete
+  _pushPopupSessao=true;
+  modal(`<h2>🔔 Permitir notificações?</h2>
+    <p style="margin-top:8px;font-size:17px">Permita as notificações do Smart Produções para o <b>recado chegar na barra do celular</b>, mesmo com o aplicativo fechado. Sem salário nem Pix no aviso.</p>
+    ${ehIOS()&&!appInstalado()?'<p class="pequeno-txt">No iPhone, instale na tela inicial primeiro (aba Sugestão → Instalar) e abra pelo ícone.</p>':''}
+    <div class="acoes"><button class="btn sec" id="btnPushDepois" type="button">Depois</button>
+    <button class="btn verde" id="btnPushPermitir" type="button">Permitir notificações</button></div>`);
+  $('btnPushDepois').onclick=()=>fecharModal();
+  $('btnPushPermitir').onclick=async()=>{fecharModal();await ativarPush();};
+}
+
 async function abrirSininho(){
   await carregarNotificacoes();
   const naoLidas=notificacoes.filter(x=>!x.read_at).map(x=>x.id);
@@ -2733,16 +2937,17 @@ async function abrirSininho(){
     <div class="notif-conteudo">
     <p>Corte novo, recado, meta, semana encerrando/encerrada e outros avisos ficam guardados aqui. Para apagar um aviso do histórico, arraste o cartão para qualquer lado; se arrastar pouco, ele volta.</p>
     ${notificacoesDisponiveis?'':'<div class="aviso" style="margin-top:10px">Falta rodar no banco o SQL do sininho. Avise o Arthur.</div>'}
-    <div class="notif-lista">${pixFaltando()?`<div class="notif-swipe"><button type="button" class="notif-item nao-lida prioridade" id="notifPixCnpj">
+    <div class="notif-lista" id="notifLista">${pixFaltando()?`<div class="notif-swipe"><button type="button" class="notif-item nao-lida prioridade" id="notifPixCnpj">
       <b>💸 Coloque seu Pix CNPJ</b><span>Coloque antes do dia 4 de janeiro de 2027 e antes do dia do pagamento, para os Patrões copiarem sua chave. Depois do dia 4, o pagamento não será feito por CPF.</span>
-      <small>Toque para ir à Conta e cadastrar</small></button></div>`:''}${lista}</div>
+      <small>Toque para ir à Conta e cadastrar</small></button></div>`:''}${lista}<div class="notif-espacador-fim" id="notifEspacadorFim" aria-hidden="true"></div></div>
     </div>`,false,'notif-tela-cheia');
   notifTelaAberta=true;
   if(!notifHistorico){try{history.pushState({smartProducoesSininho:true},'');notifHistorico=true;}catch(e){}}
   $('btnVoltarSininho').onclick=()=>fecharModal();
   $('btnFecharSininho').onclick=()=>fecharModal();
   ligarArrasteNotificacoes();
-  const listaNotif=document.querySelector('.notif-lista');if(listaNotif)listaNotif.scrollTop=0;
+  const listaNotif=document.querySelector('.notif-lista');
+  if(listaNotif){listaNotif.scrollTop=0;ajustarEspacadorSininho(listaNotif);}
   const notifPix=$('notifPixCnpj');
   if(notifPix)notifPix.onclick=()=>{fecharModal();irParaAba('conta');
     setTimeout(()=>{const c=$('pixCnpjConta');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.focus();}},350);};
@@ -3789,6 +3994,9 @@ async function iniciar(){
     $('telaEspera').classList.remove('oculto');marcarEntradaPronta();return;
   }
   document.body.classList.add('painel-ativo');sincronizarPainel();$('app').classList.remove('oculto');$('abas').classList.remove('oculto');$('btnMenuPopup').classList.remove('oculto');$('btnIAFlutuante').classList.remove('oculto');atualizarBadgeSininho();marcarEntradaPronta();
+  try{const abaUrl=new URLSearchParams(location.search).get('aba');
+    if(abaUrl&&['quadro','grafico','notinha','recado','costureiro','sugestao','conta'].includes(abaUrl))
+      setTimeout(()=>irParaAba(abaUrl),350);}catch(e){}
   $('abaUsuarios').classList.remove('oculto');
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.toggle('oculto',!podePatroes());
@@ -4025,7 +4233,9 @@ async function carregarTudo(silencioso){
     _tComplementos=performance.now()-_inicioComplementos;
     const _inicioRender=performance.now();
     desenharTudo();detectarCortesNovos();carregarNotificacoes();
-    setTimeout(mostrarAvisoPixEntrada,600);
+    setTimeout(()=>{mostrarAvisoPixEntrada();
+      if(!pixFaltando())setTimeout(mostrarPopupPushEntrada,900);},600);
+    atualizarPushConta();
     _tRender=performance.now()-_inicioRender;
     _ultimaCarga=Date.now();
     const _ms=performance.now()-_inicio;
@@ -5776,6 +5986,59 @@ async function enviarPagamentoCortes(ids,pago){
   }
   return true;
 }
+
+// v78: conferência antes de pagar — SÓ Patrões e administrador.
+// Gerente que organiza continua sem ver salário/total: o fluxo dele é o
+// mesmo de antes, sem valores. Os números vêm da folha dos Patrões
+// (patroes_payroll), que o servidor só entrega para Patrões/administrador.
+function dadosConferenciaPagamento(selecionados){
+  const pessoas=(folhaPatroes&&Array.isArray(folhaPatroes.people))
+    ?folhaPatroes.people:[];
+  const ids=new Set(selecionados.map(c=>c.id));
+  const linhas=pessoas.map(p=>{
+    const detalhe=Array.isArray(p.cortes_detalhe)?p.cortes_detalhe:[];
+    const deste=detalhe.filter(d=>ids.has(d.cut_id));
+    const valor=deste.reduce((a,d)=>a+Number(d.pretotal||0),0);
+    const bonus=deste.reduce((a,d)=>a+Number(d.bonus_share||0),0);
+    const faltou=deste.filter(d=>d.faltou).map(d=>d.title);
+    return {nome:p.full_name,categoria:p.category,administrador:!!p.administrador,
+      valor:Math.round(valor*100)/100,bonus:Math.round(bonus*100)/100,
+      falta:Math.round((Number(p.falta_cortes||0)-valor)*100)/100,
+      faltou,diaria:Number(p.valor_diaria_semana||0),pay_type:p.pay_type};
+  });
+  const total=Math.round(linhas.reduce((a,l)=>a+l.valor,0)*100)/100;
+  return {linhas,total};
+}
+function htmlConferenciaPagamento(selecionados){
+  const {linhas,total}=dadosConferenciaPagamento(selecionados);
+  const cortesHtml=selecionados.map(c=>{
+    const f=folhaDoCorte(c);
+    return '<li><b>'+esc(c.title)+'</b> — '
+      +pecasSelecionadas(c.id).toLocaleString('pt-BR')+' peças'
+      +' · bônus '+dinheiro(f?f.bonus_per_piece:0)+' por peça'
+      +(f&&Number(f.faltaram||0)>0
+        ?' · faltaram '+Number(f.faltaram)+' (bônus dividido por '
+          +Number(f.participantes||1)+' participantes)':'')
+      +' · equipe '+dinheiro(totalEquipeDoCorte(c)||0)+'</li>';}).join('');
+  const pessoasHtml=linhas.map(l=>`<div class="conferencia-pessoa">
+      <div class="nome">${esc(l.nome)}</div>
+      <div class="detalhe">Neste pagamento: <b>${dinheiro(l.valor)}</b>
+      ${l.bonus>0?' (inclui bônus '+dinheiro(l.bonus)+')':''}
+      <br>Depois deste pagamento, falta receber dos cortes: <b>${dinheiro(Math.max(0,l.falta))}</b>
+      ${l.faltou.length?'<br>Faltou em: <b>'+l.faltou.map(esc).join(', ')
+        +'</b> — por isso recebe R$ 0,00 nesse corte.':''}
+      ${l.diaria>0?'<br>Diária/semana separada (não entra neste pagamento): <b>'
+        +dinheiro(l.diaria)+'</b>':''}</div></div>`).join('');
+  return `<h2>🔎 Conferência antes de pagar</h2>
+    <p style="margin-top:8px">Confira com calma. <b>Voltar</b> não paga nada; só confirma quando tocar em Confirmar pago.</p>
+    <ul class="conferencia-cortes">${cortesHtml}</ul>
+    <div class="conferencia-lista">${pessoasHtml||'<p>Folha da equipe ainda não carregou. Atualize e tente de novo.</p>'}</div>
+    <div class="linha total"><span>Total da equipe neste pagamento</span><span>${dinheiro(total)}</span></div>
+    <p class="pequeno-txt">Corte que não estiver selecionado continua <b>A receber</b>. Diária/semana fica separada. Dá para desfazer depois se marcar errado.</p>
+    <div class="acoes"><button class="btn sec" onclick="fecharModal()">Voltar sem pagar</button>
+    <button class="btn verde" id="mConfirmarPagamento">Confirmar pago ✓</button></div>`;
+}
+
 window.confirmarPagamentoSelecionado=async()=>{
   if(!podePatroes()&&!ehGerente())
     return bloqueioPop('Só Patrões, administrador ou gerente de produção mexem no pagamento. Obrigado.');
@@ -5785,11 +6048,11 @@ window.confirmarPagamentoSelecionado=async()=>{
   const lista=selecionados.map(c=>'<li><b>'+esc(c.title)+'</b> — '
     +pecasSelecionadas(c.id).toLocaleString('pt-BR')+' peças'
     +(podePatroes()?' · equipe '+dinheiro(totalEquipeDoCorte(c)||0):'')+'</li>').join('');
-  modal(`<h2>Confirmar pagamento</h2>
+  if(podePatroes())modal(htmlConferenciaPagamento(selecionados));
+  else modal(`<h2>Confirmar pagamento</h2>
     <p style="margin-top:8px">Marcar como <b>Pago</b> agora, com data e seu nome:</p>
     <ul>${lista}</ul>
-    ${podePatroes()?`<div class="linha total"><span>Total da equipe selecionado</span><span>${dinheiro(total)}</span></div>`:''}
-    <p class="pequeno-txt">Corte que não estiver selecionado continua <b>A receber</b>. Dá para desfazer depois se marcar errado.</p>
+    <p class="pequeno-txt">Salário e total da equipe continuam só com Patrões e o administrador. Corte que não estiver selecionado continua <b>A receber</b>. Dá para desfazer depois se marcar errado.</p>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button>
     <button class="btn verde" id="mConfirmarPagamento">Confirmar pago ✓</button></div>`);
   $('mConfirmarPagamento').onclick=async()=>{
@@ -6941,14 +7204,14 @@ async function enviarChatIA(){
 // Texto simples, sem consultoria jurídica e sem inventar CNPJ/endereço.
 // Responsável e canal oficial ainda dependem de o João confirmar; por
 // enquanto o pedido de exclusão vai para o administrador dentro do aplicativo.
-const AVISO_VERSAO='2026-12-31-v74';
+const AVISO_VERSAO='2026-12-31-v78';
 function textoPrivacidadeHTML(){
   return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
-  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho, sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago ou A receber, data e quem confirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, se você cadastrar, sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
+  <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho, e, se você permitir, o endereço de notificação deste aparelho (para o aviso chegar na barra do celular; pode desativar na Conta), sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago ou A receber, data e quem confirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, se você cadastrar, sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Seu Pix CNPJ só você, os Patrões e o administrador veem, para copiarem e pagarem você; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Coloque o Pix CNPJ antes do dia 4 de janeiro de 2027: depois disso o pagamento não será feito por CPF e o cadastro do Pix CNPJ passa a ser obrigatório para continuar usando o aplicativo (o administrador continua entrando para administrar e recuperar).</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
   <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha e foto do perfil não são enviados. Ganho de outra pessoa só entra no resumo da Smart Jeans quando quem pergunta é Patrões ou o administrador, porque eles já veem salários para pagar; para os outros, não entra. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
-  <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
+  <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site e envia a notificação para a barra do celular quando você permite (o aviso não leva salário nem Pix; recado selecionado só vai para quem foi marcado); Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao administrador; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
   <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta, mandam recado com prioridade, sugerem pacotes sem editar corte, confirmam pagamento dos cortes e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
@@ -6999,6 +7262,9 @@ function exigirAceiteRegras(){
  if(campoPix)campoPix.oninput=()=>{campoPix.value=formatarCNPJ(campoPix.value);};
  const bSalvarPix=$('btnSalvarPix');
  if(bSalvarPix)bSalvarPix.onclick=()=>salvarMeuPix('pixCnpjConta','pixContaMsg');
+ const bAtivarPush=$('btnAtivarPush');if(bAtivarPush)bAtivarPush.onclick=ativarPush;
+ const bTestarPush=$('btnTestarPush');if(bTestarPush)bTestarPush.onclick=testarPush;
+ const bDesativarPush=$('btnDesativarPush');if(bDesativarPush)bDesativarPush.onclick=desativarPush;
  const bCopiarPix=$('btnCopiarMeuPix');
  if(bCopiarPix)bCopiarPix.onclick=()=>{if(meuPixCnpj)copiarTextoPix(meuPixCnpj,bCopiarPix,'Meu Pix copiado ✓');};}
 function msgPrivacidade(txt,ok){const m=$('privacidadeMsg');if(m)m.innerHTML=`<div class="${ok?'ok':'erro'}" style="margin-top:10px">${esc(txt)}</div>`;}
@@ -7028,7 +7294,7 @@ $('btnApagarPrivados').onclick=async()=>{
     sb.from('user_week_state').delete().eq('user_id',eu.id),
     sb.rpc('set_my_pix_key',{p_pix_cnpj:''})]);
   if(a.error||b.error||(px&&px.error&&!/set_my_pix_key|function|schema cache/i.test(px.error.message||'')))return msgPrivacidade('Não consegui apagar agora. Tente de novo.');
-  meuPixCnpj=null;atualizarPixConta();msgPrivacidade('Seus valores privados e seu Pix CNPJ foram apagados. Ao usar de novo, o aplicativo pergunta o valor outra vez.',true);
+  meuPixCnpj=null;meuPixConhecido=true;atualizarPixConta();atualizarBadgeSininho();msgPrivacidade('Seus valores privados e seu Pix CNPJ foram apagados. Ao usar de novo, o aplicativo pergunta o valor outra vez.',true);
   carregarTudo(true);
 };
 $('btnPedirExclusao').onclick=async()=>{
@@ -7053,6 +7319,7 @@ $('btnInstalar').onclick=async()=>{
   $('instalarAjuda').textContent='Neste navegador, use o menu (⋮ ou compartilhar) e toque em “Adicionar à tela inicial”. Se abriu pelo Messenger, abra o link no navegador do celular primeiro.';
 };
 
+registrarServiceWorkerPush();
 sb.auth.onAuthStateChange((evento,session)=>{
   if(evento==='SIGNED_IN'||evento==='TOKEN_REFRESHED'){if(session&&!eu)iniciar();}
   // SIGNED_OUT manual já recarrega pela função sairDaConta; não apaga nada aqui.

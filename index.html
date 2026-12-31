@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-35">
+<meta name="app-version" content="2026-12-30-36">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -543,6 +543,16 @@ nav#abas button.sel::after{content:"";position:absolute;left:22%;right:22%;botto
 .contador-recado{text-align:right;color:#5a6a7a;font-size:15px;margin-top:6px}
 .recado-atual{color:#5a6a7a;font-size:17px;line-height:1.45;margin-bottom:6px}
 .recado-atual .autor{color:#a64b00;font-weight:700;font-size:14px}
+.recado-para{color:#a64b00;font-weight:700;font-size:15px;margin-top:6px}
+.recado-destinatarios{margin:14px 0}
+.recado-destinatarios .acoes-dest{display:flex;gap:10px;margin:10px 0}
+.recado-destinatarios .acoes-dest .btn{flex:1}
+.destinatario{display:flex;align-items:center;gap:12px;background:#fdf6ec;border:2px solid #e8c9a8;
+ border-radius:18px;padding:12px 14px;margin:8px 0;cursor:pointer;color:#3d4756}
+.destinatario img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:3px solid #e8821e;flex:none}
+.destinatario .nome{font-weight:800;color:#2c3542;overflow-wrap:break-word}
+.destinatario .sub{font-size:14px;color:#5a6a7a;font-weight:600}
+.destinatario input{margin-left:auto}
 /* Perfil */
 .perfil-card{display:flex;gap:16px;align-items:flex-start}
 .perfil-card img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid #e8821e;flex:none}
@@ -985,11 +995,26 @@ label{margin-top:16px}
         <h2>Recado para a equipe</h2>
         <div id="recadoTopo"></div>
         <div id="recadoForm" class="oculto">
-          <label for="recadoTexto">Escrever recado para toda a equipe</label>
+          <label for="recadoTexto">Escrever recado</label>
           <textarea id="recadoTexto" maxlength="500" placeholder="Ex.: Amanhã a gente começa às 7h. Quem terminar o corte avisa aqui."></textarea>
           <div class="contador-recado" id="recadoContador">0/500</div>
-          <button class="btn bloco" id="btnRecado">➤ Enviar recado para a equipe</button>
-          <p class="pequeno-txt" style="margin-top:12px">Só o gerente de produção e o dono enviam recado. Todo mundo aprovado vê aqui no topo, e quem estiver com o aplicativo aberto recebe o aviso na hora.</p>
+          <div class="recado-destinatarios">
+            <label>Para quem vai este recado?</label>
+            <div class="escolha" id="recadoModo">
+              <button type="button" data-modo="todos" class="sel">Todos</button>
+              <button type="button" data-modo="selecionar">Selecionar pessoas</button>
+            </div>
+            <div id="recadoSelecao" class="oculto">
+              <div class="acoes-dest">
+                <button class="btn sec pequeno" id="btnRecadoTodos" type="button">Todos</button>
+                <button class="btn sec pequeno" id="btnRecadoLimpar" type="button">Limpar</button>
+              </div>
+              <p class="pequeno-txt" id="recadoSelecaoResumo">Marque uma ou várias pessoas. Para mandar para todos menos um, toque em Todos e desmarque essa pessoa.</p>
+              <div id="listaDestinatariosRecado"></div>
+            </div>
+          </div>
+          <button class="btn bloco" id="btnRecado">➤ Enviar recado para todos</button>
+          <p class="pequeno-txt" style="margin-top:12px">Só o gerente de produção e o dono enviam recado. Em Todos, todo mundo aprovado vê. Em Selecionar pessoas, só quem foi marcado vê e recebe o plim; quem não foi marcado não vê o recado.</p>
         </div>
       </div>
       <div class="card oculto" id="cardPerfil">
@@ -1192,6 +1217,7 @@ const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','
 const CORES_GIZ=['#ffffff','#ffd93d','#7ec3ff','#ff9fb2','#7be495','#ffb25e','#d3a6ff'];
 let bonusPadrao={valor:0,pessoas:6};
 let eu=null, perfil=null, ajustes=null, semana=null, cortes=[], pacotes=[], bonus={}, recados=[], usuarios=[], sugestoes=[], semanasTodas=[], totaisSemanas={};
+let equipeRecado=[], recadoModo='todos', recadoSelecionados=new Set(), _assinaturaDestinatarios='';
 let filtroQuadro='semana';
 let valorPecaSalvo=false;
 let metaTamanhoSel=null, ultimoExcluido=null, metaBatidaAvisada=false, canal=null;
@@ -1248,8 +1274,13 @@ function tocarPlim(){
     return true;
   }catch(e){$('btnOuvirPlim').classList.remove('oculto');return false;}
 }
+function recadoEhParaMim(recado){
+  if(!recado||!eu)return false;
+  const dest=recado.recipient_ids;
+  return dest==null||recado.author_id===eu.id||(Array.isArray(dest)&&dest.includes(eu.id));
+}
 function avisarRecadoNovo(recado){
-  if(!recado||recado.author_id===eu.id)return;
+  if(!recado||recado.author_id===eu.id||!recadoEhParaMim(recado))return;
   if(recado.id){if(recadosAvisados.has(recado.id))return;recadosAvisados.add(recado.id);}
   $('avisoRecadoTexto').textContent=recado.text||'Chegou um recado novo. Veja no topo da aba Notinha.';
   $('avisoRecado').classList.remove('oculto');
@@ -2099,9 +2130,19 @@ async function carregarTudo(silencioso){
     bonus={};(b.data||[]).forEach(x=>bonus[x.cut_id]=x);
     if(!ehAuxiliar()){try{const bp=await sb.from('app_settings').select('*').eq('id',1).maybeSingle();
       if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};}catch(e){}}
-    recados=r.data||[];semanasTodas=sw.data||[];
+    recados=(r.data||[]).filter(recadoEhParaMim);semanasTodas=sw.data||[];
     ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
     valorPecaSalvo=!!(aj.data&&Number(aj.data.piece_value)>0);
+    if(ehGerente()){
+      // Só para escolher destinatário do recado: nome, foto e categoria dos
+      // costureiros e auxiliares aprovados. Gerente não ganha gestão de
+      // usuários nem sugestões (isso continua só do dono, abaixo).
+      const eq=await sb.from('profiles').select('id,full_name,photo_data,category')
+        .eq('status','approved').in('category',['costureiro','auxiliar']).order('full_name');
+      equipeRecado=(eq.data||[]).filter(x=>x.id!==eu.id);
+      const validos=new Set(equipeRecado.map(x=>x.id));
+      recadoSelecionados=new Set([...recadoSelecionados].filter(id=>validos.has(id)));
+    }else equipeRecado=[];
     if(ehDono()){
       const [u,sg]=await Promise.all([
         sb.from('profiles').select('*').order('created_at'),
@@ -2128,7 +2169,7 @@ function ligarRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'packages'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>carregarTudo(true))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
-      if(payload.new.author_id!==eu.id){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}carregarTudo(true);})
+      if(payload.new.author_id!==eu.id&&recadoEhParaMim(payload.new)){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}carregarTudo(true);})
     .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>carregarTudo(true))
     .subscribe();
 }
@@ -2229,16 +2270,61 @@ function desenharMeta(){
   const bm=$('btnMetaTopo');if(bm)bm.onclick=()=>salvarMeta($('metaTopoInput').value);
   const bmm=$('btnMudarMeta');if(bmm)bmm.onclick=()=>{$('metaEditar').classList.toggle('oculto');const i=$('metaTopoInput');if(i&&!$('metaEditar').classList.contains('oculto'))i.focus();};
 }
+function rotuloCategoriaRecado(c){return c==='costureiro'?'Costureiro':c==='auxiliar'?'Auxiliar':c==='gerente'?'Gerente de produção':'';}
+function textoParaQuem(r){
+  // Só quem enviou vê para quem foi; destinatário não vê os outros nomes.
+  if(!r||r.author_id!==eu.id)return '';
+  if(r.recipient_ids==null)return '<div class="recado-para">Para: todo mundo</div>';
+  const nomes=(r.recipient_ids||[]).map(id=>{
+    const p=equipeRecado.find(x=>x.id===id)||usuarios.find(x=>x.id===id);
+    return p?p.full_name:null;}).filter(Boolean);
+  const total=(r.recipient_ids||[]).length;
+  return `<div class="recado-para">Para: ${nomes.length?esc(nomes.join(', ')):total+' pessoa(s) selecionada(s)'}</div>`;
+}
+function atualizarResumoSelecaoRecado(){
+  const n=recadoSelecionados.size,total=equipeRecado.length;
+  const resumo=$('recadoSelecaoResumo');
+  if(resumo)resumo.textContent=!total?'Nenhum costureiro ou auxiliar aprovado ainda.'
+    :n===0?'Ninguém marcado. Marque uma ou várias pessoas, ou toque em Todos e desmarque quem não vai receber.'
+    :n===total?'Todos os '+total+' marcados. Desmarque uma pessoa para mandar para todos menos ela.'
+    :n+' de '+total+' pessoa(s) marcada(s). Só quem está marcado vê e recebe o plim.';
+  const btn=$('btnRecado');
+  if(btn)btn.textContent=recadoModo==='todos'?'➤ Enviar recado para todos'
+    :'➤ Enviar recado para '+n+' pessoa(s)';
+}
+function desenharDestinatariosRecado(){
+  if(!ehGerente())return;
+  document.querySelectorAll('#recadoModo button').forEach(b=>b.classList.toggle('sel',b.dataset.modo===recadoModo));
+  $('recadoSelecao').classList.toggle('oculto',recadoModo!=='selecionar');
+  const assinatura=equipeRecado.map(x=>x.id+'|'+x.full_name+'|'+x.category).join(';');
+  if(assinatura!==_assinaturaDestinatarios){
+    _assinaturaDestinatarios=assinatura;
+    $('listaDestinatariosRecado').innerHTML=equipeRecado.length?equipeRecado.map(x=>
+      `<label class="destinatario"><img src="${esc(x.photo_data)}" alt="">
+       <span><span class="nome">${esc(x.full_name)}</span><br><span class="sub">${rotuloCategoriaRecado(x.category)}</span></span>
+       <input type="checkbox" data-destinatario="${x.id}" ${recadoSelecionados.has(x.id)?'checked':''} aria-label="Enviar recado para ${esc(x.full_name)}"></label>`).join('')
+      :'<p class="pequeno-txt">Nenhum costureiro ou auxiliar aprovado ainda para selecionar.</p>';
+    document.querySelectorAll('[data-destinatario]').forEach(cx=>cx.addEventListener('change',()=>{
+      if(cx.checked)recadoSelecionados.add(cx.dataset.destinatario);
+      else recadoSelecionados.delete(cx.dataset.destinatario);
+      atualizarResumoSelecaoRecado();
+    }));
+  }else{
+    document.querySelectorAll('[data-destinatario]').forEach(cx=>{cx.checked=recadoSelecionados.has(cx.dataset.destinatario);});
+  }
+  atualizarResumoSelecaoRecado();
+}
 function desenharRecado(){
+  desenharDestinatariosRecado();
   const r=recados[0];
   let html=r?`<div class="recado-atual"><div class="autor">${new Date(r.created_at).toLocaleString('pt-BR')}</div>
-    <div>${esc(r.text)}</div>
+    <div>${esc(r.text)}</div>${textoParaQuem(r)}
     ${ehGerente()?`<button class="btn pequeno perigo" style="margin-top:8px" onclick="apagarRecado('${r.id}')">Apagar recado</button>`:''}</div>`
-    :'<p class="recado-atual">Nenhum recado ainda. Escreva aqui embaixo e toda a equipe vê dentro do aplicativo, sem precisar mandar em outro lugar.</p>';
-  // Gerente/dono veem os recados anteriores para apagar teste/erro de qualquer pessoa.
+    :'<p class="recado-atual">Nenhum recado ainda.</p>';
+  // Gerente/dono veem os recados anteriores que são para eles ou que enviaram.
   if(ehGerente()&&recados.length>1){
     html+='<div class="card"><h2>Recados anteriores</h2>'+recados.slice(1).map(x=>
-      `<div class="linha"><span>${esc(x.text)}<br><span class="sub">${new Date(x.created_at).toLocaleString('pt-BR')}</span></span>
+      `<div class="linha"><span>${esc(x.text)}<br><span class="sub">${new Date(x.created_at).toLocaleString('pt-BR')}</span>${textoParaQuem(x)}</span>
        <button class="btn pequeno perigo" onclick="apagarRecado('${x.id}')">Apagar</button></div>`).join('')+'</div>';
   }
   $('recadoTopo').innerHTML=html;
@@ -2247,7 +2333,7 @@ window.apagarRecado=async id=>{
   if(!ehGerente())return bloqueioPop('Só o dono e o gerente de produção apagam recado. Obrigado.');
   const r=recados.find(x=>x.id===id);if(!r)return;
   const meu=r.author_id===eu.id;
-  if(!await confirmar('Apagar recado',`Apagar o recado “${r.text}”? Some para todo mundo.${meu?'':' Recado de outra pessoa: não tem desfazer.'}`,'Apagar'))return;
+  if(!await confirmar('Apagar recado',`Apagar o recado “${r.text}”? Some para quem recebeu.${meu?'':' Recado de outra pessoa: não tem desfazer.'}`,'Apagar'))return;
   const {data,error}=await sb.from('messages').delete().eq('id',id).select();
   if(error)return toast(traduzErro(error.message));
   if(!data||!data.length)return bloqueioPop('Não apagou: falta liberar no banco o gerente apagar recado de outra pessoa. Avise o Arthur.');
@@ -2255,9 +2341,12 @@ window.apagarRecado=async id=>{
     modal(`<h2>Recado apagado</h2><div class="acoes"><button class="btn sec" id="mDesfazerRecado">Desfazer</button>
       <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
     $('mDesfazerRecado').onclick=async()=>{
-      await sb.from('messages').insert({author_id:eu.id,text:r.text});
+      const dados={author_id:eu.id,text:r.text};
+      if(r.recipient_ids!=null)dados.recipient_ids=r.recipient_ids;
+      const {error:erroDesfazer}=await sb.from('messages').insert(dados);
+      if(erroDesfazer){toast('Não desfiz: para não mandar para todo mundo, o recado continua apagado. Avise o Arthur.');return;}
       fecharModal();carregarTudo(true);};
-  }else toast('Recado apagado para todo mundo.');
+  }else toast('Recado apagado.');
   carregarTudo(true);
 };
 $('recadoTexto').addEventListener('input',e=>{$('recadoContador').textContent=e.target.value.length+'/500';});
@@ -2298,11 +2387,31 @@ $('btnEditarPerfil').onclick=()=>{
     $('nomeTopo').textContent=nome;$('fotoTopo').src=perfil.photo_data;
     fecharModal();toast('Perfil salvo.');};
 };
+document.querySelectorAll('#recadoModo button').forEach(b=>b.onclick=()=>{
+  recadoModo=b.dataset.modo;desenharDestinatariosRecado();});
+$('btnRecadoTodos').onclick=()=>{
+  recadoSelecionados=new Set(equipeRecado.map(x=>x.id));desenharDestinatariosRecado();};
+$('btnRecadoLimpar').onclick=()=>{
+  recadoSelecionados=new Set();desenharDestinatariosRecado();};
 $('btnRecado').onclick=async()=>{
   const texto=$('recadoTexto').value.trim();if(texto.length<2)return toast('Escreva o recado.');
-  const {error}=await sb.from('messages').insert({author_id:eu.id,text:texto});
-  if(error)return toast(traduzErro(error.message));
-  $('recadoTexto').value='';$('recadoContador').textContent='0/500';toast('Recado enviado para a equipe.');carregarTudo(true);
+  const dados={author_id:eu.id,text:texto};
+  let destino='para todos';
+  if(recadoModo==='selecionar'){
+    if(!recadoSelecionados.size)return toast('Marque pelo menos uma pessoa, ou escolha Todos.');
+    dados.recipient_ids=[...recadoSelecionados];
+    destino='para '+recadoSelecionados.size+' pessoa(s) selecionada(s)';
+  }
+  const {error}=await sb.from('messages').insert(dados);
+  if(error){
+    // Antes de rodar o SQL dos destinatários: nunca cair para "todos" sem
+    // avisar, porque recado selecionado viraria recado para todo mundo.
+    if(recadoModo==='selecionar'&&/recipient_ids|column|schema cache/i.test(error.message||''))
+      return bloqueioPop('Recado NÃO enviado: falta rodar no banco o SQL dos destinatários do recado. Não mandei para todo mundo. Avise o Arthur para rodar o SQL e tente de novo.');
+    return toast(traduzErro(error.message));
+  }
+  $('recadoTexto').value='';$('recadoContador').textContent='0/500';
+  toast('Recado enviado '+destino+'.');carregarTudo(true);
 };
 
 // ---------- Notinha / cortes ----------

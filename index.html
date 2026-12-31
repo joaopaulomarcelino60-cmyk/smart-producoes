@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-59">
+<meta name="app-version" content="2026-12-30-60">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -2032,7 +2032,7 @@ const ICONE_NOTIF={corte_novo:'🧾',corte_concluido:'✅',corte_andamento:'▶�
   meta_200:'🎯',semana_encerrando:'🗓️',semana_encerrada:'🏁',sugestao:'💡',conta:'👤'};
 function atualizarBadgeSininho(){
   const btn=$('btnSininho'),badge=$('badgeSininho');if(!btn||!badge)return;
-  const aprovado=!!(eu&&perfil&&perfil.status==='approved');
+  const aprovado=!!(eu&&perfil&&(perfil.status==='approved'||ehDono()));
   btn.classList.toggle('oculto',!aprovado);
   const n=notificacoes.filter(x=>!x.read_at).length;
   badge.textContent=n>99?'99+':String(n);
@@ -2040,7 +2040,7 @@ function atualizarBadgeSininho(){
   btn.setAttribute('aria-label',n?`Notificações: ${n} não lida${n===1?'':'s'}`:'Notificações');
 }
 async function carregarNotificacoes(){
-  if(!eu||!perfil||perfil.status!=='approved'){notificacoes=[];atualizarBadgeSininho();return;}
+  if(!eu||!perfil||(perfil.status!=='approved'&&!ehDono())){notificacoes=[];atualizarBadgeSininho();return;}
   const {data,error}=await sb.from('notifications')
     .select('id,kind,title,body,target_tab,target_id,read_at,created_at')
     .eq('user_id',eu.id).order('created_at',{ascending:false}).limit(50);

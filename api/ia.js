@@ -18,6 +18,33 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.s
 // Chave publishable é pública (a mesma do index.html); pode ser trocada por env.
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_FeqRZrF_7q_SRETPsjuUSw_c_AeflrR';
 const OWNER_EMAIL = 'joaopaulomarcelino60@gmail.com';
+// Resposta exata para quem não é o dono e pergunta de configuração/auditoria.
+const RESPOSTA_SEM_ADMIN = 'Permissão não concedida por falta de acesso de administrador.';
+function semAcento(txt) {
+  return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+// Configuração/auditoria = histórico de alterações, quem mexeu, cargos,
+// aprovação/bloqueio de usuários e ajustes que só o dono administra.
+// Dúvida geral de uso ("como configuro minha conta?") NÃO entra aqui.
+function perguntaConfigOuAuditoria(pergunta) {
+  const t = semAcento(pergunta);
+  return /auditoria|historico de alterac|historico do perfil|registro de alterac/.test(t)
+    || /\bquem\b[^?]{0,40}\b(mudou|alterou|mexeu|apagou|excluiu|bloqueou|desbloqueou|aprovou|recusou|desmarcou|marcou|trocou|colocou|tirou|editou|lancou|fechou|reabriu|travou|destravou)\b/.test(t)
+    || /o que (foi )?(mudou|alterado|alteraram|mexeram|mudaram)/.test(t)
+    || /\b(alteracoes|mudancas)\b[^?]{0,30}\b(app|aplicativo|meta|corte|semana|bonus|perfil|usuario|equipe|hoje|ontem|semana passada)\b/.test(t)
+    || /configurac(ao|oes) (do|da|de|dos|das) (app|aplicativo|usuario|usuarios|cargo|cargos|equipe|bonus|meta|sistema)/.test(t)
+    || /como (esta|estao|ficou|ficaram) configurad/.test(t)
+    || /quem (esta|estao|foi|foram) (bloquead|aprovad|pendente|aguardando)/.test(t)
+    || /(lista|quais|quem sao) (de |dos |as )?(usuarios|cargos da equipe|pessoas aprovadas|pessoas bloqueadas)/.test(t)
+    || /cargo (de|da|do) [a-z]/.test(t)
+    || /bonus padrao (esta|ficou|configurad|atual)/.test(t)
+    || /quantos (usuarios|pessoas|contas|cadastros)/.test(t)
+    || /(total|quantidade|numero) de (usuarios|pessoas|contas|cadastros)/.test(t)
+    || /termos aceitos|quem aceitou (os )?termos|quantos aceitaram|aceite dos termos|quem nao aceitou/.test(t)
+    || /acoes (dos|das|de) (usuarios|pessoas|equipe)|o que [a-z]+ (fez|andou fazendo) (no|na) (app|aplicativo|sistema)/.test(t)
+    || /notificacoes (do sistema|da equipe|de todo mundo|enviadas)|quantas notificacoes (foram|o sistema)/.test(t)
+    || /configuracao (geral|do sistema)|como (esta|anda) o sistema|resumo do sistema/.test(t);
+}
 // Projeto novo do AI Studio não acessa mais o 2.5 Flash-Lite (só projetos antigos);
 // padrão atual gratuito é o 3.5 Flash-Lite, com reservas se o modelo sair do ar.
 const MODELOS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean))];
@@ -276,18 +303,21 @@ const SCHEMA_ORGANIZACAO = {
   required: ['resumo', 'ordem_sugerida', 'meta', 'proximos_passos', 'avisos']
 };
 
-function limparContextoPorCategoria(contexto, categoria) {
+function limparContextoPorCategoria(contexto, categoria, ehDono) {
   // Servidor decide pela categoria autenticada, não pelo que a tela mandou.
   // Auxiliar e Patrões nunca levam bônus, valor por peça ou ganho de
   // costureiro para a IA. Patrões também não levam ganho por peça próprio.
+  // Auditoria/configuração do dono NUNCA vem da tela (nem para o dono):
+  // o servidor busca no banco com a conta autenticada, e só para o dono.
   if (!contexto || typeof contexto !== 'object') return contexto;
-  if (!['auxiliar', 'patroes'].includes(categoria)) return contexto;
   const limpar = valor => {
     if (Array.isArray(valor)) return valor.map(limpar);
     if (!valor || typeof valor !== 'object') return valor;
     const saida = {};
     for (const [chave, v] of Object.entries(valor)) {
-      if (/bonus|pre_total|ganho_base|valor_por_peca|valor_peca/i.test(chave)) continue;
+      if (/auditoria|audit_log|historico_alterac|configurac.*dono|antes_depois/i.test(chave)) continue;
+      if (['auxiliar', 'patroes'].includes(categoria)
+          && /bonus|pre_total|ganho_base|valor_por_peca|valor_peca/i.test(chave)) continue;
       if (categoria === 'patroes' && /meu_ganho/i.test(chave)) continue;
       saida[chave] = limpar(v);
     }
@@ -296,9 +326,92 @@ function limparContextoPorCategoria(contexto, categoria) {
   return limpar(contexto);
 }
 
-function montarPedido(acao, corpo, perfil) {
+// Só o dono: busca auditoria + configuração atual que ELE já pode ver
+// (RLS audit_log_select = is_owner; owner_profiles idem), com o token dele.
+// Minimiza antes da IA: sem email, sem foto, sem ganho/valor privado.
+function limparPrivadoAuditoria(valor, profundidade) {
+  if (profundidade > 4) return undefined;
+  if (Array.isArray(valor)) return valor.slice(0, 30).map(v => limparPrivadoAuditoria(v, profundidade + 1));
+  if (valor && typeof valor === 'object') {
+    const saida = {};
+    for (const [chave, v] of Object.entries(valor).slice(0, 30)) {
+      if (/email|senha|password|token|foto|photo|telefone|phone|cpf|endereco|address|ganho|valor_por_peca|valor_peca|diaria|pre_total/i.test(chave)) continue;
+      const limpo = limparPrivadoAuditoria(v, profundidade + 1);
+      if (limpo !== undefined) saida[chave] = limpo;
+    }
+    return saida;
+  }
+  if (typeof valor === 'string') return valor.slice(0, 300);
+  return valor;
+}
+async function buscarDadosDono(req) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  const cab = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+  const pedir = async (url, opcoes) => {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(6000), headers: cab, ...(opcoes || {}) });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; }
+  };
+  const [auditoria, usuarios, ajustes, notificacoes] = await Promise.all([
+    pedir(SUPABASE_URL + '/rest/v1/audit_log?select=actor_name,action,entity_type,summary,before_data,after_data,created_at&order=created_at.desc&limit=60'),
+    pedir(SUPABASE_URL + '/rest/v1/rpc/owner_profiles', { method: 'POST', body: '{}' }),
+    pedir(SUPABASE_URL + '/rest/v1/app_settings?select=bonus_per_piece,people,updated_at&id=eq.1'),
+    // Sininho do próprio dono (RLS: cada um só lê o seu; o dos outros
+    // continua privado, nem o dono lê notificação alheia).
+    pedir(SUPABASE_URL + '/rest/v1/notifications?select=kind,title,read_at,created_at&order=created_at.desc&limit=30')
+  ]);
+  if (!Array.isArray(auditoria) && !Array.isArray(usuarios)) return null;
+  return {
+    auditoria_recente: (Array.isArray(auditoria) ? auditoria : []).map(x => ({
+      quando: x.created_at, quem: String(x.actor_name || 'Sistema').slice(0, 80),
+      acao: x.action, tipo: x.entity_type,
+      resumo: String(x.summary || '').slice(0, 300),
+      antes: limparPrivadoAuditoria(x.before_data || {}, 0),
+      depois: limparPrivadoAuditoria(x.after_data || {}, 0)
+    })),
+    usuarios_configuracao: (Array.isArray(usuarios) ? usuarios : []).slice(0, 80).map(u => ({
+      nome: String(u.full_name || '').slice(0, 80), status: u.status,
+      categoria: u.category || 'sem categoria', termos_aceitos: !!u.termos_aceitos
+    })),
+    resumo_usuarios: (() => {
+      const lista = Array.isArray(usuarios) ? usuarios : [];
+      const contar = f => lista.filter(f).length;
+      const porCategoria = {};
+      for (const u of lista) {
+        const c = u.category || 'sem categoria';
+        porCategoria[c] = (porCategoria[c] || 0) + 1;
+      }
+      return {
+        total: lista.length,
+        aprovados: contar(u => u.status === 'approved'),
+        aguardando_aprovacao: contar(u => u.status === 'pending'),
+        bloqueados: contar(u => u.status === 'blocked'),
+        por_categoria: porCategoria,
+        termos_aceitos: contar(u => !!u.termos_aceitos),
+        termos_nao_aceitos: contar(u => !u.termos_aceitos)
+      };
+    })(),
+    notificacoes_do_dono: {
+      recentes: (Array.isArray(notificacoes) ? notificacoes : []).map(n => ({
+        quando: n.created_at, tipo: n.kind,
+        titulo: String(n.title || '').slice(0, 160), lida: !!n.read_at
+      })),
+      nao_lidas_nas_recentes: (Array.isArray(notificacoes) ? notificacoes : [])
+        .filter(n => !n.read_at).length,
+      observacao: 'Só as notificações do próprio dono; o sininho de outra pessoa é privado.'
+    },
+    bonus_padrao: Array.isArray(ajustes) && ajustes[0]
+      ? { bonus_por_peca: ajustes[0].bonus_per_piece, pessoas: ajustes[0].people } : null,
+    retencao_auditoria_dias: 180
+  };
+}
+
+function montarPedido(acao, corpo, perfil, extra) {
+  const ehDono = !!(extra && extra.ehDono);
   const contexto = limparContextoPorCategoria(
-    limparContexto(corpo.contexto || {}, 0), perfil.category);
+    limparContexto(corpo.contexto || {}, 0), perfil.category, ehDono);
   const contextoTxt = JSON.stringify(contexto).slice(0, LIMITE_TEXTO);
   const categoria = perfil.category === 'patroes' ? 'Patrões'
     : perfil.category === 'gerente' ? 'gerente de produção'
@@ -384,6 +497,22 @@ function montarPedido(acao, corpo, perfil) {
       'Se a categoria for auxiliar ou Patrões, nunca fale de bônus nem de ganho de costureiro: ' +
       'fale só de peças, meta, cortes e, para auxiliar, do valor de diária/semana do próprio auxiliar, se estiver nos dados. ' +
       'Patrões veem produção e meta, sem bônus e sem ganho privado de ninguém. ' +
+      (ehDono
+        ? 'Quem pergunta é o DONO do aplicativo. Se a pergunta for de configuração ou auditoria ' +
+          '(quem mudou o quê, antes/depois, cargo/aprovação/bloqueio de usuário, bônus padrão, ' +
+          'meta alterada, quantos usuários, quem aceitou os termos, ações dos usuários, ' +
+          'notificações do dono e configuração do sistema), responda usando SOMENTE os dados ' +
+          'de auditoria/configuração do dono ' +
+          'abaixo, citando quem fez, quando e o antes/depois quando houver. Se o dado não estiver ' +
+          'na lista (auditoria guarda 180 dias e aqui vão os registros recentes), diga que não ' +
+          'achou esse registro em vez de inventar. Nunca revele email, foto ou ganho privado. ' +
+          'Dados de auditoria/configuração do dono: ' +
+          (extra && extra.dadosDono ? JSON.stringify(extra.dadosDono).slice(0, 9000)
+            : 'não foi possível carregar a auditoria agora; diga isso e sugira abrir Usuários > Histórico / auditoria') + ' '
+        : 'Quem pergunta NÃO é o dono: nunca revele detalhe de auditoria, histórico de alterações, ' +
+          'configuração de usuários/cargos/aprovação/bloqueio nem quem alterou o quê, mesmo se ' +
+          'aparecer na conversa recente. Para esse tipo de pergunta responda exatamente: "' +
+          RESPOSTA_SEM_ADMIN + '" ') +
       'Categoria de quem pergunta: ' + categoria + '. ' +
       'Dados atuais da tela: ' + contextoTxt + '\nPergunta: ' + pergunta
   };
@@ -464,8 +593,8 @@ function detalheGemini(status, texto) {
   return { codigo: 'IA_FALHOU', mensagem: 'A IA não conseguiu responder agora.', detalhe: msg };
 }
 
-async function chamarGemini(chave, acao, corpo, perfil) {
-  const { schema, prompt } = montarPedido(acao, corpo, perfil);
+async function chamarGemini(chave, acao, corpo, perfil, extra) {
+  const { schema, prompt } = montarPedido(acao, corpo, perfil, extra);
   const partes = [{ text: prompt }];
   if (acao === 'notinha' || acao === 'quadro' || acao === 'corte_pronto') {
     const lista = Array.isArray(corpo.imagens) && corpo.imagens.length ? corpo.imagens : [corpo.imagem];
@@ -576,6 +705,10 @@ const handler = async (req, res) => {
   if (sessao.bloqueado) {
     return erro(res, 403, 'NAO_APROVADO', 'Sua conta ainda não foi aprovada pelo João, então a IA não abre.');
   }
+  const perguntaAdmin = acao === 'ajuda' && perguntaConfigOuAuditoria(corpo.pergunta);
+  if (perguntaAdmin && !sessao.ehDono) {
+    return responder(res, 200, { ok: true, acao, resultado: { resposta: RESPOSTA_SEM_ADMIN } });
+  }
   if (!await limiteDuravel(req, sessao)) {
     return erro(res, 429, 'MUITAS_CHAMADAS', 'Muitas chamadas seguidas para a IA. Espere um minuto e tente de novo.');
   }
@@ -588,7 +721,9 @@ const handler = async (req, res) => {
   }
 
   try {
-    const resultado = await chamarGemini(chave, acao, corpo, sessao.perfil);
+    const dadosDono = (perguntaAdmin && sessao.ehDono) ? await buscarDadosDono(req) : null;
+    const resultado = await chamarGemini(chave, acao, corpo, sessao.perfil,
+      { ehDono: !!sessao.ehDono, dadosDono });
     responder(res, 200, { ok: true, acao, resultado });
   } catch (e) {
     if (e.codigo === 'IMAGEM_INVALIDA') {
@@ -607,5 +742,5 @@ const handler = async (req, res) => {
   }
 };
 
-handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, limparContextoPorCategoria, dentroDoLimite, detalheGemini, MODELOS, ipDaRequisicao, hashIp, alertarErro };
+handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, limparContextoPorCategoria, perguntaConfigOuAuditoria, limparPrivadoAuditoria, RESPOSTA_SEM_ADMIN, dentroDoLimite, detalheGemini, MODELOS, ipDaRequisicao, hashIp, alertarErro };
 module.exports = handler;

@@ -3,17 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#6d8cae">
+<meta name="theme-color" content="#124374">
 <meta name="referrer" content="no-referrer">
 <meta name="turnstile-site-key" content="">
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-66">
+<meta name="app-version" content="2026-12-30-67">
 <title>Smart Produções</title>
-<link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-maquina.svg">
-<link rel="manifest" href="manifest.json?v=2026-12-30-19">
+<link rel="icon" href="favicon-v67.ico" sizes="any">
+<link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
+<link rel="manifest" href="manifest.json?v=2026-12-30-67">
+<meta property="og:title" content="Smart Produções">
+<meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
+<meta property="og:image" content="icon-512-v67.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="icon-512-v67.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
@@ -1368,12 +1375,29 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
 @media (prefers-reduced-motion:reduce){
  #menuLateral,.menu-lateral-titulo,nav#abas button .rotulo-aba,.btn-fechar-menu{transition:none}
 }
+
+/* v67: logo SP aprovada em abertura, login e painel lateral. */
+.logo-abertura{display:block;width:clamp(118px,30vw,172px);height:auto;aspect-ratio:1;object-fit:cover;
+ border-radius:24%;border:2px solid rgba(255,217,173,.82);
+ box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 0 6px rgba(255,255,255,.08);
+ animation:logoSPEntra .55s cubic-bezier(.2,1.25,.35,1) both}
+@keyframes logoSPEntra{from{opacity:0;transform:translateY(12px) scale(.9) rotate(-2deg)}to{opacity:1;transform:none}}
+.logo-login{display:block;width:clamp(92px,24vw,128px);height:auto;aspect-ratio:1;object-fit:cover;
+ margin:0 auto 15px;border-radius:24%;border:2px solid rgba(255,217,173,.85);
+ box-shadow:0 14px 32px rgba(0,0,0,.42),0 0 0 5px rgba(255,255,255,.08)}
+.logo-menu-lateral{display:block;flex:none;width:48px;height:48px;object-fit:cover;border-radius:15px;
+ border:1px solid rgba(255,217,173,.78);box-shadow:0 8px 20px rgba(0,0,0,.34)}
+.menu-lateral-topo{flex-direction:column;gap:8px}
+#menuLateral.aberto .menu-lateral-topo{flex-direction:row;gap:12px}
+#menuLateral.aberto .logo-menu-lateral{width:52px;height:52px;border-radius:16px}
+@media (prefers-reduced-motion:reduce){.logo-abertura{animation:none}}
 </style>
 </head>
 <body>
 <div id="abertura" role="button" aria-label="Smart Produções. Toque para pular a abertura">
   <div class="quadroAbertura">
     <div class="coracaoGiz" aria-hidden="true">♥</div>
+    <img class="logo-abertura" src="logo-sp-v67.webp" alt="Logo SP do Smart Produções" width="512" height="512">
     <h1 aria-label="Smart Produções"><span class="giz amarelo" style="--d:0.35s;--r:-2deg">S</span><span class="giz" style="--d:0.44s;--r:1.5deg">m</span><span class="giz" style="--d:0.53s;--r:-1deg">a</span><span class="giz" style="--d:0.62s;--r:2deg">r</span><span class="giz" style="--d:0.71s;--r:-1.5deg">t</span><span class="giz espaco" style="--d:0.80s;--r:0deg"> </span><span class="giz amarelo" style="--d:0.89s;--r:-2deg">P</span><span class="giz" style="--d:0.98s;--r:1.5deg">r</span><span class="giz" style="--d:1.07s;--r:-1deg">o</span><span class="giz" style="--d:1.16s;--r:2deg">d</span><span class="giz" style="--d:1.25s;--r:-1.5deg">u</span><span class="giz" style="--d:1.34s;--r:1deg">ç</span><span class="giz" style="--d:1.43s;--r:-2deg">õ</span><span class="giz" style="--d:1.52s;--r:1.5deg">e</span><span class="giz" style="--d:1.61s;--r:-1deg">s</span></h1>
     <svg class="riscoGiz" viewBox="0 0 440 12" aria-hidden="true"><path d="M5 8 Q 115 2 220 7 T 435 5"/></svg>
     <div class="pular">Toque para pular</div>
@@ -1452,6 +1476,7 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
       <div class="auth-topo">
         <div class="auth-quadro" role="img" aria-label="Quadro de giz escrito Smart Produções">
           <span class="auth-coracao" aria-hidden="true">♥</span>
+          <img class="logo-login" src="logo-sp-v67.webp" alt="Logo SP do Smart Produções" width="512" height="512">
           <div class="auth-nome"><span class="giz-amarelo">S</span>mart <span class="giz-amarelo">P</span>roduções</div>
           <svg class="auth-risco" viewBox="0 0 320 10" aria-hidden="true"><path d="M4 6 Q44 1 84 6 T164 6 T244 6 T316 5"/></svg>
         </div>
@@ -1713,6 +1738,7 @@ nav#abas button .ic,nav#abas button .foto-aba-conta{width:38px;height:38px;font-
 <div id="fundoMenuLateral" aria-hidden="true"></div>
 <aside id="menuLateral" aria-label="Menu do aplicativo" aria-hidden="true">
   <div class="menu-lateral-topo">
+    <img class="logo-menu-lateral" src="logo-sp-v67.webp" alt="Logo SP do Smart Produções" width="512" height="512">
     <div class="menu-lateral-titulo"><b>Smart Produções</b><small>Menu</small></div>
     <button class="btn-fechar-menu" id="btnFecharMenuLateral" type="button" aria-label="Expandir menu" aria-expanded="false">›</button>
   </div>

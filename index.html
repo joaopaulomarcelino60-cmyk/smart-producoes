@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-60">
+<meta name="app-version" content="2026-12-30-61">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -1085,6 +1085,28 @@ body.notif-tela-aberta{overflow:hidden}
  padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
 .notif-conteudo>p{line-height:1.5;color:#4a3a2a}
 .modal-fundo.notif-tela-cheia .notif-lista{max-height:none;overflow:visible;padding-right:0}
+/* Versão 61: a própria lista do sininho rola para cima/baixo no celular.
+   O texto de cima fica parado, a lista ocupa o restante da tela e o último
+   cartão tem respiro no fim. Smart Jeans sai da frente enquanto o sininho
+   está aberto, para não tampar a notificação de baixo. O arrastar para o
+   lado para apagar continua: vertical rola (pan-y), horizontal apaga. */
+.modal-fundo.notif-tela-cheia .notif-conteudo{display:flex;flex-direction:column;
+ overflow:hidden;padding-bottom:0}
+.modal-fundo.notif-tela-cheia .notif-conteudo>p,
+.modal-fundo.notif-tela-cheia .notif-conteudo>.aviso{flex:none}
+.modal-fundo.notif-tela-cheia .notif-lista{flex:1 1 auto;min-height:0;
+ max-height:none;overflow-y:auto;overflow-x:hidden;
+ -webkit-overflow-scrolling:touch;touch-action:pan-y;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+ padding:2px 4px calc(34px + env(safe-area-inset-bottom)) 2px;
+ scrollbar-width:thin;scrollbar-color:#e8821e rgba(232,130,30,.16)}
+.modal-fundo.notif-tela-cheia .notif-lista::-webkit-scrollbar{width:8px}
+.modal-fundo.notif-tela-cheia .notif-lista::-webkit-scrollbar-track{
+ background:rgba(232,130,30,.14);border-radius:999px}
+.modal-fundo.notif-tela-cheia .notif-lista::-webkit-scrollbar-thumb{
+ background:linear-gradient(180deg,#e8821e,#b35c14);border-radius:999px}
+body.notif-tela-aberta #btnIAFlutuante,body.notif-tela-aberta #avisoLento{
+ opacity:0;pointer-events:none;transform:translateY(18px) scale(.94)}
 @media (max-width:520px){
  .notif-topo{padding-left:10px;padding-right:10px;gap:8px}
  .notif-topo .notif-voltar{padding:0 12px;font-size:15px}
@@ -2125,7 +2147,15 @@ function ligarArrasteNotificacoes(){
       ponteiro=null;
     };
     el.addEventListener('pointerup',terminar);
-    el.addEventListener('pointercancel',terminar);
+    // Quando o navegador assume a rolagem vertical, ele cancela o ponteiro:
+    // isso é rolar a lista, não apagar. O cartão só volta ao lugar.
+    el.addEventListener('pointercancel',e=>{
+      if(!arrastando||(ponteiro!==null&&e.pointerId!==ponteiro))return;
+      arrastando=false;moveu=false;dx=0;ponteiro=null;
+      el.classList.remove('arrastando');el.classList.add('voltando');
+      el.style.transform='translateX(0)';el.style.opacity='1';
+      setTimeout(()=>{el.classList.remove('voltando');el.style.transform='';el.style.opacity='';},300);
+    });
     el.addEventListener('click',e=>{
       if(moveu){e.preventDefault();e.stopPropagation();moveu=false;return;}
       abrirDestinoNotificacao(el.dataset.notifId);

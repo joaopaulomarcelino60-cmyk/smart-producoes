@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-33">
+<meta name="app-version" content="2026-12-30-34">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -760,8 +760,9 @@ details.corte-card[open ] .corte-detalhe{animation:menuNasce .24s ease both;tran
 /* ===== Reel DhDc6MKDXnK: hero, vidro fosco, hover, grade e respiro ===== */
 /* 1 Hero: abertura e login compostos como primeira tela */
 #abertura{padding:clamp(14px,3vw,28px)}
-#abertura .quadroAbertura{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:48px 24px 76px}
-#abertura h1{max-width:12ch;text-wrap:balance}
+#abertura .quadroAbertura{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:48px 12px 76px}
+#abertura h1{max-width:100%;white-space:nowrap;text-wrap:nowrap;font-size:clamp(26px,8.4vw,72px);letter-spacing:0}
+.auth-nome{white-space:nowrap;font-size:clamp(24px,7.6vw,46px)}
 #telaAuth{padding:clamp(8px,3vh,28px) 0 18px}
 .auth-cartao{max-width:560px;margin:0 auto 18px;padding:26px 22px 24px}
 .auth-topo{display:grid;gap:16px;margin-bottom:20px}

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6d8cae">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-37">
+<meta name="app-version" content="2026-12-30-38">
 <title>Smart Produções</title>
 <link rel="icon" href="icon-maquina.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-maquina.svg">
@@ -2144,11 +2144,12 @@ async function carregarTudo(silencioso){
     ajustes=aj.data||{user_id:eu.id,piece_value:0.50,pay_type:'peca',daily_value:0,weekly_value:0};
     valorPecaSalvo=!!(aj.data&&Number(aj.data.piece_value)>0);
     if(ehGerente()){
-      // Só para escolher destinatário do recado: nome, foto e categoria dos
-      // costureiros e auxiliares aprovados. Gerente não ganha gestão de
-      // usuários nem sugestões (isso continua só do dono, abaixo).
+      // Só para escolher destinatário do recado: nome, foto e categoria de
+      // todos os aprovados (outros gerentes, costureiros e auxiliares),
+      // menos quem está enviando. Gerente não ganha gestão de usuários nem
+      // sugestões (isso continua só do dono, abaixo).
       const eq=await sb.from('profiles').select('id,full_name,photo_data,category')
-        .eq('status','approved').in('category',['costureiro','auxiliar']).order('full_name');
+        .eq('status','approved').in('category',['gerente','costureiro','auxiliar']).order('full_name');
       equipeRecado=(eq.data||[]).filter(x=>x.id!==eu.id);
       const validos=new Set(equipeRecado.map(x=>x.id));
       recadoSelecionados=new Set([...recadoSelecionados].filter(id=>validos.has(id)));
@@ -2294,7 +2295,7 @@ function textoParaQuem(r){
 function atualizarResumoSelecaoRecado(){
   const n=recadoSelecionados.size,total=equipeRecado.length;
   const resumo=$('recadoSelecaoResumo');
-  if(resumo)resumo.textContent=!total?'Nenhum costureiro ou auxiliar aprovado ainda.'
+  if(resumo)resumo.textContent=!total?'Nenhuma outra pessoa aprovada ainda.'
     :n===0?'Ninguém marcado. Marque uma ou várias pessoas, ou toque em Todos e desmarque quem não vai receber.'
     :n===total?'Todos os '+total+' marcados. Desmarque uma pessoa para mandar para todos menos ela.'
     :n+' de '+total+' pessoa(s) marcada(s). Só quem está marcado vê e recebe o plim.';
@@ -2313,7 +2314,7 @@ function desenharDestinatariosRecado(){
       `<label class="destinatario"><img src="${esc(x.photo_data)}" alt="">
        <span><span class="nome">${esc(x.full_name)}</span><br><span class="sub">${rotuloCategoriaRecado(x.category)}</span></span>
        <input type="checkbox" data-destinatario="${x.id}" ${recadoSelecionados.has(x.id)?'checked':''} aria-label="Enviar recado para ${esc(x.full_name)}"></label>`).join('')
-      :'<p class="pequeno-txt">Nenhum costureiro ou auxiliar aprovado ainda para selecionar.</p>';
+      :'<p class="pequeno-txt">Nenhuma outra pessoa aprovada ainda para selecionar.</p>';
     document.querySelectorAll('[data-destinatario]').forEach(cx=>cx.addEventListener('change',()=>{
       if(cx.checked)recadoSelecionados.add(cx.dataset.destinatario);
       else recadoSelecionados.delete(cx.dataset.destinatario);

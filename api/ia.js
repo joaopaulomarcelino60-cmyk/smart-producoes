@@ -172,14 +172,14 @@ async function usuarioAprovado(req) {
   if (!token) return null;
 
   const cabecalhos = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token };
-  const rUser = await fetch(SUPABASE_URL + '/auth/v1/user', { headers: cabecalhos });
+  const rUser = await fetch(SUPABASE_URL + '/auth/v1/user', { headers: cabecalhos, signal: AbortSignal.timeout(8000) }); // v98: timeout externo
   if (!rUser.ok) return null;
   const user = await rUser.json();
   if (!user || !user.id) return null;
 
   const urlPerfil = SUPABASE_URL + '/rest/v1/profiles?select=id,status,category&id=eq.' +
     encodeURIComponent(user.id) + '&limit=1';
-  const rPerfil = await fetch(urlPerfil, { headers: cabecalhos });
+  const rPerfil = await fetch(urlPerfil, { headers: cabecalhos, signal: AbortSignal.timeout(8000) }); // v98: timeout externo
   if (!rPerfil.ok) return null;
   const perfis = await rPerfil.json();
   const perfil = Array.isArray(perfis) ? perfis[0] : null;

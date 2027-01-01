@@ -717,3 +717,11 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
 - Removido o card/botão Funcionários do topo da página (v95), sem duplicado. Preservado: tela separada de funcionários/perfis, ficha em outra tela, **Voltar** ficha → Funcionários → Funções do patrão, salários/Pix/edição e privacidade.
 - Só João Administrador e cargo Patrões veem o grupo/subaba; gerente, costureiro e auxiliar não veem.
 - Sem SQL novo e sem novo aceite de termos. Publicar depois só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-96.
+
+
+## v97 — Cards de resumo de Funcionários funcionam (local)
+- Causa: os cards **Contas/Aprovados/Aguardando/Bloqueados/Total a pagar/Recebido/Falta dos cortes** eram só texto (`div`), sem toque — parecia congelado. Os filtros de cargo já funcionavam.
+- Agora cada card é **botão de verdade**: **Contas** mostra todas as contas; **Aprovados** só aprovados com salário; **Aguardando** só aguardando aprovação; **Bloqueados** só bloqueados (sem salário/Pix/edição, como antes); **Total a pagar/Recebido/Falta dos cortes** mostram os aprovados **ordenados do maior para o menor** naquele valor, respeitando o filtro de cargo. Tocar rola até a lista e o card tocado fica marcado.
+- Toque no celular garantido: área de toque grande, `touch-action:manipulation`, e menu/fundo fechados nunca ficam por cima bloqueando (`pointer-events:none`); abrir Funcionários fecha menu/fundo.
+- Preservado: subaba **Funcionários** dentro do menu, ficha em outra tela, **Voltar** ficha → Funcionários → Funções do patrão, salários/Pix/edição e privacidade (só Patrões/João).
+- Sem SQL novo e sem novo aceite de termos. Publicar depois só `index.html` (+ README e `package.json` se forem juntos), sem testes. Versão de tela 2026-12-30-97.

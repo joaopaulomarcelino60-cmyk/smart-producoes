@@ -9,13 +9,13 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-96">
+<meta name="app-version" content="2026-12-30-97">
 <title>Smart Produções</title>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-96">
+<link rel="manifest" href="manifest.json?v=2026-12-30-97">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1596,7 +1596,14 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 @media(max-width:520px){.pagamento-totais{grid-template-columns:1fr}.salario-campos{grid-template-columns:1fr}}
 /* v90: salários por cargo, resumo e ficha completa da pessoa. */
 .salarios-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
-.salarios-resumo div{background:#fff;border:2px solid #ecd8bd;border-radius:16px;padding:11px;text-align:center}
+.salarios-resumo div,.salarios-resumo button{background:#fff;border:2px solid #ecd8bd;border-radius:16px;padding:11px;text-align:center}
+/* v97: cards de resumo são botões de verdade (filtrar/ordenar a lista);
+   toque mobile sem overlay: área grande, sem atraso de toque, acima do fundo. */
+.salarios-resumo button{position:relative;z-index:1;min-height:78px;width:100%;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.salarios-resumo button:active{transform:scale(.98)}
+.salarios-resumo button.sel{border-color:#d97706;background:linear-gradient(160deg,#fff3df,#ffe3ba);box-shadow:0 6px 16px rgba(217,119,6,.28)}
+.salarios-filtros button,.salario-linha{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#fundoMenuLateral:not(.aberto),#menuLateral:not(.aberto){pointer-events:none!important}
 .salarios-resumo .rot{font-size:12px;font-weight:900;color:#7a6a55;text-transform:uppercase}
 .salarios-resumo b{display:block;font-size:20px;color:#7a3d05;margin-top:3px;overflow-wrap:anywhere}
 .salarios-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
@@ -2286,6 +2293,7 @@ let faltasResumo={}, faltasDetalhe={}, equipeCostura=[];
 let pagamentos={}, avisosValor=[], folhaPatroes=null, folhaPatroesErro=null, cortesSelecionadosPagamento=new Set();
 let contasFuncionarios=null, contasFuncionariosErro=null; // v91: todas as contas, sem salário de pendente/bloqueado
 let filtroSalariosCargo='todos', salarioPessoaAberta=null, salariosTela='funcoes'; // v90: Funções → Funcionários → ficha
+let resumoFuncionariosModo='contas'; // v97: card de resumo tocado filtra/ordena a lista
 let subabaPatraoAberta=false; // v96: subaba Funcionários expandida no menu
 function definirSubabaPatraoAberta(aberta){
   subabaPatraoAberta=!!aberta;
@@ -6583,7 +6591,16 @@ function resumoSalarios(lista){
 window.filtrarSalariosCargo=cargo=>{
   if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem salários da equipe. Obrigado.');
   filtroSalariosCargo=['todos',...CARGOS_SALARIO.map(c=>c.id)].includes(cargo)?cargo:'todos';
+  if(['aguardando','bloqueados'].includes(resumoFuncionariosModo))resumoFuncionariosModo='aprovados';
   salarioPessoaAberta=null;desenharPatrao();
+};
+// v97: tocar num card de resumo muda a lista de verdade, não é só visual.
+window.tocarResumoFuncionarios=modo=>{
+  if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem salários da equipe. Obrigado.');
+  resumoFuncionariosModo=['contas','aprovados','aguardando','bloqueados','total','recebido','falta'].includes(modo)?modo:'contas';
+  salarioPessoaAberta=null;desenharPatrao();
+  requestAnimationFrame(()=>{const lista=$('salariosListaFuncionarios');
+    if(lista)lista.scrollIntoView({behavior:'smooth',block:'start'});});
 };
 function mostrarTelaPatrao(tela,opcoes={}){
   salariosTela=['funcoes','funcionarios','ficha'].includes(tela)?tela:'funcoes';
@@ -6592,6 +6609,8 @@ function mostrarTelaPatrao(tela,opcoes={}){
     ficha:'pag-ficha-funcionario'};
   document.querySelectorAll('.pagina').forEach(pg=>
     pg.classList.toggle('ativa',pg.id===paginas[salariosTela]));
+  // v97: menu/fundo fechados nunca ficam por cima bloqueando o toque nos cards.
+  if(typeof fecharMenuLateral==='function')fecharMenuLateral(false);
   desenharPatrao();
   sincronizarSelecaoSubabaFuncionarios();
   if(opcoes.rolarTopo!==false)window.scrollTo({top:0});
@@ -6659,13 +6678,17 @@ function contasSemSalario(pessoas){
     .sort((a,b)=>((ordem[a.status]??4)-(ordem[b.status]??4))
       ||String(a.full_name||'').localeCompare(String(b.full_name||''),'pt-BR'));
 }
-function htmlContasSemSalario(pessoas){
+function htmlContasSemSalario(pessoas,filtroStatus=null){
   if(!Array.isArray(contasFuncionarios))return `<section class="salario-grupo">
     <h3>Contas aguardando ou bloqueadas</h3>
     <p class="pequeno-txt">A lista completa de contas ainda não carregou. Avise o Arthur para rodar o SQL da versão 91; por enquanto aparecem só os aprovados com salário, sem inventar valor de ninguém.</p></section>`;
-  const lista=contasSemSalario(pessoas);
-  if(!lista.length)return '';
-  return `<section class="salario-grupo"><h3>Outras contas (${lista.length})</h3>
+  const lista=filtroStatus
+    ?(Array.isArray(contasFuncionarios)?contasFuncionarios:[]).filter(c=>c&&c.id&&c.status===filtroStatus)
+      .sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'pt-BR'))
+    :contasSemSalario(pessoas);
+  if(!lista.length)return filtroStatus?`<section class="salario-grupo"><h3>${filtroStatus==='pending'?'Aguardando aprovação':'Bloqueados'} (0)</h3>
+    <p class="pequeno-txt">Nenhuma conta ${filtroStatus==='pending'?'aguardando aprovação':'bloqueada'} agora.</p></section>`:'';
+  return `<section class="salario-grupo"><h3>${filtroStatus==='pending'?'Aguardando aprovação':filtroStatus==='blocked'?'Bloqueados':'Outras contas'} (${lista.length})</h3>
     <p class="pequeno-txt">Todas as contas criadas aparecem aqui. Aguardando, bloqueado ou recusado não entra na folha: sem salário, sem Pix e sem edição de valor até ser aprovado e ter cargo de funcionário.</p>
     ${lista.map(c=>`<div class="conta-funcionario">
       <div class="perfil-funcionario">${htmlFotoFuncionario(c.id,c.full_name)}<div class="nome">${esc(c.full_name||'Conta sem nome')} ${c.administrador?'<span class="conta-estado aprovado">Administrador</span>':''}</div></div>
@@ -6723,6 +6746,20 @@ function htmlFichaSalario(p){
       onclick="salvarSalarioPatroes('${p.user_id}')">Salvar valores de ${esc(p.full_name)}</button>
   </div>`;
 }
+function htmlLinhaSalario(p){
+  return `<button class="salario-linha" type="button"
+      onclick="abrirFichaSalario('${p.user_id}')" aria-label="Abrir ficha de ${esc(p.full_name)}">
+    <div class="perfil-funcionario">${htmlFotoFuncionario(p.user_id,p.full_name)}<div class="nome">${esc(p.full_name)} ${seloCargoHTML(p.category,!!p.administrador||(p.user_id===eu.id&&ehDono()))}</div></div>
+    <div class="detalhe">Total a pagar <b>${dinheiro(totalPagarPessoa(p))}</b>
+      · recebido <b>${dinheiro(p.recebido_cortes||0)}</b>
+      · falta <b>${dinheiro(p.falta_cortes||0)}</b>
+      · diária/semana <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b><br>
+      ${p.administrador||(p.user_id===eu.id&&ehDono())
+        ?'Pix CNPJ: administrador não precisa colocar no perfil'
+        :'Pix CNPJ: '+(p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b>')}</div>
+    <div class="abrir">Toque para abrir a ficha completa ›</div>
+  </button>`;
+}
 function htmlSalariosPatroes(){
   if(!podePatroes())return '';
   const pessoas=folhaPatroes&&Array.isArray(folhaPatroes.people)
@@ -6744,30 +6781,41 @@ function htmlSalariosPatroes(){
           · recebido dos cortes <b>${dinheiro(r.recebido)}</b>
           · falta dos cortes <b>${dinheiro(r.falta)}</b>
           · diária/semana <b>${dinheiro(r.diaria)}</b></div>
-        ${lista.length?lista.map(p=>`<button class="salario-linha" type="button"
-            onclick="abrirFichaSalario('${p.user_id}')" aria-label="Abrir ficha de ${esc(p.full_name)}">
-          <div class="perfil-funcionario">${htmlFotoFuncionario(p.user_id,p.full_name)}<div class="nome">${esc(p.full_name)} ${seloCargoHTML(p.category,!!p.administrador||(p.user_id===eu.id&&ehDono()))}</div></div>
-          <div class="detalhe">Total a pagar <b>${dinheiro(totalPagarPessoa(p))}</b>
-            · recebido <b>${dinheiro(p.recebido_cortes||0)}</b>
-            · falta <b>${dinheiro(p.falta_cortes||0)}</b>
-            · diária/semana <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b><br>
-            ${p.administrador||(p.user_id===eu.id&&ehDono())
-              ?'Pix CNPJ: administrador não precisa colocar no perfil'
-              :'Pix CNPJ: '+(p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b>')}</div>
-          <div class="abrir">Toque para abrir a ficha completa ›</div>
-        </button>`).join(''):'<p class="pequeno-txt">Nenhuma pessoa aprovada neste cargo.</p>'}
+        ${lista.length?lista.map(htmlLinhaSalario).join(''):'<p class="pequeno-txt">Nenhuma pessoa aprovada neste cargo.</p>'}
       </section>`;
     }).join('');
+  const modo=resumoFuncionariosModo;
+  const metricas={total:{titulo:'Total a pagar por pessoa',valor:p=>totalPagarPessoa(p)},
+    recebido:{titulo:'Recebido dos cortes por pessoa',valor:p=>Number(p.recebido_cortes)||0},
+    falta:{titulo:'Falta dos cortes por pessoa',valor:p=>Number(p.falta_cortes)||0}};
+  let conteudoLista='';
+  if(modo==='aguardando')conteudoLista=htmlContasSemSalario(pessoas,'pending');
+  else if(modo==='bloqueados')conteudoLista=htmlContasSemSalario(pessoas,'blocked');
+  else if(metricas[modo]){
+    const ordenadas=pessoas
+      .filter(p=>filtroSalariosCargo==='todos'||categoriaSalario(p)===filtroSalariosCargo)
+      .slice().sort((a,b)=>metricas[modo].valor(b)-metricas[modo].valor(a)
+        ||String(a.full_name||'').localeCompare(String(b.full_name||''),'pt-BR'));
+    conteudoLista=`<section class="salario-grupo"><h3>${metricas[modo].titulo} (${ordenadas.length})</h3>
+      <p class="pequeno-txt">Do maior para o menor. Toque numa pessoa para abrir a ficha completa.</p>
+      ${ordenadas.length?ordenadas.map(htmlLinhaSalario).join(''):'<p class="pequeno-txt">Nenhuma pessoa aprovada neste cargo.</p>'}
+    </section>`;
+  }else conteudoLista=(pessoas.length?grupos:'<p>Nenhuma pessoa aprovada na equipe ainda.</p>')
+    +(modo==='contas'?htmlContasSemSalario(pessoas):'');
+  const cardResumo=(id,rotulo,valor)=>`<button type="button" data-resumo="${id}"
+      class="${modo===id?'sel':''}" aria-pressed="${modo===id}"
+      aria-label="Mostrar ${rotulo}" onclick="tocarResumoFuncionarios('${id}')">
+      <span class="rot">${rotulo}</span><b>${valor}</b></button>`;
   return `<div class="card pagamento-card" id="salariosEquipe"><h2>Funcionários · salários da equipe</h2>
-    <p class="pequeno-txt">Todas as contas criadas aparecem para Patrões e o administrador. Aprovados (costureiros, gerentes de produção e auxiliares) mostram salário; aguardando/bloqueado aparece identificado, sem salário inventado. Toque num aprovado para abrir salário, contas, recebido, falta, Pix CNPJ e copiar Pix/valor.</p>
-    <div class="salarios-resumo">
-      <div><span class="rot">Contas</span><b>${resumoContasFuncionarios(pessoas).total}</b></div>
-      <div><span class="rot">Aprovados</span><b>${total.quantidade}</b></div>
-      <div><span class="rot">Aguardando</span><b>${resumoContasFuncionarios(pessoas).aguardando??'—'}</b></div>
-      <div><span class="rot">Bloqueados</span><b>${resumoContasFuncionarios(pessoas).bloqueados??'—'}</b></div>
-      <div><span class="rot">Total a pagar</span><b>${dinheiro(total.totalPagar)}</b></div>
-      <div><span class="rot">Recebido</span><b>${dinheiro(total.recebido)}</b></div>
-      <div><span class="rot">Falta dos cortes</span><b>${dinheiro(total.falta)}</b></div>
+    <p class="pequeno-txt">Todas as contas criadas aparecem para Patrões e o administrador. Aprovados (costureiros, gerentes de produção e auxiliares) mostram salário; aguardando/bloqueado aparece identificado, sem salário inventado. Toque num card abaixo para filtrar ou ordenar a lista. Toque num aprovado para abrir salário, contas, recebido, falta, Pix CNPJ e copiar Pix/valor.</p>
+    <div class="salarios-resumo" role="group" aria-label="Filtrar funcionários pelos cards de resumo">
+      ${cardResumo('contas','Contas',resumoContasFuncionarios(pessoas).total)}
+      ${cardResumo('aprovados','Aprovados',total.quantidade)}
+      ${cardResumo('aguardando','Aguardando',resumoContasFuncionarios(pessoas).aguardando??'—')}
+      ${cardResumo('bloqueados','Bloqueados',resumoContasFuncionarios(pessoas).bloqueados??'—')}
+      ${cardResumo('total','Total a pagar',dinheiro(total.totalPagar))}
+      ${cardResumo('recebido','Recebido',dinheiro(total.recebido))}
+      ${cardResumo('falta','Falta dos cortes',dinheiro(total.falta))}
     </div>
     <div class="salarios-filtros" role="group" aria-label="Filtrar salários por cargo">
       ${filtros.map(f=>{const q=f.id==='todos'?pessoas.length
@@ -6775,8 +6823,7 @@ function htmlSalariosPatroes(){
         return `<button type="button" class="${filtroSalariosCargo===f.id?'sel':''}"
           aria-pressed="${filtroSalariosCargo===f.id}" onclick="filtrarSalariosCargo('${f.id}')">${f.titulo} (${q})</button>`;}).join('')}
     </div>
-    ${pessoas.length?grupos:'<p>Nenhuma pessoa aprovada na equipe ainda.</p>'}
-    ${htmlContasSemSalario(pessoas)}
+    <div id="salariosListaFuncionarios">${conteudoLista}</div>
   </div>`;
 }
 

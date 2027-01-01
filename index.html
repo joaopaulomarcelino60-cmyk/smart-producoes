@@ -9,13 +9,16 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-97">
+<meta name="app-version" content="2026-12-30-98">
 <title>Smart Produções</title>
+<!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
+<link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" href="favicon-v67.ico" sizes="any">
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-97">
+<link rel="manifest" href="manifest.json?v=2026-12-30-98">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1597,6 +1600,9 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 /* v90: salários por cargo, resumo e ficha completa da pessoa. */
 .salarios-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
 .salarios-resumo div,.salarios-resumo button{background:#fff;border:2px solid #ecd8bd;border-radius:16px;padding:11px;text-align:center}
+/* v98 performance: listas longas (histórico/auditoria) só desenham o que
+   está perto da tela; o resto fica reservado sem travar a rolagem. */
+.auditoria-item,.hist-linha{content-visibility:auto;contain-intrinsic-size:auto 96px}
 /* v97: cards de resumo são botões de verdade (filtrar/ordenar a lista);
    toque mobile sem overlay: área grande, sem atraso de toque, acima do fundo. */
 .salarios-resumo button{position:relative;z-index:1;min-height:78px;width:100%;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -1788,7 +1794,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
 </head>
 <body class="abertura-ativa entrada-pendente">
 <div id="abertura" role="button" aria-label="Toque para pular a abertura">
-  <img class="logo-abertura" src="logo-sp-v67.webp" alt="" aria-hidden="true" width="512" height="512">
+  <img fetchpriority="high" decoding="async" class="logo-abertura" src="logo-sp-v98.webp" alt="" aria-hidden="true" width="384" height="384">
 </div>
 <script>
 (function(){
@@ -1834,7 +1840,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
       <div class="auth-topo">
         <div class="auth-quadro" role="img" aria-label="Quadro de giz escrito Smart Produções">
           <span class="auth-coracao" aria-hidden="true">♥</span>
-          <img class="logo-login" src="logo-sp-v67.webp" alt="Logo SP do Smart Produções" width="512" height="512">
+          <img fetchpriority="high" decoding="async" class="logo-login" src="logo-sp-v98.webp" alt="Logo SP do Smart Produções" width="384" height="384">
           <div class="auth-nome"><span class="giz-amarelo">S</span>mart <span class="giz-amarelo">P</span>roduções</div>
           <svg class="auth-risco" viewBox="0 0 320 10" aria-hidden="true"><path d="M4 6 Q44 1 84 6 T164 6 T244 6 T316 5"/></svg>
         </div>
@@ -1861,7 +1867,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
         <label>Foto do seu rosto (obrigatória)</label>
         <div class="auth-foto">
           <div class="auth-foto-vazia" id="cadFotoVazia" aria-hidden="true">📷</div>
-          <img id="cadFotoPrev" class="foto-prev oculto" alt="Foto escolhida para o cadastro">
+          <img loading="lazy" decoding="async" id="cadFotoPrev" class="foto-prev oculto" alt="Foto escolhida para o cadastro">
           <button class="btn-galeria" id="btnFotoGaleria" type="button">Escolher foto da galeria</button>
           <input type="file" id="cadFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher foto da galeria">
           <p class="pequeno-txt" id="cadFotoAjuda">Escolha qualquer foto sua já salva no celular, com o rosto aparecendo. Qualquer formato e tamanho: o aplicativo ajusta sozinho.</p>
@@ -1903,7 +1909,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
         <label>Foto da notinha (fica guardada atrás do botão Ver foto)</label>
         <div class="foto-tema">
           <div class="foto-vazia" id="corteFotoVazia" aria-hidden="true">🧾</div>
-          <img id="corteFotoPrev" class="previa oculto" alt="Foto da notinha escolhida">
+          <img loading="lazy" decoding="async" id="corteFotoPrev" class="previa oculto" alt="Foto da notinha escolhida">
           <div id="corteFotosPrev" style="display:flex;flex-wrap:wrap;gap:8px"></div>
           <button class="btn-foto" id="btnCorteFoto" type="button">Escolher foto da notinha (1 a 6 de uma vez)</button>
           <input type="file" id="corteFoto" multiple accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png,.gif,.bmp" class="oculto" aria-label="Escolher fotos da notinha">
@@ -2004,7 +2010,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
       <button class="btn bloco" id="btnQuadroFoto" type="button" style="margin-bottom:18px">📷 Conferir com foto do quadro físico</button>
       <input type="file" id="quadroFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto" aria-label="Escolher foto do quadro">
       <div class="card oculto" id="cardFotoQuadro">
-        <img id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida" style="width:100%;border-radius:16px">
+        <img loading="lazy" decoding="async" id="quadroFotoPrev" class="previa oculto" alt="Foto do quadro escolhida" style="width:100%;border-radius:16px">
         <div class="leitura oculto" id="leituraQuadro"></div></div>
       <div class="card"><h2 style="font-size:19px">Números do quadro físico, um por linha</h2>
         <textarea id="numerosQuadro" placeholder="Exemplo:&#10;1162&#10;400"></textarea>
@@ -2053,7 +2059,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
       <h2 class="titulo-pagina">Conta</h2>
       <div class="card oculto" id="cardPerfil">
         <div class="perfil-card">
-          <img id="fotoTopo" alt="Sua foto">
+          <img decoding="async" id="fotoTopo" alt="Sua foto">
           <div class="perfil-info">
             <div class="nome" id="nomeTopo"></div>
             <div class="cat" id="catTopo"></div>
@@ -2121,7 +2127,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
 <div id="fundoMenuLateral" aria-hidden="true"></div>
 <aside id="menuLateral" aria-label="Menu do aplicativo" aria-hidden="true">
   <div class="menu-lateral-topo">
-    <img class="logo-menu-lateral" src="logo-sp-v67.webp" alt="Logo SP do Smart Produções" width="512" height="512">
+    <img loading="lazy" decoding="async" class="logo-menu-lateral" src="logo-sp-v98.webp" alt="Logo SP do Smart Produções" width="384" height="384">
     <div class="menu-lateral-titulo"><b>Smart Produções</b><small>Menu</small></div>
     <button class="btn-fechar-menu" id="btnFecharMenuLateral" type="button" aria-label="Fechar menu">✕</button>
   </div>
@@ -2132,7 +2138,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
   <button data-pag="recado" aria-label="Recado" title="Recado"><span class="ic">📣</span><span class="rotulo-aba">Recado</span></button>
   <button data-pag="costureiro" aria-label="Costureiro" title="Costureiro"><span class="ic">✂</span><span class="rotulo-aba">Costureiro</span></button>
   <button data-pag="sugestao" aria-label="Sugestão" title="Sugestão"><span class="ic">💡</span><span class="rotulo-aba">Sugestão</span></button>
-  <button data-pag="conta" aria-label="Conta" title="Conta"><img class="foto-aba-conta" id="fotoAbaConta" alt=""><span class="rotulo-aba">Conta</span></button>
+  <button data-pag="conta" aria-label="Conta" title="Conta"><img decoding="async" class="foto-aba-conta" id="fotoAbaConta" alt=""><span class="rotulo-aba">Conta</span></button>
   <div class="menu-grupo-patrao oculto" id="grupoMenuPatrao">
     <div class="menu-patrao-linha">
       <button data-pag="patrao" id="abaPatrao" aria-label="Funções do patrão" title="Funções do patrão"><span class="ic">👑</span><span class="rotulo-aba">Funções do patrão</span></button>
@@ -2840,14 +2846,20 @@ function atualizarBadgeSininho(){
   badge.classList.toggle('oculto',!n);
   btn.setAttribute('aria-label',n?`Notificações: ${n} não lida${n===1?'':'s'}`:'Notificações');
 }
+let _notifEmAndamento=null;
 async function carregarNotificacoes(){
   if(!eu||!perfil||(perfil.status!=='approved'&&!ehDono())){notificacoes=[];atualizarBadgeSininho();return;}
+  // v98: realtime + polling + fim da carga chamam juntos; uma consulta só.
+  if(_notifEmAndamento)return _notifEmAndamento;
+  _notifEmAndamento=(async()=>{
   const {data,error}=await sb.from('notifications')
     .select('id,kind,title,body,target_tab,target_id,read_at,created_at')
     .eq('user_id',eu.id).order('created_at',{ascending:false}).limit(50);
   if(error){notificacoesDisponiveis=false;notificacoes=[];}
   else{notificacoesDisponiveis=true;notificacoes=data||[];}
   atualizarBadgeSininho();
+  })();
+  try{await _notifEmAndamento;}finally{_notifEmAndamento=null;}
 }
 async function registrarNotificacaoMeta(tipo){
   if(!semana||!eu)return;
@@ -3216,10 +3228,18 @@ async function chamarIA(acao,extra){
   const {data:{session}}=await sb.auth.getSession();
   if(!session||!session.access_token)throw new Error('Entre na sua conta para usar a Smart Jeans.');
   let r;
+  // v98: timeout de 90s no cliente; sem isso, rede travada deixava a tela
+  // esperando para sempre. O servidor tenta outro modelo em 45s.
+  const _ctrlIA=typeof AbortController!=='undefined'?new AbortController():null;
+  const _relogioIA=_ctrlIA?setTimeout(()=>_ctrlIA.abort(),90000):null;
   try{r=await fetch('/api/ia',{method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
+    signal:_ctrlIA?_ctrlIA.signal:undefined,
     body:JSON.stringify({acao,...(extra||{})})});}
-  catch(e){throw new Error('Sem conexão com o servidor da Smart Jeans.');}
+  catch(e){throw new Error(e&&e.name==='AbortError'
+    ?'A Smart Jeans demorou demais e a espera foi cancelada. Tente de novo.'
+    :'Sem conexão com o servidor da Smart Jeans.');}
+  finally{if(_relogioIA)clearTimeout(_relogioIA);}
   let j=null;try{j=await r.json();}catch(e){}
   if(!r.ok||!j||!j.ok){const msg=(j&&j.mensagem)||('Servidor da Smart Jeans respondeu '+r.status+' sem explicação.');const det=j&&j.detalhe?' Motivo do Google: '+j.detalhe:'';const mod=j&&j.modelo?' Modelo: '+j.modelo+'.':'';throw new Error(msg+det+mod+' (código '+(j&&j.codigo||r.status)+')');}
   return j.resultado;
@@ -3968,7 +3988,7 @@ $('corteFoto').addEventListener('change',async e=>{
     for(const a of arquivos)fotosCorte.push(await comprimirFoto(a,1200,arquivos.length>1?220000:850000));
     $('corteFotoPrev').src=fotosCorte[0];
     $('corteFotoPrev').classList.remove('oculto');
-    $('corteFotosPrev').innerHTML=fotosCorte.map((f,i)=>`<img src="${f}" alt="Foto ${i+1} da notinha" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px dashed #e8821e">`).join('');
+    $('corteFotosPrev').innerHTML=fotosCorte.map((f,i)=>`<img loading="lazy" decoding="async" src="${f}" alt="Foto ${i+1} da notinha" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px dashed #e8821e">`).join('');
     $('corteFotoVazia').classList.add('oculto');
     $('btnCorteFoto').textContent='Trocar fotos da notinha ('+arquivos.length+')';
     $('corteFotoAjuda').textContent=arquivos.length+' foto(s) guardada(s) atrás do Ver foto. Lendo os pacotes e as peças…';
@@ -4220,14 +4240,22 @@ async function garantirSemana(){
 async function buscarPerfis(ids){
   const unicos=[...new Set((ids||[]).filter(Boolean))];
   if(!unicos.length)return {};
+  // v98: cache de perfil por 60s. Nome/foto/cargo não mudam a cada polling;
+  // sem isso, cada carga reconsultava os mesmos perfis (e as fotos pesadas).
+  const agora=Date.now();
+  const frescos=new Set(unicos.filter(id=>perfisCache[id]&&perfisCache[id].full_name
+    &&agora-(perfisCache[id]._em||0)<60000));
+  const buscar=unicos.filter(id=>!frescos.has(id));
   try{
-    let {data,error}=await sb.from('profiles').select('id,full_name,category,status,administrador').in('id',unicos);
-    if(error){const antiga=await sb.from('profiles').select('id,full_name,category,status').in('id',unicos);data=antiga.data;}
-    (data||[]).forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x};});
-    const semFoto=unicos.filter(id=>!perfisCache[id]||!perfisCache[id].photo_data);
-    if(semFoto.length){
-      const rf=await sb.from('profiles').select('id,photo_data').in('id',semFoto);
-      (rf.data||[]).forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x};});
+    if(buscar.length){
+      let {data,error}=await sb.from('profiles').select('id,full_name,category,status,administrador').in('id',buscar);
+      if(error){const antiga=await sb.from('profiles').select('id,full_name,category,status').in('id',buscar);data=antiga.data;}
+      (data||[]).forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x,_em:agora};});
+      const semFoto=buscar.filter(id=>!perfisCache[id]||(!perfisCache[id].photo_data&&!perfisCache[id]._fotoBuscada));
+      if(semFoto.length){
+        const rf=await sb.from('profiles').select('id,photo_data').in('id',semFoto);
+        (rf.data||[]).forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x,_fotoBuscada:true};});
+      }
     }
   }catch(e){}
   const saida={};unicos.forEach(id=>{if(perfisCache[id])saida[id]=perfisCache[id];});
@@ -4255,10 +4283,10 @@ async function carregarDadosDono(){
   if(!ehDono()){_dadosDonoSujos=false;return;}
   const [u,sg]=await Promise.all([
     sb.rpc('owner_profiles'),
-    sb.from('suggestions').select('id,user_id,name,text,created_at').order('created_at',{ascending:false})]);
+    sb.from('suggestions').select('id,user_id,name,text,created_at').order('created_at',{ascending:false}).limit(100)]); // v98
   if(u.error){
     const antiga=await sb.from('profiles')
-      .select('id,email,full_name,photo_data,status,category,created_at').order('created_at');
+      .select('id,email,full_name,photo_data,status,category,created_at').order('created_at').limit(500); // v98
     usuarios=antiga.data||[];
   }else usuarios=u.data||[];
   usuarios.forEach(x=>{perfisCache[x.id]={...(perfisCache[x.id]||{}),...x};});
@@ -4309,17 +4337,17 @@ async function carregarTudo(silencioso){
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
-        sb.from('packages').select('id,cut_id,size,qty,selected').order('size'),
-        sb.from('cuts').select('id,week_id,title,status,ordem,created_at,cut_date,created_by'),
-        ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at'),
+        sb.from('packages').select('id,cut_id,size,qty,selected').order('created_at',{ascending:false}).limit(20000), // v98: teto generoso; semana atual é a mais nova
+        sb.from('cuts').select('id,week_id,title,status,ordem,created_at,cut_date,created_by').order('created_at',{ascending:false}).limit(3000), // v98
+        ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at').order('updated_at',{ascending:false}).limit(3000), // v98
         sb.from('messages').select('id,author_id,text,kind,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
         sb.from('private_settings').select('user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,updated_at').eq('user_id',eu.id).maybeSingle(),
-        sb.from('weeks').select(CAMPOS_SEMANA).order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}),
+        sb.from('weeks').select(CAMPOS_SEMANA).order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}).limit(160), // v98: ~40 meses de histórico
         ehAuxiliar()?Promise.resolve({data:null}):sb.from('app_settings').select('id,bonus_per_piece,people,updated_at').eq('id',1).maybeSingle(),
         ehAuxiliar()?Promise.resolve({data:[]}):sb.rpc('cut_absence_summary'),
-        ehGerente()?sb.from('cut_absences').select('cut_id,user_id,piece_value,created_by,created_at,updated_at'):Promise.resolve({data:[]}),
+        ehGerente()?sb.from('cut_absences').select('cut_id,user_id,piece_value,created_by,created_at,updated_at').order('created_at',{ascending:false}).limit(3000):Promise.resolve({data:[]}),
         ehGerente()?sb.from('profiles').select('id,full_name,category,status').eq('status','approved').in('category',['gerente','costureiro']).order('full_name'):Promise.resolve({data:[]}),
-        sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,locked,needs_review,unlocked_at,unlocked_by,reconfirmed_at,reconfirmed_by,review_at,review_by,review_reason,updated_by,updated_at'),
+        sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,locked,needs_review,unlocked_at,unlocked_by,reconfirmed_at,reconfirmed_by,review_at,review_by,review_reason,updated_by,updated_at').order('updated_at',{ascending:false}).limit(3000), // v98
         sb.from('salary_edit_notices').select('id,user_id,actor_id,actor_name,kind,cut_id,summary,before_data,after_data,seen_at,created_at').eq('user_id',eu.id).order('created_at',{ascending:false}).limit(20),
         podePatroes()?sb.rpc('patroes_payroll',{p_week_id:semana.id}):Promise.resolve({data:null}),
         precisaPixCnpj()?sb.rpc('my_pix_key'):Promise.resolve({data:null}),
@@ -4335,7 +4363,7 @@ async function carregarTudo(silencioso){
       if(r.error){r=await sb.from('messages').select('id,author_id,text,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20);}
       if(sw.error){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
-          .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false});
+          .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}).limit(160);
       }
       return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas];
     };
@@ -4354,7 +4382,7 @@ async function carregarTudo(silencioso){
     const comFoto=new Set((cf.data||[]).map(x=>x.id));
     const comFotoPronto=new Set(((cfp&&cfp.data)||[]).map(x=>x.id));
     cortes=ordenarCortes(c.data||[]).map(x=>({...x,tem_foto:comFoto.has(x.id),tem_foto_pronto:comFotoPronto.has(x.id)}));
-    cortesTodas=ct.data||[];pacotesTodas=p.data||[];gerentesSugestao=((gm&&gm.data)||[]).filter(x=>x.id!==eu.id);
+    cortesTodas=ct.data||[];pacotesTodas=(p.data||[]).sort((a,b)=>a.size-b.size); // v98: consulta traz os mais novos; tela mostra por tamanhogerentesSugestao=((gm&&gm.data)||[]).filter(x=>x.id!==eu.id);
     const ids=new Set(cortes.map(x=>x.id));
     pacotes=pacotesTodas.filter(x=>ids.has(x.cut_id));
     const semanaDoCorte={},statusCorte={};
@@ -4374,7 +4402,7 @@ async function carregarTudo(silencioso){
     if(ehGerente()&&perfil&&!equipeCostura.some(x=>x.id===eu.id))
       equipeCostura=[{id:eu.id,full_name:perfil.full_name,category:'gerente',status:'approved'},...equipeCostura];
     if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};
-    if(pg&&pg.error){const pg2=await sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,updated_by,updated_at');pg=pg2;}
+    if(pg&&pg.error){const pg2=await sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,updated_by,updated_at').order('updated_at',{ascending:false}).limit(3000);pg=pg2;}
     pagamentos={};((pg&&pg.data)||[]).forEach(x=>pagamentos[x.cut_id]=x);
     avisosValor=(av&&av.data)||[];
     if(podePatroes()){
@@ -5006,7 +5034,7 @@ function desenharDestinatariosRecado(){
   if(assinatura!==_assinaturaDestinatarios){
     _assinaturaDestinatarios=assinatura;
     $('listaDestinatariosRecado').innerHTML=equipeRecado.length?equipeRecado.map(x=>
-      `<label class="destinatario"><img src="${esc(x.photo_data)}" alt="">
+      `<label class="destinatario"><img loading="lazy" decoding="async" src="${esc(x.photo_data)}" alt="">
        <span><span class="nome">${esc(x.full_name)}</span><br>${seloCargoHTML(x.category,!!x.administrador)}</span>
        <input type="checkbox" data-destinatario="${x.id}" ${recadoSelecionados.has(x.id)?'checked':''} aria-label="Enviar recado para ${esc(x.full_name)}"></label>`).join('')
       :'<p class="pequeno-txt">Nenhuma outra pessoa aprovada ainda para selecionar.</p>';
@@ -5037,7 +5065,7 @@ function cabecalhoAutorRecado(r){
   const quando=r.created_at?new Date(r.created_at).toLocaleString('pt-BR',
     {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   const foto=a&&typeof a.photo_data==='string'&&a.photo_data.startsWith('data:image/')
-    ?`<img src="${esc(a.photo_data)}" alt="Foto de ${esc(nome)}">`
+    ?`<img loading="lazy" decoding="async" src="${esc(a.photo_data)}" alt="Foto de ${esc(nome)}">`
     :`<span class="sem-foto" aria-hidden="true">${esc(nome.trim().charAt(0).toUpperCase()||'G')}</span>`;
   return `<div class="recado-autor">${foto}<span>
     <span class="quem">Recado de</span><br>
@@ -5333,7 +5361,7 @@ $('btnEditarPerfil').onclick=()=>{
   modal(`<h2>Editar perfil</h2>
     <label>Nome real completo</label><input type="text" id="editNome" value="${esc(perfil.full_name)}">
     <label>Foto do rosto (da galeria)</label>
-    <div class="auth-foto"><img id="editFotoPrev" class="foto-prev" src="${perfil.photo_data}" alt="Sua foto">
+    <div class="auth-foto"><img loading="lazy" decoding="async" id="editFotoPrev" class="foto-prev" src="${perfil.photo_data}" alt="Sua foto">
     <button class="btn-galeria" id="btnEditFoto" type="button">Trocar foto da galeria</button>
     <input type="file" id="editFoto" accept="image/*,.heic,.heif,.avif,.webp,.jpg,.jpeg,.png" class="oculto"></div>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button>
@@ -5693,7 +5721,7 @@ function mostrarConfirmacaoCortePronto(corte,resultado,erroIA){
   const avisos=((resultado&&resultado.avisos)||[]).map(x=>`<li>${esc(x)}</li>`).join('');
   _resumoCortePronto=(tituloIA+'. '+resumo).slice(0,1000);
   modal(`<h2>Corte pronto? ${esc(corte.title)}</h2>
-    <img class="grande" src="${_fotoCortePronto}" alt="Foto do corte pronto" style="margin-top:10px">
+    <img loading="lazy" decoding="async" class="grande" src="${_fotoCortePronto}" alt="Foto do corte pronto" style="margin-top:10px">
     <div class="aviso" style="margin-top:12px"><b>${esc(tituloIA)}</b><br>${esc(resumo)}
     ${sinais?`<ul style="margin:8px 0 0 18px">${sinais}</ul>`:''}
     ${avisos?`<ul style="margin:8px 0 0 18px">${avisos}</ul>`:''}</div>
@@ -5763,7 +5791,7 @@ window.verFotoCortePronto=async id=>{
       quem=perfis[data.finished_by]&&perfis[data.finished_by].full_name||'';}
     const quando=data.finished_photo_at?new Date(data.finished_photo_at).toLocaleString('pt-BR'):'';
     modal(`<h2>✅ ${esc(data.title)} — corte pronto</h2>
-      <img class="grande" src="${data.finished_photo_data}" alt="Foto do corte pronto" style="margin-top:10px">
+      <img loading="lazy" decoding="async" class="grande" src="${data.finished_photo_data}" alt="Foto do corte pronto" style="margin-top:10px">
       ${quem||quando?`<p style="margin-top:10px">Confirmado por <b>${esc(quem||'equipe')}</b>${quando?' em '+esc(quando):''}.</p>`:''}
       ${data.finished_ai_summary?`<div class="aviso" style="margin-top:10px">${esc(data.finished_ai_summary)}</div>`:''}
       <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
@@ -5843,7 +5871,7 @@ window.verFoto=async id=>{
     let fotos=[];try{fotos=JSON.parse(dados.photos_data||'[]');}catch(e){}
     if(!Array.isArray(fotos)||!fotos.length)fotos=dados.photo_data?[dados.photo_data]:[];
     modal(`<h2>${esc(c.title)}</h2>`+(fotos.length
-      ?fotos.map((f,i)=>`<img class="grande" src="${f}" alt="Foto ${i+1} da notinha" style="margin-top:8px">`).join('')
+      ?fotos.map((f,i)=>`<img loading="lazy" decoding="async" class="grande" src="${f}" alt="Foto ${i+1} da notinha" style="margin-top:8px">`).join('')
       :'<p style="margin-top:8px">Este corte não tem foto guardada.</p>')+
      `<div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
   }catch(e){
@@ -6659,7 +6687,7 @@ function fotoContaFuncionario(id){
 }
 function htmlFotoFuncionario(id,nome){
   const foto=fotoContaFuncionario(id);
-  return foto?`<img src="${foto}" alt="Foto de ${esc(nome||'funcionário')}">`:'';
+  return foto?`<img loading="lazy" decoding="async" src="${foto}" alt="Foto de ${esc(nome||'funcionário')}">`:'';
 }
 function rotuloEstadoConta(c){
   if(!c)return '';
@@ -7244,7 +7272,7 @@ function desenharSugestoes(){
     const u=usuarios.find(x=>x.id===s.user_id);
     const foto=u&&typeof u.photo_data==='string'&&u.photo_data.startsWith('data:image/')?u.photo_data:'';
     const categoria=u?rotuloCategoria(u.category):'';
-    return `<div class="usuario ${u&&u.category==='patroes'?'prioridade-patroes':''}">${foto?`<img src="${esc(foto)}" alt="">`:''}<div style="flex:1">
+    return `<div class="usuario ${u&&u.category==='patroes'?'prioridade-patroes':''}">${foto?`<img loading="lazy" decoding="async" src="${esc(foto)}" alt="">`:''}<div style="flex:1">
      ${u&&u.category==='patroes'?seloPrioridadePatroes():''}
      <div class="nome">${esc(u?u.full_name:s.name)}</div>
      ${u?`<div class="sub">${esc(u.email)}</div><div>${seloCargoHTML(u.category,!!u.administrador||String(u.email||'').toLowerCase()===OWNER_EMAIL)}</div>`:''}
@@ -7267,7 +7295,7 @@ function desenharUsuarios(){
   if(!ehDono()){$('listaUsuarios').innerHTML='<div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é administrador do aplicativo. Muito obrigado.</div></div>';return;}
   const rotulo={pending:'aguardando aprovação',approved:'aprovado',blocked:'bloqueado',rejected:'recusado'};
   $('listaUsuarios').innerHTML=usuarios.map(u=>`<div class="usuario">
-    <img src="${u.photo_data}" alt="">
+    <img loading="lazy" decoding="async" src="${u.photo_data}" alt="">
     <div style="flex:1"><div class="nome">${esc(u.full_name)}</div>
     <div class="sub">${esc(u.email)}</div>
     <div>${seloCargoHTML(u.category,u.id===eu.id&&ehDono())}</div>
@@ -8282,11 +8310,16 @@ function porBusca(antesDe,alvoSeletor,rotulo){
   var campo=document.createElement('input');campo.type='search';campo.placeholder=rotulo;
   campo.setAttribute('aria-label',rotulo);caixa.appendChild(campo);
   alvo.parentElement.insertBefore(caixa,alvo);
+  var _buscaTimer=null;
   campo.addEventListener('input',function(){
     caixa.classList.toggle('com-texto',!!campo.value.trim());
-    var termo=campo.value.trim().toLowerCase();
-    document.querySelectorAll(alvoSeletor).forEach(function(el){
-      el.style.display=(!termo||el.textContent.toLowerCase().indexOf(termo)>-1)?'':'none';});
+    // v98: debounce — filtra 120ms depois da última tecla, não a cada tecla.
+    clearTimeout(_buscaTimer);
+    _buscaTimer=setTimeout(function(){
+      var termo=campo.value.trim().toLowerCase();
+      document.querySelectorAll(alvoSeletor).forEach(function(el){
+        el.style.display=(!termo||el.textContent.toLowerCase().indexOf(termo)>-1)?'':'none';});
+    },120);
   });
 }
 porBusca('#listaCortes','#listaCortes details.corte-card','Buscar corte');

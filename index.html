@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-99.1">
+<meta name="app-version" content="2026-12-30-100">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-99.1">
+<link rel="manifest" href="manifest.json?v=2026-12-30-100">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1622,6 +1622,16 @@ body.modal-aberta #btnMenuPopup,body.notif-tela-aberta #btnMenuPopup{
 .salario-linha .nome{font-size:18px;font-weight:900;overflow-wrap:anywhere}
 .salario-linha .detalhe{color:#5a6a7a;line-height:1.5;margin-top:5px}
 .salario-linha .abrir{color:#b45309;font-weight:900;margin-top:7px}
+.salario-abrir{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer}
+.caixinhas-pessoa{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.caixinha-pessoa{display:flex;align-items:center;gap:9px;background:#fff7ea;border:2px solid #ecd8bd;border-radius:14px;padding:10px 12px;font-weight:900;color:#2c3542;cursor:pointer}
+.caixinha-pessoa input[type=checkbox]{width:28px;height:28px;accent-color:#15803d;flex:none}
+.caixinha-pessoa .sub{display:block;font-size:13px;color:#5a6a7a;font-weight:700}
+.usuarios-resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.usuarios-resumo button{background:#fff;border:2px solid #ecd8bd;border-radius:16px;padding:11px;text-align:center;min-height:78px;width:100%;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.usuarios-resumo button.sel{border-color:#d97706;background:linear-gradient(160deg,#fff3df,#ffe3ba);box-shadow:0 6px 16px rgba(217,119,6,.28)}
+.usuarios-resumo .rot{font-size:12px;font-weight:900;color:#7a6a55;text-transform:uppercase}
+.usuarios-resumo b{display:block;font-size:20px;color:#7a3d05;margin-top:3px}
 .salario-ficha-topo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
 .conta-funcionario{background:#fff;border:2px dashed #d8c3a5;border-radius:18px;padding:13px;margin-top:10px;color:#2c3542}
 .conta-funcionario .nome{font-size:18px;font-weight:900;overflow-wrap:anywhere}
@@ -2297,9 +2307,14 @@ let equipeRecado=[], autoresRecado={}, respostasRecado=[], recadoModo='todos', r
 let sugestoesPacotes=[], semanaDestinoLancamento=null, gerentesSugestao=[];
 let faltasResumo={}, faltasDetalhe={}, equipeCostura=[];
 let pagamentos={}, avisosValor=[], folhaPatroes=null, folhaPatroesErro=null, cortesSelecionadosPagamento=new Set();
+// v100: pagamento individual pessoa x corte + diária/semana da pessoa.
+// A RLS entrega tudo para Patrões/João e só o próprio para os outros
+// (gerente não vê pagamento individual nem salário dos outros).
+let pagamentosPessoas={}, pagamentosSemanaPessoas={}, pagamentoIndividualDisponivel=false;
+let filtroUsuariosContas='todos'; // v100: cards Aguardando/Bloqueados em Usuários (só João)
 let contasFuncionarios=null, contasFuncionariosErro=null; // v91: todas as contas, sem salário de pendente/bloqueado
 let filtroSalariosCargo='todos', salarioPessoaAberta=null, salariosTela='funcoes'; // v90: Funções → Funcionários → ficha
-let resumoFuncionariosModo='contas'; // v97: card de resumo tocado filtra/ordena a lista
+let resumoFuncionariosModo='contas'; // v97/v100: card de resumo filtra/ordena (aguardando/bloqueados saíram daqui)
 let subabaPatraoAberta=false; // v96: subaba Funcionários expandida no menu
 function definirSubabaPatraoAberta(aberta){
   subabaPatraoAberta=!!aberta;
@@ -2680,9 +2695,11 @@ $('btnFecharCorteNovo').onclick=fecharAvisoCorteNovo;
 // ---------- Pix CNPJ (v74) ----------
 // Só CNPJ: valida formato e dígitos verificadores na tela e no servidor.
 // A chave fica em tabela própria: só a própria pessoa, Patrões e administrador leem.
-// v94: Patrões e João Administrador não cadastram Pix CNPJ no próprio
-// perfil: sem card na Conta, sem popup, sem sininho/badge e sem aviso.
-// Eles só veem/copiam o Pix dos funcionários. Costureiro, gerente de
+// v100: João Administrador também é gerente/costureiro funcionário e
+// cadastra o próprio Pix CNPJ na Conta como os outros: card, sininho e
+// popup no máximo 1 vez a cada 24 horas até salvar; salvou, para na
+// hora. Patrões veem/copiam o Pix dele em Funcionários/ficha. Patrões
+// continuam sem Pix próprio, sem popup e sem card. Costureiro, gerente de
 // produção e auxiliar aprovados precisam cadastrar. Para esses funcionários,
 // antes do prazo o popup aparece no máximo 1 vez a cada
 // 24 horas por conta neste aparelho (localStorage, não só memória da sessão:
@@ -2740,7 +2757,9 @@ function pixPopupDeveMostrar(agora,ultimo,obrigatorio){
   return !(ultimo>0&&ultimo<=agora&&agora-ultimo<PIX_LEMBRETE_MS);
 }
 function precisaPixCnpjCargo(status,categoria,administrador){
-  return !administrador&&status==='approved'
+  // v100: administrador (gerente/costureiro funcionário) também precisa;
+  // Patrões (categoria patroes) nunca.
+  return (status==='approved'||!!administrador)
     &&['gerente','costureiro','auxiliar'].includes(categoria);
 }
 function precisaPixCnpj(){
@@ -2771,7 +2790,7 @@ function atualizarPixConta(){
 async function salvarMeuPix(campoId,msgId){
   if(!precisaPixCnpj()){
     atualizarPixConta();atualizarBadgeSininho();
-    toast('Patrões e o administrador não precisam colocar Pix CNPJ no perfil. Vocês só veem o Pix dos funcionários.');
+    toast('Patrões não precisam colocar Pix CNPJ no perfil. Vocês só veem e copiam o Pix dos funcionários.');
     return false;
   }
   const campo=$(campoId),msg=msgId?$(msgId):null;
@@ -2828,9 +2847,18 @@ function valorDiariaSemanaPessoa(p){
   }
   return 0;
 }
+function faltaDiariaPessoa(p){
+  if(p&&p.falta_diaria!==undefined&&p.falta_diaria!==null)
+    return Math.round((Number(p.falta_diaria)||0)*100)/100;
+  return p&&p.diaria_paga?0:valorDiariaSemanaPessoa(p);
+}
 function totalPagarPessoa(p){
+  // v100: devendo/faltando = falta dos cortes pagáveis + falta da
+  // diária/semana (a já paga não entra de novo).
+  if(p&&p.falta_total!==undefined&&p.falta_total!==null)
+    return Math.round((Number(p.falta_total)||0)*100)/100;
   return Math.round(((Number(p.falta_cortes)||0)
-    +valorDiariaSemanaPessoa(p))*100)/100;
+    +faltaDiariaPessoa(p))*100)/100;
 }
 function valorFormatoBanco(v){return Number(v||0).toFixed(2).replace('.',',');}
 window.copiarValorTotalPessoa=(userId,botao)=>{
@@ -2839,11 +2867,11 @@ window.copiarValorTotalPessoa=(userId,botao)=>{
     ?folhaPatroes.people.find(x=>x.user_id===userId):null;
   if(!pessoa)return toast('Não achei esta pessoa na folha agora. Atualize a página.');
   const total=totalPagarPessoa(pessoa);
-  if(!(total>0))return toast(pessoa.full_name+' não tem valor a receber agora (falta dos cortes + diária/semana = R$ 0,00).');
+  if(!(total>0))return toast(pessoa.full_name+' não tem valor a receber agora (devendo/faltando = R$ 0,00).');
   copiarTextoGenerico(valorFormatoBanco(total),botao,
     'Valor total de '+pessoa.full_name+' copiado: '+dinheiro(total)+' ✓ (falta dos cortes '
-    +dinheiro(pessoa.falta_cortes||0)+' + diária/semana separada '
-    +dinheiro(valorDiariaSemanaPessoa(pessoa))+')',
+    +dinheiro(pessoa.falta_cortes||0)+' + falta da diária/semana '
+    +dinheiro(faltaDiariaPessoa(pessoa))+')',
     valorFormatoBanco(total));
   if(botao){const antes=botao.textContent;
     setTimeout(()=>{botao.textContent='Valor copiado ✓';},50);
@@ -2857,13 +2885,15 @@ window.copiarPixPessoa=(userId,botao)=>{
     return toast((pessoa?pessoa.full_name:'Esta pessoa')+' ainda não colocou o Pix CNPJ na Conta.');
   copiarTextoPix(pessoa.pix_cnpj,botao,'Pix de '+pessoa.full_name+' copiado ✓');
 };
-// Aviso de entrada só para funcionário aprovado (costureiro, gerente de
-// produção ou auxiliar). Patrões/João Administrador nunca veem. Antes do
-// prazo, no máximo 1 vez a cada 24 horas por conta/aparelho; a partir de
-// 4 jan 2027 vira cadastro obrigatório para esses funcionários.
+// Aviso de entrada para funcionário aprovado (costureiro, gerente de
+// produção ou auxiliar) e para João Administrador funcionário. Patrões
+// nunca veem. Popup no máximo 1 vez a cada 24 horas até salvar; salvou
+// Pix válido, para imediatamente. A partir de 4 jan 2027 vira cadastro
+// obrigatório para os funcionários (o administrador continua no popup
+// de 24 horas, sem travar a administração do aplicativo).
 function mostrarAvisoPixEntrada(){
-  if(!pixFaltando()||podePatroes())return;
-  const obrigatorio=hojeSaoPaulo()>=PIX_PRAZO;
+  if(!pixFaltando())return;
+  const obrigatorio=!ehDono()&&hojeSaoPaulo()>=PIX_PRAZO;
   if($('modalFundo')&&$('modalFundo').style.display==='flex')return;
   const agora=Date.now();
   const ultimo=Math.max(_avisoPixUltimoMostradoEm||0,lerLembretePix());
@@ -2888,7 +2918,7 @@ function mostrarAvisoPixEntrada(){
     return;
   }
   modal(`<h2>💸 Coloque seu Pix CNPJ</h2>
-    <p style="margin-top:8px;font-size:17px">Coloque sua chave Pix de <b>CNPJ</b> <b>antes do dia 4 de janeiro de 2027</b> e antes do dia do pagamento, para os Patrões copiarem e pagarem você. Depois do dia 4, o pagamento <b>não será feito por CPF</b> e o Pix CNPJ passa a ser obrigatório para continuar.</p>
+    <p style="margin-top:8px;font-size:17px">Coloque sua chave Pix de <b>CNPJ</b> <b>antes do dia 4 de janeiro de 2027</b> e antes do dia do pagamento, para os Patrões copiarem e pagarem você.${ehDono()?' Como administrador funcionário, seu Pix aparece para os Patrões em Funcionários/ficha igual ao dos outros.':' Depois do dia 4, o pagamento <b>não será feito por CPF</b> e o Pix CNPJ passa a ser obrigatório para continuar.'}</p>
     <div class="acoes"><button class="btn sec" id="btnPixLembrar24h" type="button">Lembrar daqui 24 horas</button><button class="btn" id="btnPixIrConta" type="button">Ir para Conta</button></div>`);
   $('btnPixLembrar24h').onclick=()=>{gravarLembretePix(Date.now());fecharModal();
     toast('Tudo bem. Lembro de novo daqui a 24 horas.');};
@@ -3352,6 +3382,15 @@ function contextoIA(){
       const resumoPag=meuResumoPagamentoSemana();
       ctx.meu_recebido_cortes=Number(resumoPag.recebido.toFixed(2));
       ctx.meu_falta_receber_cortes=Number(resumoPag.falta.toFixed(2));
+      ctx.meu_proximo_fila_nao_pagavel=Number((resumoPag.fila||0).toFixed(2));
+      ctx.meus_cortes_pagamento=cortes.map(c=>({titulo:c.title,
+        status:ROTULO_STATUS[statusDoCorte(c)],
+        meu_pagamento:meuPagoCorte(c)?'pago para mim'
+          :statusDoCorte(c)==='proximo'?'próximo da fila, ainda não pagável'
+          :'falta eu receber',
+        meu_valor:Number(ganhoDoCorte(c).preTotal.toFixed(2))}));
+      ctx.minha_diaria_semana={valor:Number(valorMinhaDiariaSemana().toFixed(2)),
+        paga:!!(minhaDiariaSemana()&&minhaDiariaSemana().paid)};
       if(ajustes.pay_type==='peca'){
         ctx.meu_valor_por_peca=valorPecaSalvo?Number(ajustes.piece_value||0):0.40;
         ctx.valor_peca_salvo=!!valorPecaSalvo;
@@ -3372,7 +3411,11 @@ function contextoIA(){
     ctx.pagamento_equipe={
       cortes:(folhaPatroes.cuts||[]).filter(x=>semana&&x.week_id===semana.id)
         .map(x=>({titulo:x.title,pecas:x.pecas,total_equipe:Number(x.total_equipe||0),
-          pagamento:(()=>{const local=cortes.find(c=>c.id===x.cut_id);return local?estadoPagamentoCorte(local):(x.paid?'pago':'a receber');})(),
+          recebido_equipe:Number(x.recebido_equipe||0),
+          falta_equipe:Number(x.falta_equipe||0),
+          funcionarios_pagos:Number(x.paid_people||0),
+          funcionarios_elegiveis:Number(x.eligible_people||0),
+          pagamento:(()=>{const local=cortes.find(c=>c.id===x.cut_id);return local?estadoPagamentoCorte(local):(x.paid?'pago':x.partial_paid?'pago parcial':'a receber');})(),
           confirmado_por:x.paid_by_name||null,pago_em:x.paid_at||null})),
       salarios_equipe:(folhaPatroes.people||[]).map(x=>({
         nome:x.full_name,categoria:(x.administrador||(x.user_id===eu.id&&ehDono()))?'Administrador':rotuloCategoria(x.category),
@@ -3381,7 +3424,15 @@ function contextoIA(){
         ganho_cortes:Number(x.ganho_cortes||0),
         recebido_cortes:Number(x.recebido_cortes||0),
         falta_cortes:Number(x.falta_cortes||0),
+        devendo_faltando_total:Number(x.falta_total??totalPagarPessoa(x)),
+        cortes_pagos:(x.cortes_detalhe||[]).filter(d=>d.paid).map(d=>d.title),
+        cortes_faltando:(x.cortes_detalhe||[])
+          .filter(d=>!d.paid&&d.status!=='proximo').map(d=>d.title),
+        cortes_proximo_fila_nao_pagavel:(x.cortes_detalhe||[])
+          .filter(d=>!d.paid&&d.status==='proximo').map(d=>d.title),
         diaria_semana_separada:Number(x.valor_diaria_semana||0),
+        diaria_semana_paga:!!x.diaria_paga,
+        falta_diaria_semana:Number(faltaDiariaPessoa(x)),
         ganho_semana:Number(x.ganho_semana||0)})),
       diaria_semana_total_separada:Number(folhaPatroes.diaria_semana_total||0)};
   }
@@ -4401,7 +4452,7 @@ async function carregarTudo(silencioso){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
     }else semana=await garantirSemana();
     const consultar=async()=>{
-      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv]=await Promise.all([
+      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
@@ -4425,7 +4476,13 @@ async function carregarTudo(silencioso){
         podePatroes()?sb.rpc('patroes_contas_funcionarios'):Promise.resolve({data:null}),
         podeEditarCortes()?sb.from('cut_carryover_decisions')
           .select('cut_id,from_week_id,to_week_id,decision,decided_by,decided_at')
-          .order('decided_at',{ascending:false}).limit(3000):Promise.resolve({data:[]})
+          .order('decided_at',{ascending:false}).limit(3000):Promise.resolve({data:[]}),
+        // v100: individuais (RLS: Patrões/João todos; resto só o próprio).
+        // Sem o SQL v100 a consulta erra e a tela usa o pagamento de equipe.
+        sb.from('cut_person_payments').select('cut_id,user_id,paid,amount,paid_at,paid_by,updated_at')
+          .order('updated_at',{ascending:false}).limit(6000),
+        sb.from('week_person_payments').select('week_id,user_id,paid,amount,needs_review,paid_at,paid_by,updated_at')
+          .order('updated_at',{ascending:false}).limit(3000)
       ]);
       if(c.error){ // banco antigo sem status/ordem/cut_date: lista básica continua abrindo
         c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,created_by,created_at')
@@ -4436,9 +4493,9 @@ async function carregarTudo(silencioso){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
           .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}).limit(160);
       }
-      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv];
+      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw];
     };
-    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv]=await consultar();
+    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
     const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
@@ -4446,7 +4503,7 @@ async function carregarTudo(silencioso){
       // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
       semana=semanaReal;
       try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
-      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv]=await consultar();
+      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw]=await consultar();
       semanasTodas=sw.data||[];
     }else if(semanaReal)semana=semanaReal;
     else if(!semana.goal)semana=await garantirSemana();
@@ -4476,6 +4533,11 @@ async function carregarTudo(silencioso){
     if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};
     if(pg&&pg.error){const pg2=await sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,updated_by,updated_at').order('updated_at',{ascending:false}).limit(3000);pg=pg2;}
     pagamentos={};((pg&&pg.data)||[]).forEach(x=>pagamentos[x.cut_id]=x);
+    pagamentoIndividualDisponivel=!!(pp&&!pp.error&&pw&&!pw.error);
+    pagamentosPessoas={};((pp&&!pp.error&&pp.data)||[])
+      .forEach(x=>pagamentosPessoas[x.cut_id+'|'+x.user_id]=x);
+    pagamentosSemanaPessoas={};((pw&&!pw.error&&pw.data)||[])
+      .forEach(x=>pagamentosSemanaPessoas[x.week_id+'|'+x.user_id]=x);
     decisoesVirada=(dv&&!dv.error&&dv.data)||[];
     avisosValor=(av&&av.data)||[];
     if(podePatroes()){
@@ -4574,6 +4636,8 @@ function ligarRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_bonus'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_absences'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'cut_payments'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'cut_person_payments'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'week_person_payments'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'salary_edit_notices'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'private_settings'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
@@ -4791,29 +4855,84 @@ function ganhoDoCorte(c,pecasInformadas){
     valorFaltaTotal:Number(falta.valorTotal||0),preTotal:base+bonusDividido+extraFalta};
 }
 function pagamentoDoCorte(c){return pagamentos[c&&c.id]||null;}
-function cortePago(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid);}
-function corteTravadoPago(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid&&p.locked);}
-function cortePagoDesbloqueado(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid&&!p.locked);}
-function cortePrecisaConferir(c){const p=pagamentoDoCorte(c);return !!(p&&p.paid&&p.needs_review);}
+// v100: pagamento individual pessoa x corte. cortePago() continua sendo
+// a EQUIPE completa (todos os elegíveis por peça receberam). Pagamento
+// de uma pessoa só é parcial: não marca os outros nem mostra o corte
+// como pago para quem ainda não recebeu. Qualquer pagamento trava a
+// edição até Patrões/João desbloquearem (conferir diferença ao editar).
+function pagamentoPessoaCorte(cutId,userId){
+  return pagamentosPessoas[cutId+'|'+userId]||null;
+}
+function pessoaRecebeuCorte(cutId,userId){
+  const linha=pagamentoPessoaCorte(cutId,userId);
+  if(linha)return !!linha.paid;
+  // Sem SQL v100/sem linha: vale o pagamento de equipe antigo.
+  if(!pagamentoIndividualDisponivel)return !!(pagamentos[cutId]&&pagamentos[cutId].paid);
+  return false;
+}
+function meuPagoCorte(c){return !!(c&&eu&&pessoaRecebeuCorte(c.id,eu.id));}
+function cortePago(c){
+  const p=pagamentoDoCorte(c);
+  if(!(p&&p.paid))return false;
+  // Funcionário aprovado depois do pagamento de equipe ainda não
+  // recebeu: para Patrões/João o corte volta a parcial, não completo.
+  const f=typeof folhaDoCorte==='function'?folhaDoCorte(c):null;
+  if(f&&Number(f.eligible_people||0)>0
+     &&Number(f.paid_people||0)<Number(f.eligible_people||0))return false;
+  return true;
+}
+function corteComPagamento(c){
+  if(!c)return false;
+  const pg=pagamentoDoCorte(c);
+  // Travado/conferir só nasce de pagamento registrado: gerente e
+  // funcionário percebem a trava sem ver quem recebeu nem valor.
+  if(pg&&(pg.locked||pg.needs_review))return true;
+  if(cortePago(c))return true;
+  const f=typeof folhaDoCorte==='function'?folhaDoCorte(c):null;
+  if(f&&Number(f.paid_people||0)>0)return true;
+  return Object.values(pagamentosPessoas)
+    .some(x=>x.cut_id===c.id&&x.paid);
+}
+function corteParcial(c){return corteComPagamento(c)&&!cortePago(c);}
+function corteTravadoPago(c){const p=pagamentoDoCorte(c);return !!(p&&p.locked&&corteComPagamento(c));}
+function cortePagoDesbloqueado(c){const p=pagamentoDoCorte(c);return !!(corteComPagamento(c)&&!(p&&p.locked));}
+function cortePrecisaConferir(c){const p=pagamentoDoCorte(c);return !!(p&&p.needs_review&&corteComPagamento(c));}
 function estadoPagamentoCorte(c){
-  if(!cortePago(c))return 'a receber';
+  if(!corteComPagamento(c))return 'a receber';
   if(cortePrecisaConferir(c))return 'pago, conferir diferença';
+  if(corteParcial(c))return podePatroes()
+    ?'pago parcial (nem todos receberam)'
+    :'a receber (equipe ainda não completa)';
   return corteTravadoPago(c)?'pago e travado':'pago desbloqueado';
+}
+function minhaDiariaSemana(){
+  if(!semana||!eu)return null;
+  return pagamentosSemanaPessoas[semana.id+'|'+eu.id]||null;
+}
+function valorMinhaDiariaSemana(){
+  if(!ajustes)return 0;
+  if(ajustes.pay_type==='diaria')return Math.round((Number(ajustes.daily_value)||0)*6*100)/100;
+  if(ajustes.pay_type==='semana')return Math.round((Number(ajustes.weekly_value)||0)*100)/100;
+  if(ehAuxiliar()){
+    if((Number(ajustes.weekly_value)||0)>0)return Math.round(Number(ajustes.weekly_value)*100)/100;
+    return Math.round((Number(ajustes.daily_value)||0)*6*100)/100;
+  }
+  return 0;
 }
 function nomePessoaPagamento(id,padrao){
   const pessoa=perfisCache[id]||autoresRecado[id]||usuarios.find(x=>x.id===id);
   return pessoa&&pessoa.full_name?pessoa.full_name:(padrao||'Patrões');
 }
 function htmlAvisoTravaPago(c){
-  if(!cortePago(c))return '';
-  if(cortePrecisaConferir(c))return `<div class="aviso-trava-pago conferir" role="status"><b>⚠ Pago · conferir diferença</b><br>Este corte já estava pago e teve edição que pode mudar o valor${pagamentoDoCorte(c).review_reason?' ('+esc(pagamentoDoCorte(c).review_reason)+')':''}. Patrões ou o administrador precisam conferir e <b>reconfirmar e travar</b>, ou <b>desfazer o pagamento</b>.${podePatroes()?`<div class="acoes"><button class="btn verde" type="button" onclick="reconfirmarPagamentoCorte('${c.id}')">Conferi: reconfirmar e travar</button><button class="btn sec" type="button" onclick="desfazerPagamentoCorte('${c.id}')">Desfazer pagamento</button></div>`:''}</div>`;
-  if(corteTravadoPago(c))return `<div class="aviso-trava-pago" role="status"><b>🔒 Pago/travado</b><br>Nome, pacotes, status, bônus, faltas, passar resto e apagar estão travados. ${podePatroes()?'Para editar, desbloqueie primeiro.':ehGerente()?'Gerente não desbloqueia: peça aos Patrões ou ao administrador.':'Só Patrões ou o administrador desbloqueiam.'}${podePatroes()?`<div class="acoes"><button class="btn" type="button" onclick="desbloquearCortePago('${c.id}')">🔓 Desbloquear corte</button></div>`:''}</div>`;
-  return `<div class="aviso-trava-pago" role="status"><b>🔓 Pago desbloqueado</b><br>O pagamento continua registrado. Editar pacote, bônus, falta ou valor marca <b>conferir diferença</b> até Patrões ou o administrador reconfirmarem e travarem, ou desfazerem o pagamento.${podePatroes()?`<div class="acoes"><button class="btn verde" type="button" onclick="reconfirmarPagamentoCorte('${c.id}')">Reconfirmar e travar</button></div>`:''}</div>`;
+  if(!corteComPagamento(c))return '';
+  if(cortePrecisaConferir(c))return `<div class="aviso-trava-pago conferir" role="status"><b>⚠ Pago · conferir diferença</b><br>Este corte já tinha pagamento (individual ou da equipe) e teve edição que pode mudar o valor${pagamentoDoCorte(c).review_reason?' ('+esc(pagamentoDoCorte(c).review_reason)+')':''}. Patrões ou o administrador precisam conferir e <b>reconfirmar e travar</b>, ou <b>desfazer o pagamento</b>.${podePatroes()?`<div class="acoes"><button class="btn verde" type="button" onclick="reconfirmarPagamentoCorte('${c.id}')">Conferi: reconfirmar e travar</button><button class="btn sec" type="button" onclick="desfazerPagamentoCorte('${c.id}')">Desfazer pagamento</button></div>`:''}</div>`;
+  if(corteTravadoPago(c))return `<div class="aviso-trava-pago" role="status"><b>🔒 ${corteParcial(c)?'Pagamento parcial · travado':'Pago/travado'}</b><br>${corteParcial(c)?(podePatroes()?'Alguém já recebeu este corte e a equipe ainda não está completa. ':'Pagamento já registrado neste corte e a equipe ainda não está completa. '):''}Nome, pacotes, status, bônus, faltas, passar resto e apagar estão travados. ${podePatroes()?'Para editar, desbloqueie primeiro.':ehGerente()?'Gerente não desbloqueia: peça aos Patrões ou ao administrador.':'Só Patrões ou o administrador desbloqueiam.'}${podePatroes()?`<div class="acoes"><button class="btn" type="button" onclick="desbloquearCortePago('${c.id}')">🔓 Desbloquear corte</button></div>`:''}</div>`;
+  return `<div class="aviso-trava-pago" role="status"><b>🔓 ${corteParcial(c)?'Pagamento parcial desbloqueado':'Pago desbloqueado'}</b><br>O pagamento continua registrado. Editar pacote, bônus, falta ou valor marca <b>conferir diferença</b> até Patrões ou o administrador reconfirmarem e travarem, ou desfazerem o pagamento.${podePatroes()?`<div class="acoes"><button class="btn verde" type="button" onclick="reconfirmarPagamentoCorte('${c.id}')">Reconfirmar e travar</button></div>`:''}</div>`;
 }
 function bloqueioCortePago(c,acao){
   if(!corteTravadoPago(c))return false;
   modal(`<h2>🔒 Corte pago e travado</h2>
-    <p style="margin-top:8px">“${esc(c.title)}” já foi pago. ${esc(acao||'Editar')} está travado para não mudar a conta depois do pagamento.</p>
+    <p style="margin-top:8px">“${esc(c.title)}” já tem pagamento registrado (individual ou da equipe). ${esc(acao||'Editar')} está travado para não mudar a conta depois do pagamento.</p>
     <p style="margin-top:8px">${podePatroes()?'Desbloqueie para editar. O pagamento continua registrado; se mexer em dado que afeta valor, fica conferir diferença até reconfirmar ou desfazer.':'Gerente não desbloqueia. Peça aos Patrões ou ao administrador desbloquear em Funções do patrão.'}</p>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Entendi</button>
     ${podePatroes()?`<button class="btn" type="button" onclick="desbloquearCortePago('${c.id}')">🔓 Desbloquear corte</button>`:''}</div>`);
@@ -4834,13 +4953,49 @@ function quemConfirmouPagamento(c){
   return pessoa&&pessoa.full_name?pessoa.full_name:'Patrões';
 }
 function seloPagamento(c){
-  if(!cortePago(c))return '<span class="etiqueta a-receber">A receber</span>';
+  // Funcionário por peça vê o PRÓPRIO estado; Patrões veem a equipe
+  // (completo/parcial); gerente vê só equipe completa ou a receber,
+  // sem pagamento individual dos outros.
+  if(!podePatroes()&&!ehAuxiliar()&&ajustes&&ajustes.pay_type==='peca'){
+    if(statusDoCorte(c)==='proximo'&&!meuPagoCorte(c))
+      return '<span class="etiqueta a-receber">Próximo da fila · ainda não pagável</span>';
+    return meuPagoCorte(c)
+      ?'<span class="etiqueta pago">Pago ✓ para você</span>'
+      :'<span class="etiqueta a-receber">Falta receber</span>';
+  }
+  if(!corteComPagamento(c))return '<span class="etiqueta a-receber">A receber</span>';
   if(cortePrecisaConferir(c))return '<span class="etiqueta conferir">⚠ Pago · conferir diferença</span>';
+  if(corteParcial(c))return podePatroes()
+    ?'<span class="etiqueta desbloqueado">Pago parcial</span>'
+    :'<span class="etiqueta a-receber">A receber</span>';
   if(corteTravadoPago(c))return '<span class="etiqueta travado">🔒 Pago/travado</span>';
   return '<span class="etiqueta desbloqueado">🔓 Pago desbloqueado</span>';
 }
 function textoPagamentoCorte(c){
   const p=pagamentoDoCorte(c);
+  if(!podePatroes()&&!ehAuxiliar()&&ajustes&&ajustes.pay_type==='peca'){
+    if(meuPagoCorte(c)){
+      const linha=pagamentoPessoaCorte(c.id,eu.id);
+      return 'Você já recebeu este corte'
+        +(linha&&linha.paid_at?' em '+dataHoraBR(linha.paid_at):'')
+        +(cortePrecisaConferir(c)?' · ⚠ conferir diferença':'');
+    }
+    if(statusDoCorte(c)==='proximo')
+      return 'Próximo da fila: ainda não é pagável; entra quando estiver em andamento ou finalizado';
+    return 'Falta você receber este corte';
+  }
+  if(!corteComPagamento(c))return 'A receber';
+  if(corteParcial(c)){
+    if(!podePatroes())return 'Equipe ainda não completa neste corte'
+      +(corteTravadoPago(c)?' · 🔒 travado para edição':'');
+    const f=folhaDoCorte(c);
+    return 'Pago parcial: '+(f?Number(f.paid_people||0)+' de '
+      +Number(f.eligible_people||0)+' funcionários receberam':'nem todos receberam')
+      +(f&&f.falta_equipe!==undefined?' · falta da equipe '+dinheiro(f.falta_equipe):'')
+      +(cortePrecisaConferir(c)?' · ⚠ conferir diferença'
+        :corteTravadoPago(c)?' · 🔒 travado para edição'
+        :' · 🔓 desbloqueado para edição');
+  }
   if(!p||!p.paid)return 'A receber';
   let texto='Pago em '+dataHoraBR(p.paid_at)+' · confirmado por '+quemConfirmouPagamento(c);
   if(cortePrecisaConferir(c))texto+=' · ⚠ conferir diferença depois de edição';
@@ -4851,12 +5006,21 @@ function textoPagamentoCorte(c){
   return texto;
 }
 function meuResumoPagamentoSemana(){
-  if(!ajustes||ajustes.pay_type!=='peca'||ehAuxiliar())
-    return{ganho:meuGanhoSemana(),recebido:0,falta:0,porCorte:false};
-  let ganho=0,recebido=0;
+  if(!ajustes||ajustes.pay_type!=='peca'||ehAuxiliar()){
+    const valor=valorMinhaDiariaSemana();
+    const paga=!!(minhaDiariaSemana()&&minhaDiariaSemana().paid);
+    return{ganho:meuGanhoSemana(),recebido:paga?valor:0,
+      falta:paga?0:valor,fila:0,porCorte:false,diariaPaga:paga};
+  }
+  // v100: recebido/falta são os MEUS (individual). Próximo da fila fica
+  // separado: ainda não pagável, não entra no que está devendo agora.
+  let ganho=0,recebido=0,falta=0,fila=0;
   cortes.forEach(c=>{const v=ganhoDoCorte(c).preTotal;ganho+=v;
-    if(cortePago(c))recebido+=v;});
-  return{ganho,recebido,falta:Math.max(0,ganho-recebido),porCorte:true};
+    if(meuPagoCorte(c))recebido+=v;
+    else if(statusDoCorte(c)==='proximo')fila+=v;
+    else falta+=v;});
+  const r=v=>Math.round(v*100)/100;
+  return{ganho:r(ganho),recebido:r(recebido),falta:r(falta),fila:r(fila),porCorte:true};
 }
 function folhaDoCorte(c){
   if(!folhaPatroes||!Array.isArray(folhaPatroes.cuts))return null;
@@ -4866,10 +5030,23 @@ function totalEquipeDoCorte(c){
   const f=folhaDoCorte(c);
   return f?Number(f.total_equipe||0):null;
 }
-// v89: pagamento dos Patrões. Corte pago fica com a caixinha marcada como
-// já pago, mas nunca entra em "Selecionado agora" nem pode pagar de novo.
-// Só corte não pago em andamento ou finalizado pode ser selecionado agora
-// e entra em "Falta pagar"; próximo da fila entra quando andar/concluir.
+function recebidoEquipeDoCorte(c){
+  const f=folhaDoCorte(c);
+  if(!f)return null;
+  return f.recebido_equipe!==undefined?Number(f.recebido_equipe||0)
+    :(cortePago(c)?Number(f.total_equipe||0):0);
+}
+function faltaEquipeDoCorte(c){
+  const f=folhaDoCorte(c);
+  if(!f)return null;
+  if(f.falta_equipe!==undefined)return Number(f.falta_equipe||0);
+  return cortePago(c)?0:Number(f.total_equipe||0);
+}
+// v89/v100: pagamento da equipe. Corte com equipe completa fica marcado
+// e fora de "Selecionado agora". Corte parcial continua selecionável:
+// confirmar pela equipe paga só quem falta, sem duplicar quem já
+// recebeu. Só em andamento/finalizado entra em "Falta pagar"; próximo
+// da fila entra quando andar/concluir.
 function cortePagavelAgora(c){
   return !cortePago(c)&&['andamento','finalizado'].includes(statusDoCorte(c));
 }
@@ -4877,19 +5054,21 @@ function resumoPagamentoPatroes(){
   const pagos=cortes.filter(cortePago);
   const falta=cortes.filter(cortePagavelAgora);
   const selecionados=falta.filter(c=>cortesSelecionadosPagamento.has(c.id));
-  const totalDe=lista=>{
+  const somaFolha=(lista,funcao)=>{
     if(podePatroes()&&!folhaPatroes)return null;
     let total=0;
     for(const c of lista){
-      const v=totalEquipeDoCorte(c);
+      const v=funcao(c);
       if(v===null||!Number.isFinite(v))return null;
       total+=v;
     }
     return Math.round(total*100)/100;
   };
   return {pagos,falta,selecionados,
-    jaPago:totalDe(pagos),faltaPagar:totalDe(falta),
-    selecionadoAgora:selecionados.length?totalDe(selecionados):0};
+    jaPago:somaFolha(cortes,recebidoEquipeDoCorte),
+    faltaPagar:somaFolha(falta,faltaEquipeDoCorte),
+    selecionadoAgora:selecionados.length
+      ?somaFolha(selecionados,faltaEquipeDoCorte):0};
 }
 function textoTotalPagamento(valor){
   return valor===null?'indisponível':dinheiro(valor);
@@ -6405,11 +6584,13 @@ function dadosHistorico(){
   const recebidoSemana=(lista,w)=>{
     if(ehPatroes()){
       if(!folhaPatroes||!Array.isArray(folhaPatroes.cuts))return 0;
-      return folhaPatroes.cuts.filter(x=>x.week_id===w.id&&x.paid)
-        .reduce((s,x)=>s+Number(x.total_equipe||0),0);
+      return folhaPatroes.cuts.filter(x=>x.week_id===w.id)
+        .reduce((s,x)=>s+(x.recebido_equipe!==undefined
+          ?Number(x.recebido_equipe||0)
+          :(x.paid?Number(x.total_equipe||0):0)),0);
     }
     if(!ajustes||ajustes.pay_type!=='peca'||ehAuxiliar())return 0;
-    return lista.filter(cortePago)
+    return lista.filter(c=>meuPagoCorte(c))
       .reduce((s,c)=>s+ganhoDoCorte(c,porCorte[c.id]||0).preTotal,0);
   };
   return [...semanasTodas].sort((a,b)=>chaveOrdemSemana(a)-chaveOrdemSemana(b)).map(w=>{
@@ -6457,7 +6638,11 @@ function desenharHistorico(){
         ${ehRecorde?'<div class="hist-detalhe"><b>Recorde da equipe no mês</b></div>':''}
         <div class="hist-detalhe">${estado}${w.locked?' · travada':''}${escolha}${w.goal?' · meta '+w.goal.toLocaleString('pt-BR'):''}</div>
         <div class="hist-detalhe">${ehPatroes()?'Já pago à equipe':'Meu recebido'}: <b>${dinheiro(w.recebido||0)}</b> · ${ehPatroes()?'Falta pagar':'Falta receber'}: <b>${dinheiro(w.falta||0)}</b></div>
-        <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>esc(c.title)+' ('+(cortePago(c)?'Pago ✓':'A receber')+')').join(' · '):'Nenhum corte lançado.'}</div>
+        <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>esc(c.title)+' ('+(ehPatroes()
+          ?(cortePago(c)?'Equipe paga ✓':corteParcial(c)?'Pago parcial':'A receber')
+          :(ajustes&&ajustes.pay_type==='peca'&&!ehAuxiliar()
+            ?(meuPagoCorte(c)?'Você recebeu ✓':statusDoCorte(c)==='proximo'?'Próximo da fila · ainda não pagável':'Falta você receber')
+            :(cortePago(c)?'Pago ✓':'A receber')))+')').join(' · '):'Nenhum corte lançado.'}</div>
         <button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button></div>`;
     }).join('');
     return `<div class="hist-mes"><div class="hist-mes-cab"><h3>${MESES[m.month-1]} ${m.year}</h3>
@@ -6475,29 +6660,32 @@ function htmlPagamentoCortes(){
   const diaria=folhaPatroes?Number(folhaPatroes.diaria_semana_total||0):0;
   return `<div class="card pagamento-card"><h2>${podePatroes()?'Pagamento dos cortes · Patrões':'Organizar pagamento dos cortes'}</h2>
     <p class="pequeno-txt">${podePatroes()
-      ?'Corte já pago fica com a caixinha marcada e soma em <b>Já pago</b>, mas não entra em <b>Selecionado agora</b> nem pode pagar de novo. Selecione um, dois, vários ou todos os cortes <b>em andamento ou finalizados</b> que vão pagar agora; <b>Falta pagar</b> soma esses cortes ainda não pagos. Próximo da fila entra quando estiver em andamento ou finalizado. Confirmar trava só os selecionados.'
-      :'Você pode organizar e marcar pago corte em andamento ou finalizado; ao confirmar, o corte trava. Corte já pago fica com a caixinha marcada. Gerente não desbloqueia, não reconfirma e não desfaz pagamento: isso é só Patrões ou administrador. Salário e total da equipe continuam só com Patrões e o administrador.'}</p>
+      ?'Pagamento é <b>por funcionário separado</b> em Funcionários (caixinha Pago na semana de cada pessoa). Aqui, confirmar pela equipe paga <b>quem ainda falta</b> nos cortes selecionados, sem duplicar quem já recebeu. Corte com equipe completa fica marcado e fora de <b>Selecionado agora</b>; corte parcial mostra recebido e falta da equipe. <b>Falta pagar</b> soma só o que falta nos cortes em andamento/finalizados. Próximo da fila entra quando estiver em andamento ou finalizado.'
+      :'Você pode organizar e marcar pago corte em andamento ou finalizado; ao confirmar, o corte trava. Gerente não vê salário nem pagamento individual dos outros, não desbloqueia, não reconfirma e não desfaz: isso é só Patrões ou administrador.'}</p>
     <div class="acoes">
       <button class="btn sec" type="button" onclick="selecionarPagamentos(true)">Selecionar todos em andamento/finalizados</button>
       <button class="btn sec" type="button" onclick="selecionarPagamentos(false)">Limpar seleção</button>
     </div>
     <div class="pagamento-lista">${cortes.length?cortes.map(c=>{
       const pago=cortePago(c),pagavel=cortePagavelAgora(c),total=totalEquipeDoCorte(c);
+      const parcial=corteParcial(c),comPagamento=corteComPagamento(c);
       const marcado=pago||(pagavel&&cortesSelecionadosPagamento.has(c.id));
       return `<div class="pagamento-corte">
         <input type="checkbox" data-pagamento-corte="${c.id}"
           ${marcado?'checked':''} ${pago||!pagavel?'disabled':''}
           onchange="alternarSelecaoPagamento('${c.id}',this.checked)"
-          aria-label="${pago?'Já pago: ':pagavel?'Selecionar para pagar: ':'Ainda não pagável: '}${esc(c.title)}">
+          aria-label="${pago?'Equipe completa já paga: ':parcial?'Selecionar para pagar quem falta: ':pagavel?'Selecionar para pagar: ':'Ainda não pagável: '}${esc(c.title)}">
         <div><div class="nome">${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</div>
         <div class="detalhe">${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças selecionadas
-          ${podePatroes()?(total!==null?' · total da equipe <b>'+dinheiro(total)+'</b>':' · total da equipe <b>indisponível até carregar salários</b>'):''}
+          ${podePatroes()?(total!==null?' · total da equipe <b>'+dinheiro(total)+'</b>'
+            +(parcial?' · já recebido <b>'+dinheiro(recebidoEquipeDoCorte(c)||0)+'</b> · falta da equipe <b>'+dinheiro(faltaEquipeDoCorte(c)||0)+'</b>':'')
+            :' · total da equipe <b>indisponível até carregar salários</b>'):''}
           <br>${esc(textoPagamentoCorte(c))}
           ${!pago&&!pagavel?'<br>Próximo da fila: entra em <b>Falta pagar</b> e pode selecionar quando estiver em andamento ou finalizado.':''}</div>
-        ${pago?htmlAvisoTravaPago(c):''}
-        ${pago&&podePatroes()?`<button class="btn pequeno sec" type="button" style="margin-top:8px"
-          onclick="desfazerPagamentoCorte('${c.id}')">Desfazer pagamento e destravar</button>`:''}
-        ${pago&&!podePatroes()?'<div class="detalhe" style="margin-top:8px">Desbloquear, reconfirmar ou desfazer: só Patrões ou o administrador.</div>':''}
+        ${comPagamento?htmlAvisoTravaPago(c):''}
+        ${comPagamento&&podePatroes()?`<button class="btn pequeno sec" type="button" style="margin-top:8px"
+          onclick="desfazerPagamentoCorte('${c.id}')">Desfazer pagamento de todos e destravar</button>`:''}
+        ${comPagamento&&!podePatroes()?'<div class="detalhe" style="margin-top:8px">Desbloquear, reconfirmar ou desfazer: só Patrões ou o administrador.</div>':''}
         </div></div>`;}).join('')
       :'<p>Nenhum corte nesta semana ainda.</p>'}</div>
     ${podePatroes()?`<div class="pagamento-totais">
@@ -6508,7 +6696,7 @@ function htmlPagamentoCortes(){
         <div class="val">${textoTotalPagamento(resumo.faltaPagar)}</div></div>
     </div>
     ${folhaIndisponivel?'<p class="pequeno-txt" style="margin-top:10px"><b>Totais indisponíveis:</b> os salários ainda não carregaram, então não mostro R$ 0,00 como se fosse a conta. Carregue os salários para conferir Já pago e Falta pagar.</p>':''}
-    ${diaria>0?`<p class="pequeno-txt" style="margin-top:10px">Diária/semana de quem recebe assim fica separada dos cortes: <b>${dinheiro(diaria)}</b> nesta semana. Marcar um corte como pago não marca a diária/semana como paga.</p>`:''}`:''}
+    ${diaria>0?`<p class="pequeno-txt" style="margin-top:10px">Diária/semana fica separada dos cortes: <b>${dinheiro(diaria)}</b> nesta semana, com caixinha própria de cada funcionário em Funcionários. Pagar corte não paga a diária/semana.</p>`:''}`:''}
     <button class="btn bloco verde" type="button" id="btnConfirmarPagamento"
       onclick="confirmarPagamentoSelecionado()" ${selecionados.length&&(!podePatroes()||resumo.selecionadoAgora!==null)?'':'disabled'}>
       Confirmar pagamento de ${selecionados.length} corte${selecionados.length===1?'':'s'}${podePatroes()?' · '+textoTotalPagamento(resumo.selecionadoAgora):''}</button>
@@ -6523,7 +6711,7 @@ window.alternarSelecaoPagamento=(id,marcado)=>{
   const corte=cortes.find(c=>c.id===id);
   if(!corte||!cortePagavelAgora(corte)){
     cortesSelecionadosPagamento.delete(id);
-    if(corte&&cortePago(corte))toast('Este corte já está pago e marcado em Já pago. Não entra em Selecionado agora.');
+    if(corte&&cortePago(corte))toast('Equipe completa já paga neste corte. Não entra em Selecionado agora.');
     else if(corte)toast('Próximo da fila ainda não entra em Selecionado agora. Selecione quando estiver em andamento ou finalizado.');
     if(podePatroes())desenharPatrao();else desenharCostureiro();
     return;
@@ -6544,7 +6732,7 @@ async function enviarPagamentoCortes(ids,pago){
     {p_cut_ids:ids,p_paid:!!pago});
   if(error){
     toast(/set_cut_payments|function|schema cache/i.test(error.message||'')
-      ?'Pagamento ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 82.'
+      ?'Pagamento ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 100.'
       :traduzErro(error.message));
     return false;
   }
@@ -6561,14 +6749,16 @@ function dadosConferenciaPagamento(selecionados){
   const ids=new Set(selecionados.map(c=>c.id));
   const linhas=pessoas.map(p=>{
     const detalhe=Array.isArray(p.cortes_detalhe)?p.cortes_detalhe:[];
-    const deste=detalhe.filter(d=>ids.has(d.cut_id));
+    const deste=detalhe.filter(d=>ids.has(d.cut_id)&&!d.paid);
     const valor=deste.reduce((a,d)=>a+Number(d.pretotal||0),0);
     const bonus=deste.reduce((a,d)=>a+Number(d.bonus_share||0),0);
     const faltou=deste.filter(d=>d.faltou).map(d=>d.title);
     return {nome:p.full_name,categoria:p.category,administrador:!!p.administrador,
       valor:Math.round(valor*100)/100,bonus:Math.round(bonus*100)/100,
       falta:Math.round((Number(p.falta_cortes||0)-valor)*100)/100,
-      faltou,diaria:Number(p.valor_diaria_semana||0),pay_type:p.pay_type};
+      faltou,diaria:Number(p.valor_diaria_semana||0),
+      diariaFalta:faltaDiariaPessoa(p),diariaPaga:!!p.diaria_paga,
+      pay_type:p.pay_type};
   });
   const total=Math.round(linhas.reduce((a,l)=>a+l.valor,0)*100)/100;
   return {linhas,total};
@@ -6583,7 +6773,9 @@ function htmlConferenciaPagamento(selecionados){
       +(f&&Number(f.faltaram||0)>0
         ?' · faltaram '+Number(f.faltaram)+' (bônus dividido por '
           +Number(f.participantes||1)+' participantes)':'')
-      +' · equipe '+textoTotalPagamento(totalEquipeDoCorte(c))+'</li>';}).join('');
+      +' · equipe '+textoTotalPagamento(totalEquipeDoCorte(c))
+      +(corteParcial(c)?' · falta da equipe '+textoTotalPagamento(faltaEquipeDoCorte(c)):'')
+      +'</li>';}).join('');
   const pessoasHtml=linhas.map(l=>`<div class="conferencia-pessoa">
       <div class="nome">${esc(l.nome)}</div>
       <div class="detalhe">Neste pagamento: <b>${dinheiro(l.valor)}</b>
@@ -6592,13 +6784,13 @@ function htmlConferenciaPagamento(selecionados){
       ${l.faltou.length?'<br>Faltou em: <b>'+l.faltou.map(esc).join(', ')
         +'</b> — por isso recebe R$ 0,00 nesse corte.':''}
       ${l.diaria>0?'<br>Diária/semana separada (não entra neste pagamento): <b>'
-        +dinheiro(l.diaria)+'</b>':''}</div></div>`).join('');
+        +dinheiro(l.diaria)+'</b> · '+(l.diariaPaga?'já paga ✓':'falta '+dinheiro(l.diariaFalta)):''}</div></div>`).join('');
   return `<h2>🔎 Conferência antes de pagar</h2>
     <p style="margin-top:8px">Confira com calma. <b>Voltar</b> não paga nada; só confirma quando tocar em Confirmar pago.</p>
     <ul class="conferencia-cortes">${cortesHtml}</ul>
     <div class="conferencia-lista">${pessoasHtml||'<p>Folha da equipe ainda não carregou. Atualize e tente de novo.</p>'}</div>
     <div class="linha total"><span>Total da equipe neste pagamento</span><span>${dinheiro(total)}</span></div>
-    <p class="pequeno-txt">Ao confirmar, só os cortes selecionados ficam <b>🔒 Pago/travado</b>. Corte fora da seleção continua <b>A receber</b> e editável. Diária/semana fica separada. Para editar depois, Patrões ou o administrador desbloqueiam; desfazer pagamento também é só deles.</p>
+    <p class="pequeno-txt">Ao confirmar, quem ainda falta nestes cortes fica pago (quem já recebeu não duplica) e os cortes travam. Corte fora da seleção continua como está. Diária/semana fica separada, na caixinha de cada funcionário. Desbloquear ou desfazer é só Patrões ou o administrador.</p>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Voltar sem pagar</button>
     <button class="btn verde" id="mConfirmarPagamento">Confirmar pago ✓</button></div>`;
 }
@@ -6608,13 +6800,13 @@ window.confirmarPagamentoSelecionado=async()=>{
     return bloqueioPop('Só Patrões, administrador ou gerente de produção mexem no pagamento. Obrigado.');
   const resumo=resumoPagamentoPatroes();
   const selecionados=resumo.selecionados;
-  if(!selecionados.length)return toast('Selecione pelo menos um corte em andamento ou finalizado a receber. Corte já pago não entra em Selecionado agora.');
+  if(!selecionados.length)return toast('Selecione pelo menos um corte em andamento ou finalizado com falta a pagar.');
   if(podePatroes()&&resumo.selecionadoAgora===null)
     return toast('Carregue os salários antes de conferir e confirmar: total indisponível não é R$ 0,00.');
   const total=resumo.selecionadoAgora||0;
   const lista=selecionados.map(c=>'<li><b>'+esc(c.title)+'</b> — '
     +pecasSelecionadas(c.id).toLocaleString('pt-BR')+' peças'
-    +(podePatroes()?' · equipe '+textoTotalPagamento(totalEquipeDoCorte(c)):'')+'</li>').join('');
+    +(podePatroes()?' · falta da equipe '+textoTotalPagamento(faltaEquipeDoCorte(c)):'')+'</li>').join('');
   if(podePatroes())modal(htmlConferenciaPagamento(selecionados));
   else modal(`<h2>Confirmar pagamento</h2>
     <p style="margin-top:8px">Marcar como <b>Pago</b> agora, com data e seu nome:</p>
@@ -6629,8 +6821,8 @@ window.confirmarPagamentoSelecionado=async()=>{
     }
     cortesSelecionadosPagamento=new Set();
     fecharModal();
-    toast(selecionados.length===1?'Corte marcado como pago e travado 🔒'
-      :selecionados.length+' cortes marcados como pagos e travados 🔒');
+    toast(selecionados.length===1?'Equipe completa paga neste corte e travado 🔒'
+      :selecionados.length+' cortes com equipe completa paga e travados 🔒');
     carregarTudo(true);
   };
 };
@@ -6669,7 +6861,7 @@ window.desfazerPagamentoCorte=async id=>{
     return bloqueioPop('Só Patrões ou o administrador desfazem pagamento de corte pago. Gerente não desbloqueia nem desfaz. Obrigado.');
   const c=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id);if(!c)return;
   if(!await confirmar('Desfazer pagamento',
-    'Voltar “'+c.title+'” para A receber e destravar? A equipe vai ver a correção e fica registrado no histórico do administrador.',
+    'Voltar “'+c.title+'” para A receber para TODOS (inclusive quem já recebeu individual) e destravar? A equipe vai ver a correção e fica registrado no histórico do administrador.',
     'Desfazer pagamento'))return;
   if(await enviarPagamentoCortes([id],false)){
     fecharModal();
@@ -6686,8 +6878,11 @@ function htmlContasSalario(p){
     else if(!detalhe.length)linhas.push('<div class="conta-corte">Nenhum corte nesta semana ainda.</div>');
     else detalhe.forEach(d=>{
       const pecas=Number(d.pecas||0).toLocaleString('pt-BR');
-      if(d.faltou){linhas.push(`<div class="conta-corte"><span class="conta-titulo">${esc(d.title)}</span> · ${d.paid?'Pago ✓':'A receber'}<br>Faltou neste corte — por isso recebe <b>${dinheiro(0)}</b> neste corte (valor menor na semana; sem peça, bônus nem extra).</div>`);return;}
-      linhas.push(`<div class="conta-corte"><span class="conta-titulo">${esc(d.title)}</span> · ${d.paid?'Pago ✓':'A receber'}<br>
+      const estadoPessoa=d.paid?'Pago ✓ para esta pessoa'
+        :d.status==='proximo'?'Próximo da fila · ainda não pagável'
+        :'Falta pagar para esta pessoa';
+      if(d.faltou){linhas.push(`<div class="conta-corte"><span class="conta-titulo">${esc(d.title)}</span> · ${estadoPessoa}<br>Faltou neste corte — por isso recebe <b>${dinheiro(0)}</b> neste corte (valor menor na semana; sem peça, bônus nem extra).</div>`);return;}
+      linhas.push(`<div class="conta-corte"><span class="conta-titulo">${esc(d.title)}</span> · ${estadoPessoa}<br>
         Peças: ${pecas} × ${dinheiro(d.piece_value_cut||0)} = <b>${dinheiro(d.base||0)}</b><br>
         Bônus: ${pecas} × ${dinheiro(d.bonus_per_piece||0)} ÷ ${Number(d.participantes||1)} participantes = <b>${dinheiro(d.bonus_share||0)}</b>
         ${Number(d.extra||0)>0?`<br>Extra de quem faltou: ${pecas} × ${dinheiro(d.valor_falta||0)} ÷ ${Number(d.participantes||1)} participantes = <b>${dinheiro(d.extra)}</b>`:''}
@@ -6695,13 +6890,13 @@ function htmlContasSalario(p){
     });
     if(detalhe&&detalhe.length)linhas.push(`<div class="conta-corte"><span class="conta-titulo">Semana nos cortes</span><br>
       Peças ${dinheiro(p.base_semana||0)} + bônus ${dinheiro(p.bonus_semana||0)} + extra ${dinheiro(p.extra_semana||0)} = <b>${dinheiro(p.ganho_cortes||0)}</b><br>
-      Recebido <b>${dinheiro(p.recebido_cortes||0)}</b> · falta receber <b>${dinheiro(p.falta_cortes||0)}</b></div>`);
+      Recebido <b>${dinheiro(p.recebido_cortes||0)}</b> · falta receber dos cortes pagáveis <b>${dinheiro(p.falta_cortes||0)}</b>${Number(p.ganho_fila||0)>0?' · próximo da fila ainda não pagável <b>'+dinheiro(p.ganho_fila)+'</b>':''}</div>`);
   }
   if(p.category==='auxiliar')linhas.push('<div class="conta-corte">Auxiliar recebe diária/semana separada, sem bônus de costureiro.</div>');
   if(p.pay_type==='diaria'||(p.category==='auxiliar'&&!(Number(p.weekly_value)>0)))
-    linhas.push(`<div class="conta-corte"><span class="conta-titulo">Diária</span><br>${dinheiro(p.daily_value||0)} × 6 dias = <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b> (separada dos cortes).</div>`);
+    linhas.push(`<div class="conta-corte"><span class="conta-titulo">Diária</span><br>${dinheiro(p.daily_value||0)} × 6 dias = <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b> (separada dos cortes) · ${p.diaria_paga?'paga ✓':'falta pagar <b>'+dinheiro(faltaDiariaPessoa(p))+'</b>'}${p.diaria_conferir?' · ⚠ conferir diferença':''}.</div>`);
   else if(p.pay_type==='semana'||p.category==='auxiliar')
-    linhas.push(`<div class="conta-corte"><span class="conta-titulo">Semana</span><br>Valor da semana = <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b> (separada dos cortes).</div>`);
+    linhas.push(`<div class="conta-corte"><span class="conta-titulo">Semana</span><br>Valor da semana = <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b> (separada dos cortes) · ${p.diaria_paga?'paga ✓':'falta pagar <b>'+dinheiro(faltaDiariaPessoa(p))+'</b>'}${p.diaria_conferir?' · ⚠ conferir diferença':''}.</div>`);
   return linhas.length?`<div class="contas-salario"><div class="conta-titulo">Contas explicadas</div>${linhas.join('')}</div>`:'';
 }
 
@@ -6730,7 +6925,9 @@ function resumoSalarios(lista){
   const soma=campo=>Math.round(lista.reduce((a,p)=>a+(Number(p[campo])||0),0)*100)/100;
   return {quantidade:lista.length,
     totalPagar:Math.round(lista.reduce((a,p)=>a+totalPagarPessoa(p),0)*100)/100,
-    recebido:soma('recebido_cortes'),falta:soma('falta_cortes'),
+    recebido:Math.round(lista.reduce((a,p)=>a+(Number(p.recebido_cortes)||0)
+      +(p.diaria_paga?valorDiariaSemanaPessoa(p):0),0)*100)/100,
+    falta:soma('falta_cortes'),
     diaria:Math.round(lista.reduce((a,p)=>a+valorDiariaSemanaPessoa(p),0)*100)/100,
     ganhoSemana:Math.round(lista.reduce((a,p)=>a+(Number(p.ganho_cortes)||0)
       +valorDiariaSemanaPessoa(p),0)*100)/100};
@@ -6738,13 +6935,13 @@ function resumoSalarios(lista){
 window.filtrarSalariosCargo=cargo=>{
   if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem salários da equipe. Obrigado.');
   filtroSalariosCargo=['todos',...CARGOS_SALARIO.map(c=>c.id)].includes(cargo)?cargo:'todos';
-  if(['aguardando','bloqueados'].includes(resumoFuncionariosModo))resumoFuncionariosModo='aprovados';
   salarioPessoaAberta=null;desenharPatrao();
 };
-// v97: tocar num card de resumo muda a lista de verdade, não é só visual.
+// v97/v100: card de resumo muda a lista de verdade. Aguardando e
+// Bloqueados saíram de Funcionários e foram para Usuários (só João).
 window.tocarResumoFuncionarios=modo=>{
   if(!podePatroes())return bloqueioPop('Só Patrões e o administrador veem salários da equipe. Obrigado.');
-  resumoFuncionariosModo=['contas','aprovados','aguardando','bloqueados','total','recebido','falta'].includes(modo)?modo:'contas';
+  resumoFuncionariosModo=['contas','aprovados','total','recebido','falta'].includes(modo)?modo:'contas';
   salarioPessoaAberta=null;desenharPatrao();
   requestAnimationFrame(()=>{const lista=$('salariosListaFuncionarios');
     if(lista)lista.scrollIntoView({behavior:'smooth',block:'start'});});
@@ -6817,48 +7014,175 @@ function rotuloEstadoConta(c){
   if(c.status==='approved')return 'Aprovado · salário não carregou';
   return 'Conta criada';
 }
-function contasSemSalario(pessoas){
-  const naFolha=new Set((pessoas||[]).map(p=>p.user_id));
-  const ordem={pending:0,blocked:1,rejected:2,approved:3};
-  return (Array.isArray(contasFuncionarios)?contasFuncionarios:[])
-    .filter(c=>c&&c.id&&!naFolha.has(c.id))
-    .sort((a,b)=>((ordem[a.status]??4)-(ordem[b.status]??4))
-      ||String(a.full_name||'').localeCompare(String(b.full_name||''),'pt-BR'));
+// ---------- Pagamento individual por funcionário (v100) ----------
+// Paga cada funcionário separado, pessoa x corte, incluindo João
+// Administrador. Marcar um não marca os outros. A caixinha "Pago na
+// semana" seleciona os cortes pagáveis (em andamento/finalizados)
+// ainda não pagos daquela pessoa na semana de produção segunda-sábado
+// (DEZ/JAN cruzando o mês), com conferência individual. Corte novo em
+// andamento/finalizado reabre a falta de quem não recebeu; próximo da
+// fila é aviso não pagável até andar. Desfazer só Patrões/João, sempre
+// com confirmação. Diária/semana tem caixinha própria separada.
+function estadoPagamentoPessoa(p){
+  const detalhe=Array.isArray(p&&p.cortes_detalhe)?p.cortes_detalhe:[];
+  const pagaveis=detalhe.filter(d=>['andamento','finalizado'].includes(d.status));
+  const pagos=pagaveis.filter(d=>d.paid);
+  const faltando=pagaveis.filter(d=>!d.paid);
+  const fila=detalhe.filter(d=>d.status==='proximo'&&!d.paid);
+  const soma=lista=>Math.round(lista.reduce((a,d)=>a+(Number(d.pretotal)||0),0)*100)/100;
+  const porPeca=!!p&&p.pay_type==='peca'
+    &&['gerente','costureiro'].includes(p.category);
+  return {detalhe,pagaveis,pagos,faltando,fila,porPeca,
+    valorPagos:soma(pagos),valorFaltando:soma(faltando),valorFila:soma(fila),
+    completa:pagaveis.length>0&&faltando.length===0,
+    parcial:pagos.length>0&&faltando.length>0,
+    diariaValor:valorDiariaSemanaPessoa(p),
+    diariaPaga:!!(p&&p.diaria_paga),faltaDiaria:faltaDiariaPessoa(p),
+    devendo:totalPagarPessoa(p)};
 }
-function htmlContasSemSalario(pessoas,filtroStatus=null){
-  if(!Array.isArray(contasFuncionarios))return `<section class="salario-grupo">
-    <h3>Contas aguardando ou bloqueadas</h3>
-    <p class="pequeno-txt">A lista completa de contas ainda não carregou. Avise o Arthur para rodar o SQL da versão 91; por enquanto aparecem só os aprovados com salário, sem inventar valor de ninguém.</p></section>`;
-  const lista=filtroStatus
-    ?(Array.isArray(contasFuncionarios)?contasFuncionarios:[]).filter(c=>c&&c.id&&c.status===filtroStatus)
-      .sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'pt-BR'))
-    :contasSemSalario(pessoas);
-  if(!lista.length)return filtroStatus?`<section class="salario-grupo"><h3>${filtroStatus==='pending'?'Aguardando aprovação':'Bloqueados'} (0)</h3>
-    <p class="pequeno-txt">Nenhuma conta ${filtroStatus==='pending'?'aguardando aprovação':'bloqueada'} agora.</p></section>`:'';
-  return `<section class="salario-grupo"><h3>${filtroStatus==='pending'?'Aguardando aprovação':filtroStatus==='blocked'?'Bloqueados':'Outras contas'} (${lista.length})</h3>
-    <p class="pequeno-txt">Todas as contas criadas aparecem aqui. Aguardando, bloqueado ou recusado não entra na folha: sem salário, sem Pix e sem edição de valor até ser aprovado e ter cargo de funcionário.</p>
-    ${lista.map(c=>`<div class="conta-funcionario">
-      <div class="perfil-funcionario">${htmlFotoFuncionario(c.id,c.full_name)}<div class="nome">${esc(c.full_name||'Conta sem nome')} ${c.administrador?'<span class="conta-estado aprovado">Administrador</span>':''}</div></div>
-      <div class="detalhe"><span class="conta-estado ${c.status==='blocked'||c.status==='rejected'?'bloqueado':c.status==='approved'?'aprovado':''}">${esc(rotuloEstadoConta(c))}</span>
-      · ${c.category?esc(rotuloCategoria(c.category)):'sem cargo ainda'}
-      ${c.created_at?' · conta criada em '+esc(dataHoraBR(c.created_at)):''}<br>
-      ${c.status==='approved'&&c.category==='patroes'
-        ?'Conta dos Patrões: vê e edita a folha e o Pix CNPJ dos funcionários, mas não é salário de funcionário e não precisa colocar Pix CNPJ no próprio perfil.'
-        :c.status==='approved'
-          ?'Aprovado, mas o salário não veio na folha agora. Atualize; nenhum valor foi inventado.'
-          :'Sem salário nesta lista enquanto não estiver aprovado.'}</div>
-    </div>`).join('')}
-  </section>`;
+function pessoaFolha(userId){
+  return folhaPatroes&&Array.isArray(folhaPatroes.people)
+    ?folhaPatroes.people.find(x=>x.user_id===userId):null;
 }
-function resumoContasFuncionarios(pessoas){
-  const contas=Array.isArray(contasFuncionarios)?contasFuncionarios:null;
-  return {total:contas?contas.length:(pessoas||[]).length,
-    aprovados:(pessoas||[]).length,
-    aguardando:contas?contas.filter(c=>c.status==='pending').length:null,
-    bloqueados:contas?contas.filter(c=>c.status==='blocked').length:null};
+function htmlCaixinhasPessoa(p){
+  const e=estadoPagamentoPessoa(p);
+  const caixas=[];
+  if(e.porPeca){
+    const sub=!e.pagaveis.length
+      ?(e.fila.length?'só próximo da fila: ainda não pagável':'nenhum corte pagável nesta semana')
+      :e.completa?'todos os cortes pagáveis pagos ✓'
+      :e.parcial?'parcial: falta '+e.faltando.length+' corte'+(e.faltando.length===1?'':'s')
+        +' · '+dinheiro(e.valorFaltando)
+      :'falta '+e.faltando.length+' corte'+(e.faltando.length===1?'':'s')
+        +' · '+dinheiro(e.valorFaltando);
+    caixas.push(`<label class="caixinha-pessoa">
+      <input type="checkbox" data-pago-semana="${p.user_id}"
+        ${e.completa?'checked':''} ${e.parcial?'data-indeterminado="1"':''}
+        ${e.pagaveis.length?'':'disabled'}
+        onchange="alternarPagoSemanaPessoa('${p.user_id}',this)"
+        aria-label="Pago na semana: ${esc(p.full_name)}">
+      <span>Pago na semana<span class="sub">${esc(sub)}</span></span></label>`);
+  }
+  if(e.diariaValor>0){
+    caixas.push(`<label class="caixinha-pessoa">
+      <input type="checkbox" data-diaria-semana="${p.user_id}"
+        ${e.diariaPaga?'checked':''}
+        onchange="alternarDiariaPessoa('${p.user_id}',this)"
+        aria-label="Diária/semana paga: ${esc(p.full_name)}">
+      <span>Diária/semana paga<span class="sub">${dinheiro(e.diariaValor)} separada dos cortes · ${e.diariaPaga?'paga ✓':'falta pagar'}</span></span></label>`);
+  }
+  return caixas.length?`<div class="caixinhas-pessoa">${caixas.join('')}</div>`:'';
 }
+function ligarCaixinhasIndeterminadas(raiz){
+  (raiz||document).querySelectorAll('input[data-indeterminado="1"]')
+    .forEach(c=>{c.indeterminate=true;});
+}
+function redesenharTelaPatroes(){desenharPatrao();}
+async function rpcPagamentoIndividual(nome,args){
+  const {data,error}=await sb.rpc(nome,args);
+  if(error){
+    toast(new RegExp(nome+'|function|schema cache','i').test(error.message||'')
+      ?'Pagamento individual ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 100.'
+      :traduzErro(error.message));
+    return null;
+  }
+  return data;
+}
+window.alternarPagoSemanaPessoa=async(userId,caixa)=>{
+  if(!podePatroes()){redesenharTelaPatroes();
+    return bloqueioPop('Só Patrões e o administrador pagam funcionário separado. Gerente não vê salário nem pagamento individual dos outros. Obrigado.');}
+  const p=pessoaFolha(userId);
+  if(!p){redesenharTelaPatroes();return toast('Não achei esta pessoa na folha agora. Atualize a página.');}
+  const e=estadoPagamentoPessoa(p);
+  if(caixa&&caixa.checked){
+    if(!e.faltando.length){redesenharTelaPatroes();
+      return toast(e.pagaveis.length?p.full_name+' já recebeu todos os cortes pagáveis desta semana.'
+        :'Nenhum corte pagável agora: próximo da fila entra quando estiver em andamento ou finalizado.');}
+    const lista=e.faltando.map(d=>'<li><b>'+esc(d.title)+'</b> — '
+      +esc(ROTULO_STATUS[d.status]||d.status)+' · '+dinheiro(d.pretotal||0)
+      +(d.faltou?' · faltou neste corte (R$ 0,00)':'')+'</li>').join('');
+    modal(`<h2>🔎 Conferência antes de pagar</h2>
+      <p style="margin-top:8px">Pagar <b>${esc(p.full_name)}</b> separado, só os cortes pagáveis que ainda faltam para esta pessoa na <b>${esc(rotuloSemanaInfo(semana))}</b> (semana de produção de segunda a sábado). Marcar esta pessoa <b>não marca os outros</b>.</p>
+      <ul class="conferencia-cortes">${lista}</ul>
+      ${e.pagos.length?'<p class="pequeno-txt">Já pagos para esta pessoa: <b>'+e.pagos.map(d=>esc(d.title)).join(', ')+'</b> ('+dinheiro(e.valorPagos)+'). Não paga de novo.</p>':''}
+      ${e.fila.length?'<p class="pequeno-txt">Próximo da fila ainda não pagável: <b>'+e.fila.map(d=>esc(d.title)).join(', ')+'</b>. Entra quando estiver em andamento ou finalizado.</p>':''}
+      <div class="linha total"><span>Total para ${esc(p.full_name)} agora</span><span>${dinheiro(e.valorFaltando)}</span></div>
+      <p class="pequeno-txt">Devendo/faltando agora: <b>${dinheiro(e.devendo)}</b>${e.diariaValor>0?' · diária/semana separada '+dinheiro(e.diariaValor)+' ('+(e.diariaPaga?'já paga ✓':'falta pagar, caixinha própria')+')':''}. Pix CNPJ: ${p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou na Conta</b>'}. Ao confirmar, fica registrado no servidor, a pessoa recebe aviso no sininho e entra no histórico do administrador. Corte novo em andamento/finalizado reabre a falta de quem não recebeu.</p>
+      <div class="acoes"><button class="btn sec" onclick="fecharModal();redesenharTelaPatroes()">Voltar sem pagar</button>
+      <button class="btn verde" id="mConfirmarPagoPessoa">Confirmar pago ✓</button></div>`);
+    $('mConfirmarPagoPessoa').onclick=async()=>{
+      const btn=$('mConfirmarPagoPessoa');btn.disabled=true;btn.textContent='Confirmando…';
+      const r=await rpcPagamentoIndividual('set_person_cut_payments',
+        {p_user_id:userId,p_cut_ids:e.faltando.map(d=>d.cut_id),p_paid:true});
+      if(!r){btn.disabled=false;btn.textContent='Confirmar pago ✓';redesenharTelaPatroes();return;}
+      fecharModal();
+      toast(p.full_name+' pago separado: '+dinheiro(r.total??e.valorFaltando)+' ✓ Os outros continuam como estavam.');
+      carregarTudo(true);
+    };
+    return;
+  }
+  // Desmarcar = desfazer: só Patrões/João e nunca num toque acidental.
+  if(!e.pagos.length){redesenharTelaPatroes();return;}
+  const ok=await confirmar('Desfazer pagamento individual',
+    'Desfazer o pagamento de '+p.full_name+' nestes cortes: '
+    +e.pagos.map(d=>d.title).join(', ')+' ('+dinheiro(e.valorPagos)+')? '
+    +'Só esta pessoa volta para falta receber; os outros não mudam. '
+    +'Fica no histórico e a pessoa é avisada no sininho.',
+    'Desfazer pagamento desta pessoa');
+  if(!ok){redesenharTelaPatroes();return;}
+  const r=await rpcPagamentoIndividual('set_person_cut_payments',
+    {p_user_id:userId,p_cut_ids:e.pagos.map(d=>d.cut_id),p_paid:false});
+  if(!r){redesenharTelaPatroes();return;}
+  toast('Pagamento de '+p.full_name+' desfeito. Voltou para falta receber.');
+  carregarTudo(true);
+};
+window.desfazerPagoSemanaPessoa=async userId=>{
+  const p=pessoaFolha(userId);if(!p)return;
+  const e=estadoPagamentoPessoa(p);
+  const caixa=document.querySelector('input[data-pago-semana="'+userId+'"]');
+  if(caixa)caixa.checked=false;
+  if(!e.pagos.length)return toast(p.full_name+' ainda não recebeu corte pagável nesta semana.');
+  return window.alternarPagoSemanaPessoa(userId,{checked:false});
+};
+window.alternarDiariaPessoa=async(userId,caixa)=>{
+  if(!podePatroes()){redesenharTelaPatroes();
+    return bloqueioPop('Só Patrões e o administrador pagam a diária/semana do funcionário. Obrigado.');}
+  const p=pessoaFolha(userId);
+  if(!p){redesenharTelaPatroes();return toast('Não achei esta pessoa na folha agora. Atualize a página.');}
+  const e=estadoPagamentoPessoa(p);
+  if(caixa&&caixa.checked){
+    if(e.diariaPaga){redesenharTelaPatroes();return toast('Diária/semana de '+p.full_name+' já está paga ✓');}
+    modal(`<h2>🔎 Conferência antes de pagar</h2>
+      <p style="margin-top:8px">Pagar a <b>diária/semana separada</b> de <b>${esc(p.full_name)}</b> na <b>${esc(rotuloSemanaInfo(semana))}</b>. Não marca corte nenhum nem outra pessoa.</p>
+      <div class="linha total"><span>Diária/semana</span><span>${dinheiro(e.diariaValor)}</span></div>
+      <p class="pequeno-txt">Pix CNPJ: ${p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou na Conta</b>'}. Ao confirmar, fica registrado, a pessoa recebe aviso no sininho e entra no histórico.</p>
+      <div class="acoes"><button class="btn sec" onclick="fecharModal();redesenharTelaPatroes()">Voltar sem pagar</button>
+      <button class="btn verde" id="mConfirmarDiariaPessoa">Confirmar diária/semana paga ✓</button></div>`);
+    $('mConfirmarDiariaPessoa').onclick=async()=>{
+      const btn=$('mConfirmarDiariaPessoa');btn.disabled=true;btn.textContent='Confirmando…';
+      const r=await rpcPagamentoIndividual('set_person_week_payment',
+        {p_user_id:userId,p_week_id:semana.id,p_paid:true});
+      if(!r){btn.disabled=false;btn.textContent='Confirmar diária/semana paga ✓';redesenharTelaPatroes();return;}
+      fecharModal();toast('Diária/semana de '+p.full_name+' paga: '+dinheiro(r.total??e.diariaValor)+' ✓');
+      carregarTudo(true);
+    };
+    return;
+  }
+  if(!e.diariaPaga){redesenharTelaPatroes();return;}
+  const ok=await confirmar('Desfazer diária/semana',
+    'Desfazer a diária/semana de '+p.full_name+' ('+dinheiro(e.diariaValor)
+    +')? Só esta pessoa volta para falta pagar. Fica no histórico e a pessoa é avisada.',
+    'Desfazer diária/semana');
+  if(!ok){redesenharTelaPatroes();return;}
+  const r=await rpcPagamentoIndividual('set_person_week_payment',
+    {p_user_id:userId,p_week_id:semana.id,p_paid:false});
+  if(!r){redesenharTelaPatroes();return;}
+  toast('Diária/semana de '+p.full_name+' desfeita. Voltou para falta pagar.');
+  carregarTudo(true);
+};
 function htmlFichaSalario(p){
   const diaria=valorDiariaSemanaPessoa(p);
+  const estadoPessoa=estadoPagamentoPessoa(p);
   const ganhoSemana=Math.round(((Number(p.ganho_cortes)||0)+diaria)*100)/100;
   return `<div class="salario-pessoa" id="salarioFicha">
     <div class="salario-ficha-topo"><button class="btn sec" type="button" onclick="voltarListaSalarios()">← Voltar para Funcionários</button></div>
@@ -6866,17 +7190,21 @@ function htmlFichaSalario(p){
     <div class="detalhe" style="color:#5a6a7a">Recebe ${p.category==='auxiliar'?'por diária/semana':p.pay_type==='diaria'?'por diária':p.pay_type==='semana'?'por semana':'por peça'}
       · ganho nos cortes da semana <b>${dinheiro(p.ganho_cortes||0)}</b>
       · recebido <b>${dinheiro(p.recebido_cortes||0)}</b>
-      · falta <b>${dinheiro(p.falta_cortes||0)}</b>
-      ${diaria>0?' · diária/semana separada <b>'+dinheiro(diaria)+'</b>':''}
-      · ganho da semana <b>${dinheiro(ganhoSemana)}</b></div>
+      · falta dos cortes <b>${dinheiro(p.falta_cortes||0)}</b>
+      ${diaria>0?' · diária/semana separada <b>'+dinheiro(diaria)+'</b> ('+(estadoPessoa.diariaPaga?'paga ✓':'falta pagar')+')':''}
+      · ganho da semana <b>${dinheiro(ganhoSemana)}</b><br>
+      <b>Devendo/faltando para esta pessoa: ${dinheiro(estadoPessoa.devendo)}</b>
+      ${estadoPessoa.porPeca?'<br>Cortes pagos: <b>'+(estadoPessoa.pagos.length?estadoPessoa.pagos.map(d=>esc(d.title)).join(', '):'nenhum ainda')+'</b>'
+        +'<br>Cortes faltando: <b>'+(estadoPessoa.faltando.length?estadoPessoa.faltando.map(d=>esc(d.title)).join(', '):'nenhum pagável')+'</b>'
+        +(estadoPessoa.fila.length?'<br>Próximo da fila, ainda não pagável: <b>'+estadoPessoa.fila.map(d=>esc(d.title)).join(', ')+'</b>':''):''}</div>
+    ${htmlCaixinhasPessoa(p)}
+    ${estadoPessoa.pagos.length?`<button class="btn pequeno sec" type="button" onclick="desfazerPagoSemanaPessoa('${p.user_id}')">Desfazer pagamento desta pessoa</button>`:''}
     ${htmlContasSalario(p)}
-    <div class="detalhe" style="margin-top:8px">${p.administrador||(p.user_id===eu.id&&ehDono())
-      ?'Pix CNPJ: <b>administrador não precisa colocar no perfil</b>; ele só vê o Pix dos funcionários.'
-      :'Pix CNPJ: '+(p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b> (precisa colocar na Conta antes do dia do pagamento)')}</div>
-    <div class="detalhe" style="margin-top:8px">Valor total a pagar: falta dos cortes <b>${dinheiro(p.falta_cortes||0)}</b> + diária/semana separada <b>${dinheiro(diaria)}</b> = <b>${dinheiro(totalPagarPessoa(p))}</b></div>
+    <div class="detalhe" style="margin-top:8px">Pix CNPJ: ${p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b> (precisa colocar na Conta antes do dia do pagamento)'}</div>
+    <div class="detalhe" style="margin-top:8px">Devendo/faltando: falta dos cortes <b>${dinheiro(p.falta_cortes||0)}</b> + falta da diária/semana <b>${dinheiro(faltaDiariaPessoa(p))}</b> = <b>${dinheiro(totalPagarPessoa(p))}</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-    ${p.administrador||(p.user_id===eu.id&&ehDono())?'':`<button class="btn sec" type="button" style="flex:1;min-width:150px" ${p.pix_cnpj?'':'disabled'}
-      onclick="copiarPixPessoa('${p.user_id}',this)">Copiar Pix de ${esc(p.full_name)}</button>`}
+    <button class="btn sec" type="button" style="flex:1;min-width:150px" ${p.pix_cnpj?'':'disabled'}
+      onclick="copiarPixPessoa('${p.user_id}',this)">Copiar Pix de ${esc(p.full_name)}</button>
     <button class="btn sec" type="button" style="flex:1;min-width:150px" ${totalPagarPessoa(p)>0?'':'disabled'}
       onclick="copiarValorTotalPessoa('${p.user_id}',this)">Copiar valor total ${dinheiro(totalPagarPessoa(p))}</button>
     </div>
@@ -6894,18 +7222,23 @@ function htmlFichaSalario(p){
   </div>`;
 }
 function htmlLinhaSalario(p){
-  return `<button class="salario-linha" type="button"
+  const e=estadoPagamentoPessoa(p);
+  return `<div class="salario-linha">
+    <button class="salario-abrir" type="button"
       onclick="abrirFichaSalario('${p.user_id}')" aria-label="Abrir ficha de ${esc(p.full_name)}">
     <div class="perfil-funcionario">${htmlFotoFuncionario(p.user_id,p.full_name)}<div class="nome">${esc(p.full_name)} ${seloCargoHTML(p.category,!!p.administrador||(p.user_id===eu.id&&ehDono()))}</div></div>
-    <div class="detalhe">Total a pagar <b>${dinheiro(totalPagarPessoa(p))}</b>
+    <div class="detalhe"><b>Devendo/faltando ${dinheiro(e.devendo)}</b>
       · recebido <b>${dinheiro(p.recebido_cortes||0)}</b>
-      · falta <b>${dinheiro(p.falta_cortes||0)}</b>
-      · diária/semana <b>${dinheiro(valorDiariaSemanaPessoa(p))}</b><br>
-      ${p.administrador||(p.user_id===eu.id&&ehDono())
-        ?'Pix CNPJ: administrador não precisa colocar no perfil'
-        :'Pix CNPJ: '+(p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b>')}</div>
+      · falta dos cortes <b>${dinheiro(p.falta_cortes||0)}</b>
+      ${e.diariaValor>0?' · diária/semana <b>'+dinheiro(e.diariaValor)+'</b> ('+(e.diariaPaga?'paga ✓':'falta')+')':''}<br>
+      ${e.porPeca?'Cortes pagos: <b>'+(e.pagos.length?e.pagos.map(d=>esc(d.title)).join(', '):'nenhum')+'</b>'
+        +' · faltando: <b>'+(e.faltando.length?e.faltando.map(d=>esc(d.title)).join(', '):'nenhum pagável')+'</b>'
+        +(e.fila.length?'<br>Próximo da fila, ainda não pagável: <b>'+e.fila.map(d=>esc(d.title)).join(', ')+'</b>':'')+'<br>':''}
+      Pix CNPJ: ${p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b>'}</div>
     <div class="abrir">Toque para abrir a ficha completa ›</div>
-  </button>`;
+    </button>
+    ${htmlCaixinhasPessoa(p)}
+  </div>`;
 }
 function htmlSalariosPatroes(){
   if(!podePatroes())return '';
@@ -6913,8 +7246,7 @@ function htmlSalariosPatroes(){
     ?folhaPatroes.people:[];
   if(!folhaPatroes)return `<div class="card pagamento-card" id="salariosEquipe"><h2>Funcionários · salários da equipe</h2>
     <p>${esc(mensagemErroFolhaPatroes())}</p>
-    <button class="btn bloco sec" type="button" onclick="tentarCarregarFolhaPatroes()">Tentar carregar salários de novo</button>
-    ${htmlContasSemSalario([])}</div>`;
+    <button class="btn bloco sec" type="button" onclick="tentarCarregarFolhaPatroes()">Tentar carregar salários de novo</button></div>`;
   const total=resumoSalarios(pessoas);
   const filtros=[{id:'todos',titulo:'Todos'},...CARGOS_SALARIO];
   const grupos=CARGOS_SALARIO
@@ -6936,9 +7268,7 @@ function htmlSalariosPatroes(){
     recebido:{titulo:'Recebido dos cortes por pessoa',valor:p=>Number(p.recebido_cortes)||0},
     falta:{titulo:'Falta dos cortes por pessoa',valor:p=>Number(p.falta_cortes)||0}};
   let conteudoLista='';
-  if(modo==='aguardando')conteudoLista=htmlContasSemSalario(pessoas,'pending');
-  else if(modo==='bloqueados')conteudoLista=htmlContasSemSalario(pessoas,'blocked');
-  else if(metricas[modo]){
+  if(metricas[modo]){
     const ordenadas=pessoas
       .filter(p=>filtroSalariosCargo==='todos'||categoriaSalario(p)===filtroSalariosCargo)
       .slice().sort((a,b)=>metricas[modo].valor(b)-metricas[modo].valor(a)
@@ -6947,19 +7277,16 @@ function htmlSalariosPatroes(){
       <p class="pequeno-txt">Do maior para o menor. Toque numa pessoa para abrir a ficha completa.</p>
       ${ordenadas.length?ordenadas.map(htmlLinhaSalario).join(''):'<p class="pequeno-txt">Nenhuma pessoa aprovada neste cargo.</p>'}
     </section>`;
-  }else conteudoLista=(pessoas.length?grupos:'<p>Nenhuma pessoa aprovada na equipe ainda.</p>')
-    +(modo==='contas'?htmlContasSemSalario(pessoas):'');
+  }else conteudoLista=pessoas.length?grupos:'<p>Nenhuma pessoa aprovada na equipe ainda.</p>';
   const cardResumo=(id,rotulo,valor)=>`<button type="button" data-resumo="${id}"
       class="${modo===id?'sel':''}" aria-pressed="${modo===id}"
       aria-label="Mostrar ${rotulo}" onclick="tocarResumoFuncionarios('${id}')">
       <span class="rot">${rotulo}</span><b>${valor}</b></button>`;
   return `<div class="card pagamento-card" id="salariosEquipe"><h2>Funcionários · salários da equipe</h2>
-    <p class="pequeno-txt">Todas as contas criadas aparecem para Patrões e o administrador. Aprovados (costureiros, gerentes de produção e auxiliares) mostram salário; aguardando/bloqueado aparece identificado, sem salário inventado. Toque num card abaixo para filtrar ou ordenar a lista. Toque num aprovado para abrir salário, contas, recebido, falta, Pix CNPJ e copiar Pix/valor.</p>
+    <p class="pequeno-txt">Funcionários aprovados, incluindo o administrador, cada um com quanto está devendo/faltando, cortes pagos e faltando e a caixinha <b>Pago na semana</b> separada (marcar um não marca os outros). Diária/semana tem caixinha própria. Contas aguardando ou bloqueadas ficam em <b>Usuários</b>, só para o administrador. Toque num card para filtrar ou ordenar; toque numa pessoa para a ficha completa.</p>
     <div class="salarios-resumo" role="group" aria-label="Filtrar funcionários pelos cards de resumo">
-      ${cardResumo('contas','Contas',resumoContasFuncionarios(pessoas).total)}
+      ${cardResumo('contas','Contas',total.quantidade)}
       ${cardResumo('aprovados','Aprovados',total.quantidade)}
-      ${cardResumo('aguardando','Aguardando',resumoContasFuncionarios(pessoas).aguardando??'—')}
-      ${cardResumo('bloqueados','Bloqueados',resumoContasFuncionarios(pessoas).bloqueados??'—')}
       ${cardResumo('total','Total a pagar',dinheiro(total.totalPagar))}
       ${cardResumo('recebido','Recebido',dinheiro(total.recebido))}
       ${cardResumo('falta','Falta dos cortes',dinheiro(total.falta))}
@@ -7049,9 +7376,10 @@ function desenharFuncionarios(){
     return;
   }
   el.innerHTML=`<h2 class="titulo-pagina">👥 Funcionários</h2>
-    <p class="sub-pagina">Todas as contas criadas. Aprovados mostram salário; aguardando/bloqueado aparece identificado, sem salário inventado.</p>
+    <p class="sub-pagina">Cada funcionário separado, incluindo o administrador: devendo/faltando, cortes pagos e faltando, caixinha Pago na semana e diária/semana própria.</p>
     <button class="btn sec" type="button" onclick="voltarFuncoesPatrao()">← Voltar para Funções do patrão</button>
     ${htmlSalariosPatroes()}`;
+  ligarCaixinhasIndeterminadas(el);
 }
 function desenharFichaFuncionario(){
   const el=$('fichaFuncionarioArea');if(!el)return;
@@ -7071,6 +7399,7 @@ function desenharFichaFuncionario(){
       :`<div class="card pagamento-card"><h2>Funcionário não encontrado na folha</h2>
         <p>${esc(mensagemErroFolhaPatroes())}</p>
         <button class="btn bloco sec" type="button" onclick="tentarCarregarFolhaPatroes()">Tentar carregar salários de novo</button></div>`}`;
+  ligarCaixinhasIndeterminadas(el);
 }
 function desenharPatrao(){
   const el=$('patraoArea');if(!el)return;
@@ -7151,12 +7480,13 @@ function desenharCostureiro(){
       <label>Valor da diária</label><input type="number" step="0.01" min="0" id="auxDiaria" value="${ajustes.daily_value||''}">
       <label>Valor da semana</label><input type="number" step="0.01" min="0" id="auxSemana" value="${ajustes.weekly_value||''}">
       <button class="btn bloco" id="btnAuxSalvar">Salvar</button>
-      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(meuGanhoSemana())}</span></div>
+      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(valorMinhaDiariaSemana())}</span></div>
+      <div class="linha"><span>Diária/semana</span><b>${minhaDiariaSemana()&&minhaDiariaSemana().paid?'Paga ✓ recebido '+dinheiro(valorMinhaDiariaSemana()):'Falta receber '+dinheiro(valorMinhaDiariaSemana())}</b></div>
       <p class="pequeno-txt">Só você vê esse valor. Os Patrões e o administrador veem e podem editar valores da equipe; se editarem o seu, o aviso aparece aqui e no sininho.</p></div>
       <div class="card"><h2>Pagamento dos cortes</h2>
       ${cortes.length?cortes.map(c=>`<div class="linha"><span>${esc(c.title)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
         :'<p>Nenhum corte nesta semana ainda.</p>'}
-      <p class="pequeno-txt">Sua diária/semana é separada do pagamento por corte.</p></div>`;
+      <p class="pequeno-txt">Sua diária/semana é separada do pagamento por corte e tem caixinha própria para os Patrões pagarem você.</p></div>`;
     ligarTipoPagamento('auxTipo');$('btnAuxSalvar').onclick=salvarDiario;return;
   }
   const porPeca=ajustes.pay_type==='peca';
@@ -7182,7 +7512,8 @@ function desenharCostureiro(){
     html+=`<label>Valor da diária</label><input type="number" step="0.01" min="0" id="auxDiaria" value="${ajustes.daily_value||''}">
       <label>Valor da semana</label><input type="number" step="0.01" min="0" id="auxSemana" value="${ajustes.weekly_value||''}">
       <button class="btn bloco" id="btnAuxSalvar">Salvar</button>
-      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(meuGanhoSemana())}</span></div>`;
+      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(meuGanhoSemana())}</span></div>
+      <div class="linha"><span>Diária/semana</span><b>${minhaDiariaSemana()&&minhaDiariaSemana().paid?'Paga ✓ recebido '+dinheiro(valorMinhaDiariaSemana()):'Falta receber '+dinheiro(valorMinhaDiariaSemana())}</b></div>`;
   }
   html+='</div>';
   if(porPeca||ehGerente()){
@@ -7200,7 +7531,7 @@ function desenharCostureiro(){
       return `<div class="card">
       <div class="corte-cab"><div class="esq">
         <div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)} ${seloPagamento(c)}</div>
-        <div style="color:#5a6a7a;font-size:15px">${esc(textoPagamentoCorte(c))}${porPeca?' · meu valor neste corte: <b>'+dinheiro(g.preTotal)+'</b> '+(cortePago(c)?'(recebido)':'(falta receber)'):''}</div>
+        <div style="color:#5a6a7a;font-size:15px">${esc(textoPagamentoCorte(c))}${porPeca?' · meu valor neste corte: <b>'+dinheiro(g.preTotal)+'</b> '+(meuPagoCorte(c)?'(recebido ✓)':statusDoCorte(c)==='proximo'?'(próximo da fila, ainda não pagável)':'(falta receber)'):''}</div>
         <div style="color:#5a6a7a;font-size:16px">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças</div>${htmlAvisoTravaPago(c)}
       </div>${porPeca?`<div class="dir"><div class="rot">Pré-total deste corte</div><div class="val">${dinheiro(g.preTotal)}</div></div>`:''}</div>
       ${porPeca?`<div class="formula">${g.euFaltei?'Você não participou deste corte: R$ 0,00':`${g.pecas.toLocaleString('pt-BR')} × ${dinheiro(valorPecaDoCorte(c))} = ${dinheiro(g.base)} + bônus dividido ${dinheiro(g.bonusDividido)}${g.extraFalta>0?' + extra de quem faltou '+dinheiro(g.extraFalta):''}`}</div>`:''}
@@ -7231,7 +7562,7 @@ function desenharCostureiro(){
       html+=`<div class="card total-final"><div class="rot">Total final da semana · ${totalSemana().toLocaleString('pt-BR')} peças</div>
         <div class="valor">${dinheiro(meuGanhoSemana())}</div>
         <div class="det">Soma dos pré-totais de cada corte · salário ${dinheiro(somaBase)} + bônus ${dinheiro(somaBonus)}${somaExtra>0?' + extra de quem faltou '+dinheiro(somaExtra):''}<br>
-        Já recebido dos cortes pagos: <b>${dinheiro(meuResumoPagamentoSemana().recebido)}</b> · Falta receber: <b>${dinheiro(meuResumoPagamentoSemana().falta)}</b></div></div>
+        Já recebido dos meus cortes pagos: <b>${dinheiro(meuResumoPagamentoSemana().recebido)}</b> · Falta receber: <b>${dinheiro(meuResumoPagamentoSemana().falta)}</b>${meuResumoPagamentoSemana().fila>0?' · Próximo da fila ainda não pagável: <b>'+dinheiro(meuResumoPagamentoSemana().fila)+'</b>':''}</div></div>
         <p class="nota-costureiro">O bônus é por peça: peças × bônus, dividido entre os participantes. Se alguém faltou, o valor dessa pessoa também é dividido entre quem participou; quem faltou não recebe deste corte.</p>`;
     }
     html+=cardBonusPadrao;
@@ -7498,10 +7829,30 @@ window.apagarSugestao=async id=>{
   if(!data||!data.length)return bloqueioPop('Não apagou: sem permissão. Obrigado.');
   toast('Sugestão apagada.');_dadosDonoEm=0;carregarTudo(true);
 };
+window.filtrarUsuariosContas=modo=>{
+  if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
+  filtroUsuariosContas=['todos','pending','blocked'].includes(modo)?modo:'todos';
+  desenharUsuarios();
+};
 function desenharUsuarios(){
   if(!ehDono()){$('listaUsuarios').innerHTML='<div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é administrador do aplicativo. Muito obrigado.</div></div>';return;}
   const rotulo={pending:'aguardando aprovação',approved:'aprovado',blocked:'bloqueado',rejected:'recusado'};
-  $('listaUsuarios').innerHTML=usuarios.map(u=>`<div class="usuario">
+  // v100: Aguardando/Bloqueados saíram de Funcionários e vieram para
+  // cá, só para João Administrador, clicáveis filtrando as contas.
+  const qAguardando=usuarios.filter(u=>u.status==='pending').length;
+  const qBloqueados=usuarios.filter(u=>u.status==='blocked').length;
+  const cardConta=(modo,rotuloCard,valor)=>`<button type="button" data-usuarios-contas="${modo}"
+      class="${filtroUsuariosContas===modo?'sel':''}" aria-pressed="${filtroUsuariosContas===modo}"
+      aria-label="Mostrar contas: ${rotuloCard}" onclick="filtrarUsuariosContas('${modo}')">
+      <span class="rot">${rotuloCard}</span><b>${valor}</b></button>`;
+  const listaUsuariosFiltrada=filtroUsuariosContas==='todos'?usuarios
+    :usuarios.filter(u=>u.status===filtroUsuariosContas);
+  $('listaUsuarios').innerHTML=`<div class="usuarios-resumo" role="group" aria-label="Filtrar contas em Usuários">
+      ${cardConta('todos','Todas as contas',usuarios.length)}
+      ${cardConta('pending','Aguardando',qAguardando)}
+      ${cardConta('blocked','Bloqueados',qBloqueados)}
+    </div>`
+    +(listaUsuariosFiltrada.length?listaUsuariosFiltrada.map(u=>`<div class="usuario">
     <img loading="lazy" decoding="async" src="${u.photo_data}" alt="">
     <div style="flex:1"><div class="nome">${esc(u.full_name)}</div>
     <div class="sub">${esc(u.email)}</div>
@@ -7520,7 +7871,10 @@ function desenharUsuarios(){
         ?`<button class="btn-desbloquear" onclick="mudarUsuario('${u.id}',{status:'approved'})">Desbloquear</button>`
         :`<button class="btn-bloquear" onclick="bloquearUsuario('${u.id}','${esc(u.full_name)}')">Bloquear</button>`}
     </div>`:''}
-    </div></div>`).join('')||'Nenhum usuário ainda.';
+    </div></div>`).join('')
+    :'<p>'+(filtroUsuariosContas==='pending'?'Nenhuma conta aguardando aprovação agora.'
+      :filtroUsuariosContas==='blocked'?'Nenhuma conta bloqueada agora.'
+      :'Nenhum usuário ainda.')+'</p>');
   $('listaUsuarios').innerHTML+=`<div class="card" style="margin-top:18px"><h2>Histórico / auditoria</h2>
     <p class="pequeno-txt">Só você vê. Mostra quem fez o quê, antes, depois e quando, em português claro. Inclui pagamento e edição de valores pelos Patrões/administrador. Registro guardado por 180 dias; usuário não apaga nem edita.</p>
     <button class="btn bloco" type="button" onclick="abrirAuditoria()">Ver histórico de todo mundo</button></div>`;
@@ -7554,6 +7908,10 @@ const ROTULO_ACAO_AUDITORIA={
   corte_pago_desbloqueado:'Desbloqueou corte pago',
   corte_pago_reconfirmado:'Reconfirmou pagamento de corte',
   corte_pago_conferir:'Corte pago ficou para conferir diferença',
+  pagamento_individual:'Pagou funcionário separado',
+  pagamento_individual_desfeito:'Desfez pagamento individual',
+  pagamento_diaria_semana:'Pagou diária/semana do funcionário',
+  pagamento_diaria_semana_desfeito:'Desfez diária/semana do funcionário',
   salario_editado_patroes:'Editou valores da equipe'
 };
 const ROTULO_CAMPO_AUDITORIA={
@@ -7569,6 +7927,7 @@ const ROTULO_CAMPO_AUDITORIA={
   valor_por_peca:'Valor por peça',valor_diaria:'Valor da diária',
   valor_semana:'Valor da semana',tipo_pagamento:'Forma de pagamento',
   pagamento:'Pagamento',confirmado_por:'Confirmado por',editado_por:'Editado por',
+  cortes:'Cortes',valor:'Valor',
   travado:'Corte travado',conferir_diferenca:'Conferir diferença',motivo:'Motivo',
   desbloqueado_por:'Desbloqueado por',reconfirmado_por:'Reconfirmado por'
 };
@@ -8242,7 +8601,7 @@ const termosAceitos=()=>!!(perfil&&ACEITES_ACEITOS.includes(perfil.consent_versi
 function textoPrivacidadeHTML(){
   return `<div style="margin-top:10px;font-size:16px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left">
   <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho dentro do aplicativo, sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, para funcionário aprovado (costureiro, gerente de produção ou auxiliar), sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
-  <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Quem precisa cadastrar Pix CNPJ no perfil é funcionário aprovado: costureiro, gerente de produção ou auxiliar. Patrões e o administrador não colocam Pix CNPJ no próprio perfil; eles só veem e copiam o Pix dos funcionários para pagar. Seu Pix CNPJ só você, os Patrões e o administrador veem; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Funcionário: coloque o Pix CNPJ antes do dia 4 de janeiro de 2027; depois disso o pagamento não será feito por CPF e o cadastro passa a ser obrigatório para continuar usando o aplicativo.</p>
+  <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Quem precisa cadastrar Pix CNPJ no perfil é funcionário aprovado: costureiro, gerente de produção ou auxiliar, incluindo o administrador, que também é funcionário e cujo Pix os Patrões veem e copiam em Funcionários/ficha. Patrões não colocam Pix CNPJ no próprio perfil; eles só veem e copiam o Pix dos funcionários para pagar. O pagamento é por funcionário separado (pessoa e corte, diária/semana separada): cada funcionário vê só o próprio recebido, falta e cortes pagos; gerente não vê salário nem pagamento individual dos outros; Patrões e o administrador veem e editam. Seu Pix CNPJ só você, os Patrões e o administrador veem; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Funcionário: coloque o Pix CNPJ antes do dia 4 de janeiro de 2027; depois disso o pagamento não será feito por CPF e o cadastro passa a ser obrigatório para continuar usando o aplicativo.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
   <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha e foto do perfil não são enviados. Ganho de outra pessoa só entra no resumo da Smart Jeans quando quem pergunta é Patrões ou o administrador, porque eles já veem salários para pagar; para os outros, não entra. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; os avisos ficam no sininho dentro do aplicativo, sem notificação na barra do celular nem contador no ícone; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>

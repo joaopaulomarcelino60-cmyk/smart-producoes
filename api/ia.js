@@ -14,7 +14,8 @@
  *   Supabase com o token da própria pessoa (RLS decide). A tela manda só
  *   pergunta, fotos do chat e conversa recente; contexto forjado é ignorado.
  * - Pix nunca vai ao Gemini: só "cadastrado sim/não" e orientação de onde
- *   ver/copiar. Foto do chat é analisada na hora e não é guardada.
+ *   ver/copiar. Foto do chat é analisada na hora; só fica guardada se
+ *   João/gerente/Patrões confirmarem lançar a notinha no cartão do chat.
  */
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.supabase.co';
@@ -352,8 +353,32 @@ const SCHEMA_CORTE_PRONTO = {
 
 const SCHEMA_AJUDA = {
   type: 'object',
-  properties: { resposta: { type: 'string' } },
-  required: ['resposta']
+  properties: {
+    resposta: { type: 'string' },
+    parece_notinha: { type: 'boolean' },
+    notinha: {
+      type: ['object', 'null'],
+      properties: {
+        titulo_sugerido: { type: 'string' },
+        data: { type: ['string', 'null'] },
+        pacotes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              tamanho: { type: 'integer' },
+              pecas: { type: 'integer' }
+            },
+            required: ['tamanho', 'pecas']
+          }
+        },
+        texto_lido: { type: 'string' },
+        avisos: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['titulo_sugerido', 'data', 'pacotes', 'texto_lido', 'avisos']
+    }
+  },
+  required: ['resposta', 'parece_notinha', 'notinha']
 };
 
 const SCHEMA_ORGANIZACAO = {
@@ -981,6 +1006,7 @@ function montarPedido(acao, corpo, perfil, extra) {
           + 'Se for notinha, leia pacotes, tamanhos pares 34 a 48 e peças sem inventar número ilegível. '
           + 'Se for tecido, corte ou defeito, descreva o que vê, causas prováveis e o que conferir na mão. '
           + 'Se a foto não mostrar o suficiente, diga o que falta ver em vez de chutar. '
+          + 'Classifique parece_notinha=true somente se a foto parecer notinha de corte de confecção com pacotes/tamanhos/peças; nesse caso preencha notinha com titulo_sugerido, data AAAA-MM-DD ou null, pacotes separados (tamanho par 34 a 48, peças por pacote, sem duplicar ângulo da mesma notinha e sem inventar número ilegível), texto_lido fiel e avisos. Se não parecer notinha, parece_notinha=false e notinha=null. A resposta continua sendo a análise para a pessoa; não diga que lançou corte, porque lançar exige confirmação no cartão do aplicativo. '
         : '') +
       'Pix: nunca diga, peça ou invente número de Pix/CNPJ. Só pode dizer se está cadastrado e orientar ver/copiar na Conta ou em Funcionários/ficha, conforme quem_pergunta. ' +
       'Responda perguntas diversas em português simples: produção, uso do aplicativo, contas e matemática, trabalho, ' +
@@ -1076,7 +1102,24 @@ function sanearResultado(acao, dados) {
       avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 10)
     };
   }
-  return { resposta: String(dados.resposta || '').slice(0, 4000) };
+  const n = dados.notinha && typeof dados.notinha === 'object' ? dados.notinha : null;
+  const pacotes = n && Array.isArray(n.pacotes) ? n.pacotes
+    .map(p => ({ tamanho: Number(p.tamanho), pecas: Math.round(Number(p.pecas)) }))
+    .filter(p => [34, 36, 38, 40, 42, 44, 46, 48].includes(p.tamanho)
+      && p.pecas >= 1 && p.pecas <= 5000)
+    .slice(0, 60) : [];
+  return {
+    resposta: String(dados.resposta || '').slice(0, 4000),
+    parece_notinha: dados.parece_notinha === true && pacotes.length > 0,
+    notinha: pacotes.length ? {
+      titulo_sugerido: String(n.titulo_sugerido || '').slice(0, 120),
+      data: /^\d{4}-\d{2}-\d{2}$/.test(String(n.data || '')) ? n.data : null,
+      pacotes,
+      texto_lido: String(n.texto_lido || '').slice(0, 6000),
+      avisos: (Array.isArray(n.avisos) ? n.avisos : [])
+        .map(a => String(a).slice(0, 300)).slice(0, 12)
+    } : null
+  };
 }
 
 function detalheGemini(status, texto) {

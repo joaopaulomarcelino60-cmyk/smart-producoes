@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-98">
+<meta name="app-version" content="2026-12-30-99">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-98">
+<link rel="manifest" href="manifest.json?v=2026-12-30-99">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -2334,6 +2334,7 @@ let meuPixCnpj=null, meuPixConhecido=false, _avisoPixUltimoMostradoEm=0;
 let notificacoes=[], notificacoesDisponiveis=true; const _notifMetaPedidas=new Set(); let _notifSemanaPedida='';
 let filtroQuadro='semana';
 let cortesTodas=[],pacotesTodas=[],historicoModo='semanas',historicoSelecionado='';
+let decisoesVirada=[]; // v99: Sim/Não da virada gravados no banco
 let valorPecaSalvo=false;
 let metaTamanhoSel=null, ultimoExcluido=null, canal=null;
 let totaisMetaSemanas={};
@@ -2399,7 +2400,72 @@ function alertarErro(codigo,mensagem){
 }
 window.addEventListener('error',e=>alertarErro('ERRO_TELA',e.message));
 window.addEventListener('unhandledrejection',e=>alertarErro('ERRO_PROMESSA',e.reason&&e.reason.message));
-function semanaAtual(d=new Date()){return{year:d.getFullYear(),month:d.getMonth()+1,week_no:Math.min(4,Math.ceil(d.getDate()/7))};}
+// v99: semana de produção de segunda a sábado, ancorada na segunda-feira.
+// O mês/ano da semana são os da segunda; se o sábado cai no mês seguinte,
+// o rótulo mostra os dois meses (ex.: Semana 4 DEZ/JAN). Domingo já abre a
+// semana seguinte. Tudo em America/Sao_Paulo, igual ao SQL semana_atual().
+function dataProducaoSP(d=new Date()){
+  try{
+    const partes=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',
+      year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+    const v={};partes.forEach(x=>{if(x.type!=='literal')v[x.type]=Number(x.value);});
+    if(v.year&&v.month&&v.day)return new Date(Date.UTC(v.year,v.month-1,v.day,12));
+  }catch(e){}
+  return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12));
+}
+function somarDiasProducao(d,n){const x=new Date(d.getTime());x.setUTCDate(x.getUTCDate()+n);return x;}
+function segundaProducao(d=new Date()){
+  const data=dataProducaoSP(d),dia=data.getUTCDay();
+  return somarDiasProducao(data,dia===0?1:-(dia-1));
+}
+function infoDaSegunda(seg){
+  return{year:seg.getUTCFullYear(),month:seg.getUTCMonth()+1,
+    week_no:Math.ceil(seg.getUTCDate()/7)};
+}
+function semanaAtual(d=new Date()){return infoDaSegunda(segundaProducao(d));}
+function segundaDaInfo(info){
+  if(!info)return null;
+  const ano=Number(info.year),mes=Number(info.month),semanaNo=Number(info.week_no);
+  if(!(ano>=2024&&ano<=2100&&mes>=1&&mes<=12&&semanaNo>=1&&semanaNo<=5))return null;
+  for(let dia=1;dia<=31;dia++){
+    const d=new Date(Date.UTC(ano,mes-1,dia,12));
+    if(d.getUTCMonth()!==mes-1)break;
+    if(d.getUTCDay()===1&&Math.ceil(dia/7)===semanaNo)return d;
+  }
+  return null;
+}
+function infoProximaSemana(info){
+  const seg=segundaDaInfo(info);
+  if(seg)return infoDaSegunda(somarDiasProducao(seg,7));
+  if(info&&info.week_no<4)return{year:info.year,month:info.month,week_no:info.week_no+1};
+  if(info&&info.month<12)return{year:info.year,month:info.month+1,week_no:1};
+  return{year:(info&&info.year||new Date().getFullYear())+1,month:1,week_no:1};
+}
+function infoSemanaAnterior(info){
+  const seg=segundaDaInfo(info);
+  return seg?infoDaSegunda(somarDiasProducao(seg,-7)):null;
+}
+function mesesRotuloSemana(info){
+  if(!info)return'';
+  const seg=segundaDaInfo(info);
+  if(!seg)return MESES[info.month-1]||'';
+  const sab=somarDiasProducao(seg,5);
+  return MESES[seg.getUTCMonth()]
+    +(sab.getUTCMonth()!==seg.getUTCMonth()?'/'+MESES[sab.getUTCMonth()]:'');
+}
+function rotuloSemanaInfo(info,comAno=false){
+  if(!info)return'semana';
+  return 'Semana '+info.week_no+' '+mesesRotuloSemana(info)
+    +(comAno?' '+info.year:'');
+}
+function chaveOrdemSemana(info){
+  const seg=segundaDaInfo(info);
+  return seg?seg.getTime():Number(info&&info.year||0)*10000
+    +Number(info&&info.month||0)*100+Number(info&&info.week_no||0);
+}
+function mesmaInfoSemana(a,b){
+  return!!a&&!!b&&a.year===b.year&&a.month===b.month&&a.week_no===b.week_no;
+}
 // Pop-up de bloqueio/acesso restrito: borra e escurece tudo atrás (regra do João).
 function bloqueioPop(txt){$('bloqueioTexto').textContent=txt;$('bloqueioFundo').style.display='flex';}
 function fecharBloqueio(){$('bloqueioFundo').style.display='none';}
@@ -2484,7 +2550,7 @@ let avisoCorteAtual=null;
 let cortesConhecidos=null;
 const esperarAvisoCorte=ms=>new Promise(res=>setTimeout(res,ms));
 function rotuloSemanaCorte(w){
-  return w?`Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}`:'semana do corte';
+  return w?rotuloSemanaInfo(w,true):'semana do corte';
 }
 async function buscarDadosCorteNovo(id){
   const rc=await sb.from('cuts')
@@ -2870,7 +2936,7 @@ async function registrarNotificacaoMeta(tipo){
 }
 async function registrarSemanaEncerrando(){
   if(!semana||semana.closed||!eu)return;
-  const dia=new Date().getDay();if(dia!==5&&dia!==6)return;
+  const dia=dataProducaoSP().getUTCDay();if(dia!==5&&dia!==6)return;
   if(_notifSemanaPedida===semana.id)return;_notifSemanaPedida=semana.id;
   const {error}=await sb.rpc('notify_my_week_closing',{p_week_id:semana.id});
   if(!error)await carregarNotificacoes();
@@ -3253,9 +3319,10 @@ async function fotoParaIA(file){
 function contextoIA(){
   const total=totalSemana(),totalMeta=totalMetaSemana(),meta=semana?(semana.goal||null):null;
   const ctx={versao_app:(document.querySelector('meta[name="app-version"]')||{}).content||'',
-    semana:semana?('Semana '+semana.week_no+' '+MESES[semana.month-1]+' '+semana.year):'',
+    semana:semana?rotuloSemanaInfo(semana,true):'',
     total_pecas_selecionadas:total,total_pecas_contando_meta:totalMeta,
     pecas_proximo_fila_nao_contam_meta:total-totalMeta,
+    regra_semana:'Semana de produção de segunda a sábado, ancorada na segunda-feira; mês/ano são os da segunda e sábado em outro mês aparece como DEZ/JAN. Domingo já abre a semana seguinte.',
     regra_meta:'Finalizado é parte firme da meta; em andamento (azul) ainda não terminou e a meta só bate com finalizadas. Próximo da fila não conta.',
     pecas_finalizadas:dadosMetaSemana().finalizadas,
     pecas_em_andamento:dadosMetaSemana().andamento,
@@ -3350,7 +3417,7 @@ async function lerNotinhaIA(arquivos,progresso){
 (function(){const d=new Date();const s=semanaAtual(d);
   const dia=d.toLocaleDateString('pt-BR',{weekday:'long'});
   $('dataTopo').textContent=`${dia[0].toUpperCase()+dia.slice(1)}, ${d.getDate()} de ${d.toLocaleDateString('pt-BR',{month:'long'})} de ${d.getFullYear()}`;
-  $('semanaTopo').textContent=`Semana ${s.week_no} ${MESES[s.month-1]}`;
+  $('semanaTopo').textContent=rotuloSemanaInfo(s);
 })();
 
 // ---------- Auth ----------
@@ -4206,7 +4273,8 @@ async function iniciar(){
   await carregarNotificacoes();
   ligarRealtime();
   if(!intervaloPolling)intervaloPolling=setInterval(()=>{if(!document.hidden)carregarTudo(true);},60000);
-  perguntaSexta();
+  const _perguntouFechamento=await perguntaSexta();
+  if(!_perguntouFechamento)mostrarPopupVirada(!!(semana&&semana.closed));
   }finally{iniciando=false;
     if(!_entradaPronta&&(!$('telaAuth').classList.contains('oculto')||
        !$('telaEspera').classList.contains('oculto')||
@@ -4354,7 +4422,10 @@ async function carregarTudo(silencioso){
         podePatroes()?sb.from('profiles').select('id,full_name,category,status')
           .eq('status','approved').eq('category','gerente').order('full_name')
           :Promise.resolve({data:[]}),
-        podePatroes()?sb.rpc('patroes_contas_funcionarios'):Promise.resolve({data:null})
+        podePatroes()?sb.rpc('patroes_contas_funcionarios'):Promise.resolve({data:null}),
+        podeEditarCortes()?sb.from('cut_carryover_decisions')
+          .select('cut_id,from_week_id,to_week_id,decision,decided_by,decided_at')
+          .order('decided_at',{ascending:false}).limit(3000):Promise.resolve({data:[]})
       ]);
       if(c.error){ // banco antigo sem status/ordem/cut_date: lista básica continua abrindo
         c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,created_by,created_at')
@@ -4365,9 +4436,9 @@ async function carregarTudo(silencioso){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
           .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}).limit(160);
       }
-      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas];
+      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv];
     };
-    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas]=await consultar();
+    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
     const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
@@ -4375,7 +4446,7 @@ async function carregarTudo(silencioso){
       // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
       semana=semanaReal;
       try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
-      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas]=await consultar();
+      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv]=await consultar();
       semanasTodas=sw.data||[];
     }else if(semanaReal)semana=semanaReal;
     else if(!semana.goal)semana=await garantirSemana();
@@ -4404,6 +4475,7 @@ async function carregarTudo(silencioso){
     if(bp.data)bonusPadrao={valor:Number(bp.data.bonus_per_piece)||0,pessoas:bp.data.people||6};
     if(pg&&pg.error){const pg2=await sb.from('cut_payments').select('cut_id,paid,paid_at,paid_by,updated_by,updated_at').order('updated_at',{ascending:false}).limit(3000);pg=pg2;}
     pagamentos={};((pg&&pg.data)||[]).forEach(x=>pagamentos[x.cut_id]=x);
+    decisoesVirada=(dv&&!dv.error&&dv.data)||[];
     avisosValor=(av&&av.data)||[];
     if(podePatroes()){
       if(fo&&fo.error){folhaPatroes=null;folhaPatroesErro=fo.error;}
@@ -4464,6 +4536,7 @@ async function carregarTudo(silencioso){
     _tComplementos=performance.now()-_inicioComplementos;
     const _inicioRender=performance.now();
     desenharTudo();detectarCortesNovos();carregarNotificacoes();
+    setTimeout(()=>mostrarPopupVirada(!!(semana&&semana.closed)),900);
     setTimeout(()=>{mostrarAvisoPixEntrada();
       },600);
     _tRender=performance.now()-_inicioRender;
@@ -4556,8 +4629,8 @@ function rotuloSemanaCorte(c){
   const w=semanaInfoDoCorte(c);if(!w)return'Semana não identificada';
   const [atual,seguinte]=infosSemanaAtualESeguinte();
   const mesma=(a,b)=>a.year===b.year&&a.month===b.month&&a.week_no===b.week_no;
-  const quando=mesma(w,atual)?'Semana atual':mesma(w,seguinte)?'Semana seguinte':'Semana '+w.week_no+' '+MESES[w.month-1];
-  return quando+' · Semana '+w.week_no+' '+MESES[w.month-1]+' '+w.year+(w.locked?' · travada':'');
+  const quando=mesma(w,atual)?'Semana atual':mesma(w,seguinte)?'Semana seguinte':rotuloSemanaInfo(w);
+  return quando+' · '+rotuloSemanaInfo(w,true)+(w.locked?' · travada':'');
 }
 function cortesAtualESeguinte(){
   const infos=infosSemanaAtualESeguinte();
@@ -4565,7 +4638,7 @@ function cortesAtualESeguinte(){
   return ordenarCortes(cortesTodas.filter(c=>ids.has(c.week_id)))
     .sort((a,b)=>{
       const wa=semanaInfoDoCorte(a),wb=semanaInfoDoCorte(b);
-      const ka=wa?wa.year*10000+wa.month*100+wa.week_no:0,kb=wb?wb.year*10000+wb.month*100+wb.week_no:0;
+      const ka=wa?chaveOrdemSemana(wa):0,kb=wb?chaveOrdemSemana(wb):0;
       return ka-kb||ordenarCortes([a,b]).indexOf(a)-ordenarCortes([a,b]).indexOf(b);
     });
 }
@@ -4991,7 +5064,7 @@ function desenharMeta(){
     const jaTem=totaisMetaSemanas[proxSemana.id]||0;
     const naFila=(totaisSemanas[proxSemana.id]||0)-jaTem;
     const metaProx=proxSemana.goal||semana.goal;
-    txt+=`<div style="margin-top:8px;color:#5a6a7a">Próxima semana (Semana ${proxSemana.week_no} ${MESES[proxSemana.month-1]}): <b>${jaTem.toLocaleString('pt-BR')}</b> peças contando na meta${metaProx?` de ${metaProx.toLocaleString('pt-BR')} — faltam <b>${Math.max(0,metaProx-jaTem).toLocaleString('pt-BR')}</b>`:''}.${naFila?` Mais <b>${naFila.toLocaleString('pt-BR')}</b> em Próximo da fila ainda não contam.`:''}</div>`;
+    txt+=`<div style="margin-top:8px;color:#5a6a7a">Próxima semana (${rotuloSemanaInfo(proxSemana)}): <b>${jaTem.toLocaleString('pt-BR')}</b> peças contando na meta${metaProx?` de ${metaProx.toLocaleString('pt-BR')} — faltam <b>${Math.max(0,metaProx-jaTem).toLocaleString('pt-BR')}</b>`:''}.${naFila?` Mais <b>${naFila.toLocaleString('pt-BR')}</b> em Próximo da fila ainda não contam.`:''}</div>`;
   }
   if(semana.closed)txt+='<div class="etiqueta bloqueado" style="margin-top:8px">Semana fechada</div>';
   if(semana.locked)txt+='<div class="etiqueta pendente" style="margin-top:8px">Semana travada</div>';
@@ -5439,7 +5512,7 @@ function montarSemanaDestino(){
   const opcoes=ehPatroes()?infosSemanaAtualESeguinte():proximasQuatroSemanas(atual);
   box.innerHTML=opcoes.map((info,i)=>
     `<button type="button" data-semana-destino="${i}" class="${i===0?'sel':''}" aria-pressed="${i===0}">
-      Semana ${info.week_no} ${MESES[info.month-1]}<small>${i===0?'Semana atual':ehPatroes()&&i===1?'Semana seguinte':info.year!==atual.year?String(info.year):'Deixar lançado para depois'}</small>
+      ${rotuloSemanaInfo(info)}<small>${i===0?'Semana atual':ehPatroes()&&i===1?'Semana seguinte':info.year!==atual.year?String(info.year):'Deixar lançado para depois'}</small>
     </button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     semanaDestinoLancamento={...opcoes[+b.dataset.semanaDestino]};
@@ -5513,7 +5586,7 @@ $('btnLancar').onclick=async()=>{
   if(rb.error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">Corte e pacotes entraram, mas o bônus padrão não salvou: ${esc(traduzErro(rb.error.message))}</div>`;}
   $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
   $('corteTitulo').value='';$('corteData').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
-  modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” entrou na <b>Semana ${semanaDestino.week_no} ${MESES[semanaDestino.month-1]} ${semanaDestino.year}</b> e já aparece para toda a equipe.</p>
+  modal(`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” entrou na <b>${rotuloSemanaInfo(semanaDestino,true)}</b> e já aparece para toda a equipe.</p>
     <div class="acoes"><button class="btn sec" id="mDesfazer">Desfazer lançamento</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazer').onclick=async()=>{await sb.from('cuts').delete().eq('id',corte.id);fecharModal();carregarTudo(true);};
   carregarTudo(true);
@@ -5522,7 +5595,7 @@ function desenharCortesFuturos(){
   const box=$('cortesFuturos');if(!box)return;
   if(!podeEditarCortes()){box.innerHTML='';return;}
   const atual=semanaAtual();
-  const chave=w=>w.year*10000+w.month*100+w.week_no;
+  const chave=w=>chaveOrdemSemana(w);
   // v88: Patrões veem/editam a semana seguinte; gerente/João veem futuras.
   const seguinte=infoProximaSemana(atual);
   const semanasFuturas=semanasTodas.filter(w=>ehPatroes()
@@ -5537,7 +5610,7 @@ function desenharCortesFuturos(){
       const ps=pacotesTodas.filter(p=>p.cut_id===c.id);
       const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0),tot=ps.reduce((a,p)=>a+p.qty,0);
       return `<div class="corte-futuro"><h3>${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}</h3><div class="sub">${esc(rotuloSemanaCorte(c))}${posicaoFilaCorte(c)?' · '+esc(posicaoFilaCorte(c)):''}</div>${htmlAvisoTravaPago(c)}
-        <div>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}${w.locked?' · travada':''}</div>
+        <div>${rotuloSemanaInfo(w,true)}${w.locked?' · travada':''}</div>
         <div class="pequeno-txt">${sel.toLocaleString('pt-BR')} selecionadas de ${tot.toLocaleString('pt-BR')} peças · ${ps.length} pacote(s)</div>
         <div class="acoes"><button class="btn verde" type="button" ${corteTravadoPago(c)?'disabled':''} onclick="trazerCorteParaSemanaAtual('${c.id}')">${corteTravadoPago(c)?'🔒 Pago/travado':'Trazer para a semana atual'}</button>
         <button class="btn sec" type="button" ${corteTravadoPago(c)?'disabled':''} onclick="editarCorte('${c.id}')">${corteTravadoPago(c)?'🔒 Pago/travado':'Editar corte'}</button></div></div>`;
@@ -5605,7 +5678,7 @@ window.editarCorte=async id=>{
     return bloqueioPop('Semana travada: só o João (administrador) edita corte nela. Obrigado.');
   }
   modal(`<h2>Editar corte</h2>${corteLocal?htmlAvisoTravaPago(corteLocal):''}
-    <p class="pequeno-txt" style="margin-top:6px">${semanaCorte?'Semana '+semanaCorte.week_no+' '+MESES[semanaCorte.month-1]+' '+semanaCorte.year+' · ':''}${ROTULO_STATUS[statusDoCorte(corte)]}. Desmarcar a caixinha não apaga o pacote; ele só vira resto.</p>
+    <p class="pequeno-txt" style="margin-top:6px">${semanaCorte?rotuloSemanaInfo(semanaCorte,true)+' · ':''}${ROTULO_STATUS[statusDoCorte(corte)]}. Desmarcar a caixinha não apaga o pacote; ele só vira resto.</p>
     <label for="editarTitulo">Nome ou código do corte</label>
     <input type="text" id="editarTitulo" maxlength="120" value="${esc(corte.title)}" placeholder="Ex.: bermuda">
     <div id="editarPacotes">${pacotesCorte.map(linhaEditarPacote).join('')}</div>
@@ -5864,7 +5937,8 @@ async function buscarFotoCorte(id){
   return data||{photo_data:null,photos_data:null,cut_date:null};
 }
 window.verFoto=async id=>{
-  const c=cortes.find(x=>x.id===id);if(!c)return;
+  const c=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id)
+    ||((window._cortesOutraSemana||{}).cs||[]).find(x=>x.id===id);if(!c)return;
   modal(`<h2>${esc(c.title)}</h2><p style="margin-top:8px">Carregando a foto…</p>`);
   try{
     const dados=await buscarFotoCorte(id);
@@ -5882,11 +5956,7 @@ window.verFoto=async id=>{
 window.alternarPacote=async(id,sel)=>{if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const pacote=pacotes.find(x=>x.id===id);const cortePacote=pacote&&cortes.find(x=>x.id===pacote.cut_id);if(cortePacote&&bloqueioCortePago(cortePacote,'Marcar ou desmarcar pacote')){carregarTudo(true);return;}const {error}=await sb.from('packages').update({selected:sel}).eq('id',id);
   if(error)toast(traduzErro(error.message));carregarTudo(true);};
 window.selecionarTodos=async id=>{if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');const corteSel=cortes.find(x=>x.id===id);if(corteSel&&bloqueioCortePago(corteSel,'Selecionar pacotes'))return;await sb.from('packages').update({selected:true}).eq('cut_id',id);carregarTudo(true);};
-function infoProximaSemana(s){
-  if(s.week_no<4)return{year:s.year,month:s.month,week_no:s.week_no+1};
-  if(s.month<12)return{year:s.year,month:s.month+1,week_no:1};
-  return{year:s.year+1,month:1,week_no:1};
-}
+// v99: infoProximaSemana fica junto de semanaAtual (segunda + 7 dias).
 async function garantirSemanaInfo(info){
   let {data}=await sb.from('weeks').select(CAMPOS_SEMANA).match(info).maybeSingle();
   if(!data){const r=await sb.from('weeks').insert({...info,goal:semana.goal||2000}).select().single();
@@ -5918,13 +5988,13 @@ window.passarResto=async id=>{
     return{dias,data:d,info,mesma:naMesma,
       rotulo:(dias===1?'Próximo dia (amanhã)':'Daqui a 2 dias')+' — '+diaSemana(d)+', '+fmt(d),
       detalhe:naMesma?'fica nesta semana, como corte separado marcado para '+fmt(d)+' em Próximo da fila; só conta na meta quando começar ou finalizar'
-        :'essa data já cai na Semana '+info.week_no+' '+MESES[info.month-1]+', em Próximo da fila; só conta na meta de lá quando começar ou finalizar'};
+        :'essa data já cai na '+rotuloSemanaInfo(info)+', em Próximo da fila; só conta na meta de lá quando começar ou finalizar'};
   });
   const prox=infoProximaSemana(semana);
-  const inicioProx=new Date(prox.year,prox.month-1,(prox.week_no-1)*7+1);
+  const segProx=segundaDaInfo(prox);const inicioProx=segProx?new Date(segProx.getUTCFullYear(),segProx.getUTCMonth(),segProx.getUTCDate()):new Date();
   opcoes.push({dias:0,data:inicioProx,info:prox,mesma:false,
-    rotulo:'Próxima semana — Semana '+prox.week_no+' '+MESES[prox.month-1]+', a partir de '+fmt(inicioProx),
-    detalhe:'vai para a Semana '+prox.week_no+' '+MESES[prox.month-1]+' em Próximo da fila; só conta na meta de lá quando começar ou finalizar'});
+    rotulo:'Próxima semana — '+rotuloSemanaInfo(prox)+', a partir de '+fmt(inicioProx),
+    detalhe:'vai para a '+rotuloSemanaInfo(prox)+' em Próximo da fila; só conta na meta de lá quando começar ou finalizar'});
   modal(`<h2>Passar resto</h2>
     <p style="margin-top:8px">Vão ${naoSel.length} pacote(s), ${restoPecas} peças, como “${esc(tit.novo)}”, já selecionados. Aqui ficam ${selPecas} peças em “${esc(tit.original)}”. Nada é duplicado: ${selPecas} + ${restoPecas} = ${selPecas+restoPecas} peças.</p>
     <p style="margin-top:8px"><b>Para quando?</b></p>
@@ -5958,7 +6028,7 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
         await sb.from('cuts').delete().eq('id',novo.id);novo=null;throw rt.error;}
     }
     const onde=opcao.mesma?'nesta semana, marcado para '+fmt(opcao.data)
-      :'para a Semana '+opcao.info.week_no+' '+MESES[opcao.info.month-1];
+      :'para a '+rotuloSemanaInfo(opcao.info);
     const contaMeta=`Essas ${restoPecas} peças ficam em Próximo da fila e ainda não contam para a meta; entram quando o corte estiver em andamento ou finalizado.`;
     modal(`<h2>Resto passado</h2><p style="margin-top:8px">“${esc(tituloNovo)}” foi ${onde} com ${restoPecas} peças já selecionadas. ${contaMeta} A equipe recebe o aviso de corte novo.</p>
       <div class="acoes"><button class="btn sec" id="mDesfazerResto">Desfazer</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
@@ -5982,7 +6052,7 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
     bloqueioPop('Semana travada: só o João (administrador) apaga corte nela, ou destrave a semana. Obrigado.');return false;}
   const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
   const tot=ps.reduce((a,p)=>a+p.qty,0);
-  const onde=semanaDoCorte?` da Semana ${semanaDoCorte.week_no} ${MESES[semanaDoCorte.month-1]} ${semanaDoCorte.year}${semanaDoCorte.locked?' (travada)':''}`:'';
+  const onde=semanaDoCorte?` da ${rotuloSemanaInfo(semanaDoCorte,true)}${semanaDoCorte.locked?' (travada)':''}`:'';
   if(!await confirmar('Apagar corte',
     `Apagar “${c.title}”${onde}? São ${sel} peças selecionadas de ${tot} no total, em ${ps.length} pacote(s). Some para todo mundo e a meta e o quadro recalculam.`,'Apagar corte'))return false;
   let fotoOriginal={photo_data:c.photo_data||null,photos_data:c.photos_data||null,cut_date:c.cut_date||null};
@@ -6030,9 +6100,12 @@ window.apagarPacote=async id=>{
     fecharModal();carregarTudo(true);};
   carregarTudo(true);
 };
-// Cortes de qualquer semana (teste/erro antigo): gerente/administrador abrem pelo histórico e apagam.
+// v99: histórico abre semanas passadas (pelo menos as carregadas, 160
+// semanas) para ver foto e, quem pode editar, corrigir nome/pacotes/status,
+// apagar ou trazer para a semana atual. Costureiro/auxiliar só veem.
+// Semana travada: só João edita. Corte pago travado: só Patrões/João
+// desbloqueiam antes (botões travados aqui).
 window.verCortesSemana=async weekId=>{
-  if(!podeEditarCortes())return bloqueioPop('Só o administrador, o gerente de produção e os Patrões veem isso. Obrigado.');
   const w=semanasTodas.find(x=>x.id===weekId);if(!w)return;
   modal('<h2>Carregando cortes…</h2>');
   let {data:cs,error:erroCs}=await sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',weekId).order('created_at');
@@ -6041,23 +6114,67 @@ window.verCortesSemana=async weekId=>{
   let ps=[],bs=[];
   if(lista.length){
     const ids=lista.map(c=>c.id);
-    const [rp,rb]=await Promise.all([
+    const [rp,rb,rf,rfp]=await Promise.all([
       sb.from('packages').select('id,cut_id,size,qty,selected').in('cut_id',ids),
-      sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at').in('cut_id',ids)]);
+      ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at').in('cut_id',ids),
+      sb.from('cuts').select('id').in('id',ids).not('photo_data','is',null),
+      sb.from('cuts').select('id').in('id',ids).not('finished_photo_data','is',null)]);
     ps=rp.data||[];bs=rb.data||[];
+    const comFoto=new Set((rf.data||[]).map(x=>x.id));
+    const comFotoPronto=new Set((rfp.data||[]).map(x=>x.id));
+    lista.forEach(c=>{c.tem_foto=comFoto.has(c.id);c.tem_foto_pronto=comFotoPronto.has(c.id)||!!c.finished_photo_at;});
   }
   window._cortesOutraSemana={w,cs:lista,ps,bs};
-  modal(`<h2>Cortes — Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}${w.locked?' (travada)':''}</h2>
+  const podeEditar=podeEditarCortes()&&(!w.locked||ehDono());
+  const passada=chaveOrdemSemana(w)<chaveOrdemSemana(semanaAtual());
+  modal(`<h2>Cortes — ${rotuloSemanaInfo(w,true)}${w.locked?' (travada)':''}</h2>
+    ${w.locked&&!ehDono()?'<p class="pequeno-txt" style="margin-top:6px">Semana travada: só o João (administrador) edita, apaga ou move corte dela. Você pode ver as fotos.</p>':''}
+    ${!podeEditarCortes()?'<p class="pequeno-txt" style="margin-top:6px">Você pode ver os cortes e as fotos. Editar é do administrador, gerente de produção e Patrões.</p>':''}
     ${lista.length?lista.map(c=>{
       const meus=ps.filter(p=>p.cut_id===c.id);
       const sel=meus.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
       const tot=meus.reduce((a,p)=>a+p.qty,0);
-      return `<div class="linha"><span>${esc(c.title)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span></span>
+      const travadoPago=corteTravadoPago(c);
+      return `<div class="linha"><span>${esc(c.title)} ${seloStatus(c)} ${seloPagamento(c)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span>
+        ${htmlAvisoTravaPago(c)}
+        ${podeEditar?`<span class="escolha status-corte" style="margin-top:8px">${Object.keys(ROTULO_STATUS).map(st=>
+          `<button type="button" class="${statusDoCorte(c)===st?'sel':''}" ${travadoPago?'disabled':''} onclick="mudarStatusCorteHistorico('${c.id}','${st}','${w.id}')">${ROTULO_STATUS[st]}</button>`).join('')}</span>`:''}
+        </span>
         <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-        ${c.finished_photo_at?`<button class="btn pequeno sec" onclick="verFotoCortePronto('${c.id}')">✅ Foto pronto</button>`:''}
-        <button class="btn pequeno perigo" ${cortePago(c)?'disabled':''} onclick="apagarCorteOutraSemana('${c.id}')">${cortePago(c)?'🔒 Pago':'Apagar'}</button></span></div>`;}).join('')
+        ${c.tem_foto?`<button class="btn pequeno sec" onclick="verFoto('${c.id}')">Ver foto</button>`:''}
+        ${c.tem_foto_pronto?`<button class="btn pequeno sec" onclick="verFotoCortePronto('${c.id}')">✅ Foto pronto</button>`:''}
+        ${podeEditar?`<button class="btn pequeno sec" ${travadoPago?'disabled':''} onclick="editarCorte('${c.id}')">${travadoPago?'🔒 Pago/travado':'✏️ Editar'}</button>`:''}
+        ${podeEditar&&passada&&statusDoCorte(c)!=='finalizado'?`<button class="btn pequeno verde" ${travadoPago?'disabled':''} onclick="trazerCorteHistoricoAtual('${c.id}')">${travadoPago?'🔒 Pago/travado':'Trazer para a semana atual'}</button>`:''}
+        ${podeEditar?`<button class="btn pequeno perigo" ${cortePago(c)?'disabled':''} onclick="apagarCorteOutraSemana('${c.id}')">${cortePago(c)?'🔒 Pago':'Apagar'}</button>`:''}</span></div>`;}).join('')
       :'<p style="margin-top:8px">Nenhum corte nesta semana.</p>'}
     <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
+};
+window.mudarStatusCorteHistorico=async(id,novo,weekId)=>{
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção nem Patrões. Essa função está desabilitada por enquanto. Obrigado.');
+  const ctx=window._cortesOutraSemana;
+  const c=(ctx&&ctx.cs.find(x=>x.id===id))||cortesTodas.find(x=>x.id===id);
+  const w=semanasTodas.find(x=>x.id===weekId);
+  if(!c||statusDoCorte(c)===novo)return;
+  if(bloqueioCortePago(c,'Mudar status'))return;
+  if(w&&w.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda o status nela. Obrigado.');
+  const {data,error}=await sb.from('cuts').update({status:novo}).eq('id',id).select('id');
+  if(error)return toast(traduzErro(error.message));
+  if(!data||!data.length)return bloqueioPop('Não mudou: sem permissão nesse corte/semana. Obrigado.');
+  c.status=novo;toast('“'+c.title+'” agora está: '+ROTULO_STATUS[novo]+'.');
+  await carregarTudo(true);verCortesSemana(weekId);
+};
+window.trazerCorteHistoricoAtual=async id=>{
+  if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção nem Patrões. Não pode editar essa parte. Muito obrigado.');
+  const ctx=window._cortesOutraSemana;
+  const c=(ctx&&ctx.cs.find(x=>x.id===id))||cortesTodas.find(x=>x.id===id);
+  if(!c)return;
+  if(bloqueioCortePago(c,'Mover de semana'))return;
+  const origem=semanasTodas.find(w=>w.id===c.week_id);
+  if(((origem&&origem.locked)||(semana&&semana.locked))&&!ehDono())
+    return bloqueioPop('Semana travada: só o João (administrador) move corte dela ou para ela. Obrigado.');
+  if(!await confirmar('Trazer corte','Trazer “'+c.title+'” para a semana atual ('+rotuloSemanaInfo(semanaAtual())+')? Pacotes, foto, bônus, faltas e pagamento vão junto, sem duplicar.','Trazer'))return;
+  const ok=await decidirViradaCorte(id,true,true);
+  if(ok){fecharModal();toast('Corte trazido para a semana atual ✓');carregarTudo(true);}
 };
 window.apagarCorteOutraSemana=async id=>{
   const ctx=window._cortesOutraSemana;if(!ctx)return;
@@ -6104,7 +6221,7 @@ function desenharQuadro(){
       <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${totGeral.toLocaleString('pt-BR')} peças</span></div>
       <div class="q-pre-sub">pré-total</div></div>`;
-    linhas=semanasTodas.map(w=>`<div class="q-linha"><span>Semana ${w.week_no} ${MESES[w.month-1]} ${w.year}</span><b>${(w.id===semana.id?total:(totaisSemanas[w.id]||0)).toLocaleString('pt-BR')}</b></div>`).join('');
+    linhas=[...semanasTodas].sort((a,b)=>chaveOrdemSemana(a)-chaveOrdemSemana(b)).map(w=>`<div class="q-linha"><span>${rotuloSemanaInfo(w,true)}</span><b>${(w.id===semana.id?total:(totaisSemanas[w.id]||0)).toLocaleString('pt-BR')}</b></div>`).join('');
   }else if(cortes.length===1){
     const c=cortes[0],sel=pecasSelecionadas(c.id);
     centro=`<div class="q-centro"><span class="q-coracao">♡</span>
@@ -6115,7 +6232,7 @@ function desenharQuadro(){
       <div class="q-pre-sub">pré-total · ${ROTULO_STATUS[statusDoCorte(c)]}</div></div>`;
   }else{
     centro=`<div class="q-centro"><span class="q-coracao">♡</span>
-      <div class="q-nome">Semana ${semana.week_no} ${MESES[semana.month-1]}</div>
+      <div class="q-nome">${rotuloSemanaInfo(semana)}</div>
       <div class="q-total-num">${total.toLocaleString('pt-BR')}</div>
       <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${total.toLocaleString('pt-BR')} peças</span></div>
@@ -6158,7 +6275,7 @@ document.querySelectorAll('#filtroQuadro button').forEach(b=>b.onclick=()=>{
 // auxiliar leva só a própria diária/semana, sem bônus de costureiro.
 function montarTextoResumoWhatsApp(incluirGanho){
   const num=n=>Number(n||0).toLocaleString('pt-BR');
-  let txt=`Smart Produções — Semana ${semana.week_no} ${MESES[semana.month-1]}\n`
+  let txt=`Smart Produções — ${rotuloSemanaInfo(semana)}\n`
     +cortes.map(c=>`• ${c.title}: ${num(pecasSelecionadas(c.id))} peças — ${cortePago(c)?'Pago ✓':'A receber'}`).join('\n')
     +(cortes.length?'\n':'')+`Total: ${num(totalSemana())} peças`;
   if(!incluirGanho)return txt;
@@ -6264,9 +6381,9 @@ $('btnFecharSemana').onclick=async()=>{
     <div class="acoes">${escolhaAtual?'<button class="btn" id="mFechaAgora">Encerrar agora</button>':'<button class="btn sec" id="mFechaSexta">Encerra sexta</button><button class="btn" id="mFechaSabado">Vai até sábado</button>'}</div>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button></div>`);
   const decidir=async escolha=>{
-    const fecharAgora=escolha==='sexta'||new Date().getDay()===6;
+    const fecharAgora=escolha==='sexta'||dataProducaoSP().getUTCDay()===6;
     if(!await registrarEscolhaFechamento(escolha,fecharAgora))return;
-    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado. A semana continua aberta.');carregarTudo(true);};
+    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado. A semana continua aberta.');carregarTudo(true);if(fecharAgora)setTimeout(()=>mostrarPopupVirada(true),700);};
   if(escolhaAtual)$('mFechaAgora').onclick=()=>decidir(escolhaAtual);
   else{$('mFechaSexta').onclick=()=>decidir('sexta');$('mFechaSabado').onclick=()=>decidir('sabado');}
 };
@@ -6294,7 +6411,7 @@ function dadosHistorico(){
     return lista.filter(cortePago)
       .reduce((s,c)=>s+ganhoDoCorte(c,porCorte[c.id]||0).preTotal,0);
   };
-  return [...semanasTodas].sort((a,b)=>a.year-b.year||a.month-b.month||a.week_no-b.week_no).map(w=>{
+  return [...semanasTodas].sort((a,b)=>chaveOrdemSemana(a)-chaveOrdemSemana(b)).map(w=>{
     const lista=cortesTodas.filter(c=>c.week_id===w.id);
     const ganho=ganhoSemana(lista,w),recebido=recebidoSemana(lista,w);
     return {...w,cortes:lista,pecas:lista.reduce((s,c)=>s+(porCorte[c.id]||0),0),
@@ -6311,11 +6428,12 @@ function desenharHistorico(){
   const meses=[...mesesMap.values()].sort((a,b)=>b.year-a.year||b.month-a.month);
   const serie=historicoModo==='meses'
     ?[...meses].reverse().map(m=>({chave:m.chave,rotulo:MESES[m.month-1]+' '+String(m.year).slice(2),titulo:MESES[m.month-1]+' '+m.year,pecas:m.pecas,ganho:m.ganho,recebido:m.semanas.reduce((a,w)=>a+(w.recebido||0),0),falta:m.semanas.reduce((a,w)=>a+(w.falta||0),0)}))
-    :dados.slice(-8).map(w=>({chave:w.id,rotulo:'S'+w.week_no+' '+MESES[w.month-1],titulo:'Semana '+w.week_no+' '+MESES[w.month-1]+' '+w.year,pecas:w.pecas,ganho:w.ganho,recebido:w.recebido||0,falta:w.falta||0}));
+    :dados.slice(-8).map(w=>({chave:w.id,rotulo:'S'+w.week_no+' '+mesesRotuloSemana(w),titulo:rotuloSemanaInfo(w,true),pecas:w.pecas,ganho:w.ganho,recebido:w.recebido||0,falta:w.falta||0}));
   if(!serie.some(x=>x.chave===historicoSelecionado))historicoSelecionado=serie.length?serie[serie.length-1].chave:'';
   const max=Math.max(1,...serie.map(x=>x.pecas)),sel=serie.find(x=>x.chave===historicoSelecionado);
   let comparacao='';
-  if(dados.length>1){const atual=dados[dados.length-1],ant=dados[dados.length-2],dif=atual.pecas-ant.pecas;
+  const idxAtual=dados.findIndex(w=>semana&&w.id===semana.id);
+  if(idxAtual>0){const atual=dados[idxAtual],ant=dados[idxAtual-1],dif=atual.pecas-ant.pecas;
     const pct=ant.pecas?Math.round(Math.abs(dif)/ant.pecas*100):null;
     comparacao=`<p class="pequeno-txt">Semana atual contra a passada: <b>${dif>0?'+':''}${dif.toLocaleString('pt-BR')} peças</b>${pct!==null?' ('+(dif>=0?'↑ ':'↓ ')+pct+'%)':''}.</p>`;}
   $('graficoHistorico').innerHTML=`<div class="card"><h2>Produção em gráfico</h2>
@@ -6327,19 +6445,19 @@ function desenharHistorico(){
     :'<p>Sem produção registrada ainda.</p>'}</div>`;
   $('historicoSemanas').innerHTML=meses.map(m=>{
     const recorde=Math.max(0,...m.semanas.map(w=>w.pecas));
-    const semanasHtml=[1,2,3,4].map(n=>{
-      const w=m.semanas.find(x=>x.week_no===n);
-      if(!w)return `<div class="hist-semana"><div class="hist-semana-cab"><b>Semana ${n}</b><span>sem registro</span></div></div>`;
+    // v99: histórico dinâmico — semana pode ser 1 a 5 (segunda dia 29-31)
+    // e sábado em outro mês aparece no rótulo (DEZ/JAN).
+    const semanasHtml=[...m.semanas].sort((a,b)=>chaveOrdemSemana(a)-chaveOrdemSemana(b)).map(w=>{
       const ehRecorde=w.pecas>0&&w.pecas===recorde;
       const estado=w.id===semana.id?'atual':w.closed?'encerrada':'aberta';
       const escolha=w.close_choice?` · escolha: ${w.close_choice==='sexta'?'encerrou sexta':'foi até sábado'}`:'';
       return `<div class="hist-semana ${ehRecorde?'recorde':''}">
-        <div class="hist-semana-cab"><b>${ehRecorde?'🏆 ':''}Semana ${w.week_no}${w.id===semana.id?' (atual)':''}</b><span><b>${w.pecas.toLocaleString('pt-BR')} peças</b> · ${dinheiro(w.ganho)}${ehPatroes()?' equipe':' meu ganho'}</span></div>
+        <div class="hist-semana-cab"><b>${ehRecorde?'🏆 ':''}${rotuloSemanaInfo(w)}${w.id===semana.id?' (atual)':''}</b><span><b>${w.pecas.toLocaleString('pt-BR')} peças</b> · ${dinheiro(w.ganho)}${ehPatroes()?' equipe':' meu ganho'}</span></div>
         ${ehRecorde?'<div class="hist-detalhe"><b>Recorde da equipe no mês</b></div>':''}
         <div class="hist-detalhe">${estado}${w.locked?' · travada':''}${escolha}${w.goal?' · meta '+w.goal.toLocaleString('pt-BR'):''}</div>
         <div class="hist-detalhe">${ehPatroes()?'Já pago à equipe':'Meu recebido'}: <b>${dinheiro(w.recebido||0)}</b> · ${ehPatroes()?'Falta pagar':'Falta receber'}: <b>${dinheiro(w.falta||0)}</b></div>
         <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>esc(c.title)+' ('+(cortePago(c)?'Pago ✓':'A receber')+')').join(' · '):'Nenhum corte lançado.'}</div>
-        ${podeEditarCortes()?`<button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button>`:''}</div>`;
+        <button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button></div>`;
     }).join('');
     return `<div class="hist-mes"><div class="hist-mes-cab"><h3>${MESES[m.month-1]} ${m.year}</h3>
       <span class="hist-mes-total">${m.pecas.toLocaleString('pt-BR')} peças · ${dinheiro(m.ganho)}${ehPatroes()?' equipe':''}</span></div>${semanasHtml}</div>`;
@@ -7219,26 +7337,113 @@ window.salvarBonus=async id=>{
 };
 function desenharHistoricoMes(){
   const el=$('histMes');if(!el)return;
-  const agora=new Date();
-  const semanasMes=dadosHistorico().filter(w=>w.year===agora.getFullYear()&&w.month===agora.getMonth()+1);
+  const agora=semanaAtual();
+  const semanasMes=dadosHistorico().filter(w=>w.year===agora.year&&w.month===agora.month);
   if(!semanasMes.length){el.textContent='Sem semanas neste mês ainda.';return;}
   const pecas=semanasMes.reduce((s,w)=>s+w.pecas,0);
   const ganho=semanasMes.reduce((s,w)=>s+w.ganho,0);
-  el.innerHTML=`<div class="linha"><span>${MESES[agora.getMonth()]} ${agora.getFullYear()}</span><b>${pecas.toLocaleString('pt-BR')} peças</b></div>
+  el.innerHTML=`<div class="linha"><span>${MESES[agora.month-1]} ${agora.year}</span><b>${pecas.toLocaleString('pt-BR')} peças</b></div>
     <div class="linha total"><span>Ganho do mês</span><span>${dinheiro(ganho)}</span></div>`;
 }
+// ---------- v99: virada de semana (corte não finalizado) ----------
+// No encerramento e na primeira entrada da semana nova, corte Em andamento
+// ou Próximo da fila sem decisão pergunta: jogar para a próxima semana?
+// Sim move o MESMO corte (pacotes/bônus/faltas/foto/pagamento vão junto,
+// sem duplicar). Não fica na semana anterior e a decisão fica no banco,
+// sem perguntar de novo; pelo Histórico dá para trazer depois se mudar
+// de ideia. Pago travado não move. Semana travada: só João decide.
+let _popupViradaAberto=false;
+const _viradaAdiadaSessao=new Set();
+function decisaoViradaDoCorte(c){
+  return decisoesVirada.find(d=>d.cut_id===c.id&&d.from_week_id===c.week_id)||null;
+}
+function destinoViradaInfo(w){
+  const atual=semanaAtual();
+  return chaveOrdemSemana(w)<chaveOrdemSemana(atual)?atual:infoProximaSemana(w);
+}
+function cortesPendentesVirada(incluirAtual=false){
+  if(!podeEditarCortes())return[];
+  const atual=semanaAtual(),chaveAtual=chaveOrdemSemana(atual);
+  return ordenarCortes(cortesTodas.filter(c=>{
+    if(!['andamento','proximo'].includes(statusDoCorte(c)))return false;
+    const w=semanasTodas.find(x=>x.id===c.week_id);if(!w)return false;
+    const chave=chaveOrdemSemana(w);
+    if(chave>chaveAtual)return false;
+    if(chave===chaveAtual&&!incluirAtual)return false;
+    if(w.locked&&!ehDono())return false;
+    if(decisaoViradaDoCorte(c))return false;
+    if(_viradaAdiadaSessao.has(c.id+':'+c.week_id))return false;
+    return true;
+  })).sort((a,b)=>{
+    const wa=semanasTodas.find(x=>x.id===a.week_id),wb=semanasTodas.find(x=>x.id===b.week_id);
+    return chaveOrdemSemana(wa)-chaveOrdemSemana(wb)
+      ||ordenarCortes([a,b]).indexOf(a)-ordenarCortes([a,b]).indexOf(b);
+  });
+}
+async function decidirViradaCorte(id,mover,manual=false){
+  const {data,error}=await sb.rpc('decide_cut_carryover',
+    {p_cut_id:id,p_move:!!mover,p_manual:!!manual});
+  if(error){
+    toast(/decide_cut_carryover|cut_carryover_decisions|function|schema cache/i.test(error.message||'')
+      ?'Não decidiu: falta rodar o SQL v99 da virada de semana no banco. Avise o Arthur.'
+      :traduzErro(error.message));
+    return false;
+  }
+  const linha=Array.isArray(data)?data[0]:data;
+  if(linha&&linha.cut_id){
+    decisoesVirada=[linha,...decisoesVirada.filter(d=>!(
+      d.cut_id===linha.cut_id&&d.from_week_id===linha.from_week_id))];
+  }
+  return true;
+}
+function mostrarPopupVirada(incluirAtual=false){
+  if(_popupViradaAberto||modalAbertoNavegacao())return false;
+  const pendentes=cortesPendentesVirada(incluirAtual);
+  if(!pendentes.length)return false;
+  _popupViradaAberto=true;
+  modal(`<h2>Virada de semana</h2>
+    <p style="margin-top:8px">Estes cortes não foram finalizados. Quer jogar para a próxima semana?</p>
+    <p class="pequeno-txt" style="margin-top:6px"><b>Sim</b> joga o mesmo corte para a próxima semana, sem duplicar pacotes, bônus, faltas, foto nem pagamento. <b>Não</b> deixa na semana anterior e não pergunta de novo; depois dá para trazer pelo Histórico, em Ver cortes.</p>
+    ${pendentes.map(c=>{
+      const w=semanasTodas.find(x=>x.id===c.week_id);
+      const destino=destinoViradaInfo(w);
+      const travadoPago=corteTravadoPago(c);
+      const ps=pacotesTodas.filter(p=>p.cut_id===c.id&&p.selected);
+      const pecas=ps.reduce((a,p)=>a+Number(p.qty||0),0);
+      return `<div class="linha" style="align-items:flex-start"><span><b>${esc(c.title)}</b> ${seloStatus(c)} ${seloPagamento(c)}<br>
+        <span class="sub">${rotuloSemanaInfo(w,true)} → ${rotuloSemanaInfo(destino,true)} · ${pecas.toLocaleString('pt-BR')} peças selecionadas</span>
+        ${travadoPago?'<br><span class="sub">🔒 Pago/travado: não move. Patrões ou o administrador precisam desbloquear antes; ou aperte Não para ficar.</span>':''}
+        </span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn pequeno verde" type="button" ${travadoPago?'disabled':''} onclick="responderViradaCorte('${c.id}',true,${incluirAtual?'true':'false'})">Sim, jogar</button>
+        <button class="btn pequeno sec" type="button" onclick="responderViradaCorte('${c.id}',false,${incluirAtual?'true':'false'})">Não, fica</button>
+        </span></div>`;}).join('')}
+    <div class="acoes"><button class="btn sec" id="mViradaDepois" type="button">Decidir depois</button></div>`);
+  $('mViradaDepois').onclick=()=>{
+    pendentes.forEach(c=>_viradaAdiadaSessao.add(c.id+':'+c.week_id));
+    _popupViradaAberto=false;fecharModal();};
+  return true;
+}
+window.responderViradaCorte=async(id,mover,incluirAtual)=>{
+  const ok=await decidirViradaCorte(id,mover,false);
+  if(!ok)return;
+  toast(mover?'Corte jogado para a próxima semana ✓':'Corte fica na semana anterior. Não pergunto de novo.');
+  _popupViradaAberto=false;fecharModal();
+  await carregarTudo(true);
+  mostrarPopupVirada(incluirAtual);
+};
 // ---------- Sexta: fecha sexta ou sábado ----------
 async function perguntaSexta(){
-  const dia=new Date().getDay();
-  if(!ehGerente()||!semana||semana.closed||(dia!==5&&dia!==6))return;
+  const dia=dataProducaoSP().getUTCDay();
+  if(!ehGerente()||!semana||semana.closed||(dia!==5&&dia!==6))return false;
   let escolha=semana.close_choice||null;
   if(!escolha){ // escolha antiga guardada só na conta de quem respondeu
     const {data}=await sb.from('user_week_state').select('close_choice').eq('user_id',eu.id).eq('week_id',semana.id).maybeSingle();
     escolha=data&&data.close_choice;
     if(escolha)semana.close_choice=escolha;
   }
-  if(dia===5&&escolha)return; // já respondeu: não pergunta de novo
-  if(dia===6&&escolha==='sexta')return;
+  if(dia===5&&escolha)return false; // já respondeu: não pergunta de novo
+  if(dia===6&&escolha==='sexta')return false;
   modal(`<h2>Fechamento da semana</h2>
     <p style="margin-top:8px">Contando para a meta: <b>${totalMetaSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''} (só em andamento ou finalizado).</p>
     ${ehAuxiliar()?'':`<p style="margin-top:6px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>`}
@@ -7248,9 +7453,10 @@ async function perguntaSexta(){
   const responder=async esc=>{
     const fecharAgora=esc==='sexta'||dia===6;
     if(!await registrarEscolhaFechamento(esc,fecharAgora))return;
-    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado.');carregarTudo(true);};
+    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado.');carregarTudo(true);if(fecharAgora)setTimeout(()=>mostrarPopupVirada(true),700);};
   if(dia===6)$('mSabadoEncerrar').onclick=()=>responder('sabado');
   else{$('mSexta').onclick=()=>responder('sexta');$('mSabado').onclick=()=>responder('sabado');}
+  return true;
 }
 
 // ---------- Sugestão / Usuários ----------

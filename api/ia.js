@@ -9,9 +9,12 @@
  * Segurança:
  * - Só aceita POST de usuário logado no Supabase e aprovado no aplicativo.
  * - Limita tamanho da foto/pergunta e frequência por usuário.
- * - Não recebe nem devolve dado privado de outra pessoa: o aplicativo manda
- *   apenas o resumo da tela da própria pessoa e o servidor corta campos
- *   sensíveis do contexto antes de chamar a IA.
+ * - Contexto autoritativo no servidor: nome/cargo, semana, cortes, próprio
+ *   ganho/pagamento individual e folha (só Patrões/João) são buscados no
+ *   Supabase com o token da própria pessoa (RLS decide). A tela manda só
+ *   pergunta, fotos do chat e conversa recente; contexto forjado é ignorado.
+ * - Pix nunca vai ao Gemini: só "cadastrado sim/não" e orientação de onde
+ *   ver/copiar. Foto do chat é analisada na hora e não é guardada.
  */
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.supabase.co';
@@ -49,6 +52,66 @@ function perguntaConfigOuAuditoria(pergunta) {
     || /notificacoes (do sistema|da equipe|de todo mundo|enviadas)|quantas notificacoes (foram|o sistema)/.test(t)
     || /configuracao (geral|do sistema)|como (esta|anda) o sistema|resumo do sistema/.test(t);
 }
+
+// Pix: número nunca entra no prompt. Pergunta direta de Pix responde sem
+// Gemini, só com cadastrado sim/não e onde ver/copiar.
+function redigirPixTexto(txt) {
+  return String(txt || '')
+    .replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[Pix/CNPJ não enviado]')
+    .replace(/\b\d{14}\b/g, '[Pix/CNPJ não enviado]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email não enviado]');
+}
+function perguntaPix(pergunta) {
+  const t = semAcento(pergunta);
+  if (!/\bpix\b/.test(t)) return false;
+  return /(qual|mostra|manda|passa|copia|numero|chave|meu|minha|dele|dela|do joao|da ana|funcionario|cadastrad|coloquei|salvei|tenho|preciso|onde|como (cadastro|coloco|ponho|salvo|vejo|copio)|cadastrar|colocar|salvar)/.test(t);
+}
+function respostaPix(perfil, ehDono, pixCadastrado) {
+  const categoria = perfil && perfil.category;
+  if (ehDono) {
+    return pixCadastrado
+      ? 'Seu Pix CNPJ está cadastrado. O número não passa pela Smart Jeans: você vê na aba Conta e os Patrões veem e copiam em Funcionários, na sua ficha, porque você também é funcionário.'
+      : 'Seu Pix CNPJ ainda não está cadastrado. Coloque na aba Conta, em Meu Pix (CNPJ). Depois de salvar, os Patrões veem e copiam em Funcionários, na sua ficha. O número não passa pela Smart Jeans.';
+  }
+  if (categoria === 'patroes') {
+    return 'Patrões não colocam Pix próprio no perfil. Para pagar, abra Funções do patrão > Funcionários, toque no funcionário e use Copiar Pix na ficha. O número não passa pela Smart Jeans.';
+  }
+  return pixCadastrado
+    ? 'Seu Pix CNPJ está cadastrado. O número não passa pela Smart Jeans: você vê e confere na aba Conta, em Meu Pix (CNPJ). Patrões e o administrador copiam em Funcionários para pagar.'
+    : 'Seu Pix CNPJ ainda não está cadastrado. Coloque na aba Conta, em Meu Pix (CNPJ), só CNPJ. Depois de salvar, o aplicativo para de pedir e os Patrões copiam em Funcionários para pagar. O número não passa pela Smart Jeans.';
+}
+function rotuloCategoriaServidor(categoria, ehDono) {
+  if (ehDono) return 'Administrador (também gerente/costureiro funcionário)';
+  return categoria === 'patroes' ? 'Patrões'
+    : categoria === 'gerente' ? 'gerente de produção'
+    : categoria === 'costureiro' ? 'costureiro'
+    : categoria === 'auxiliar' ? 'auxiliar'
+    : 'sem categoria';
+}
+function segundaDaSemanaInfo(info) {
+  if (!info) return null;
+  for (let dia = 1; dia <= 31; dia++) {
+    const d = new Date(Date.UTC(info.year, info.month - 1, dia));
+    if (d.getUTCMonth() !== info.month - 1) break;
+    if (d.getUTCDay() === 1 && Math.ceil(dia / 7) === info.week_no) return d;
+  }
+  return null;
+}
+function rotuloSemanaServidor(info) {
+  if (!info) return '';
+  const meses = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+  const seg = segundaDaSemanaInfo(info);
+  let rotulo = 'Semana ' + info.week_no + ' ' + meses[info.month - 1];
+  if (seg) {
+    const sab = new Date(seg.getTime() + 5 * 86400000);
+    if (sab.getUTCMonth() !== seg.getUTCMonth()) rotulo += '/' + meses[sab.getUTCMonth()];
+  }
+  return rotulo + ' ' + info.year;
+}
+function numeroServidor(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
 // Projeto novo do AI Studio não acessa mais o 2.5 Flash-Lite (só projetos antigos);
 // padrão atual gratuito é o 3.5 Flash-Lite, com reservas se o modelo sair do ar.
 const MODELOS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean))];
@@ -58,6 +121,7 @@ const crypto = require('crypto');
 const LIMITE_CORPO = 6_500_000;       // bytes do JSON recebido (até 6 fotos comprimidas)
 const LIMITE_IMAGEM_B64 = 1_400_000;  // ~1 MB por foto
 const MAX_IMAGENS = 6;
+const MAX_IMAGENS_AJUDA = 3; // foto do chat Smart Jeans: 1 a 3 por vez
 const LIMITE_TEXTO = 12_000;          // pergunta + contexto
 const JANELA_MS = 60_000;
 const MAX_POR_MINUTO = 12;
@@ -177,16 +241,23 @@ async function usuarioAprovado(req) {
   const user = await rUser.json();
   if (!user || !user.id) return null;
 
-  const urlPerfil = SUPABASE_URL + '/rest/v1/profiles?select=id,status,category&id=eq.' +
-    encodeURIComponent(user.id) + '&limit=1';
-  const rPerfil = await fetch(urlPerfil, { headers: cabecalhos, signal: AbortSignal.timeout(8000) }); // v98: timeout externo
+  let rPerfil = await fetch(SUPABASE_URL +
+    '/rest/v1/profiles?select=id,full_name,status,category,administrador&id=eq.' +
+    encodeURIComponent(user.id) + '&limit=1',
+    { headers: cabecalhos, signal: AbortSignal.timeout(8000) }); // v98: timeout externo
+  if (!rPerfil.ok) {
+    rPerfil = await fetch(SUPABASE_URL +
+      '/rest/v1/profiles?select=id,full_name,status,category&id=eq.' +
+      encodeURIComponent(user.id) + '&limit=1',
+      { headers: cabecalhos, signal: AbortSignal.timeout(8000) });
+  }
   if (!rPerfil.ok) return null;
   const perfis = await rPerfil.json();
   const perfil = Array.isArray(perfis) ? perfis[0] : null;
   const ehDono = String(user.email || '').toLowerCase() === OWNER_EMAIL;
   if (!perfil) {
     // Administrador logado sem linha de perfil ainda entra; os demais precisam do cadastro.
-    if (ehDono) return { user, perfil: { email: user.email, status: 'approved', category: 'gerente' }, ehDono };
+    if (ehDono) return { user, perfil: { id: user.id, full_name: 'João Paulo Marcelino Borges', status: 'approved', category: 'gerente', administrador: true }, ehDono };
     return { semPerfil: true, user };
   }
   if (!ehDono && perfil.status !== 'approved') return { bloqueado: true, user, perfil };
@@ -199,14 +270,15 @@ function limparContexto(valor, profundidade) {
   if (valor && typeof valor === 'object') {
     const saida = {};
     for (const [chave, v] of Object.entries(valor).slice(0, 60)) {
-      // Nunca repassar identificação/contato/foto/senha de ninguém para a IA.
-      if (/email|senha|password|token|foto|photo|telefone|phone|cpf|endereco|address/i.test(chave)) continue;
+      // Nunca repassar identificação/contato/foto/senha/Pix de ninguém.
+      if (chave !== 'pix_cadastrado'
+          && /email|senha|password|token|foto|photo|telefone|phone|cpf|cnpj|pix|endereco|address/i.test(chave)) continue;
       const limpo = limparContexto(v, profundidade + 1);
       if (limpo !== undefined) saida[chave] = limpo;
     }
     return saida;
   }
-  if (typeof valor === 'string') return valor.slice(0, 500);
+  if (typeof valor === 'string') return redigirPixTexto(valor).slice(0, 500);
   if (typeof valor === 'number' || typeof valor === 'boolean' || valor === null) return valor;
   return undefined;
 }
@@ -307,8 +379,405 @@ const SCHEMA_ORGANIZACAO = {
   required: ['resumo', 'ordem_sugerida', 'meta', 'proximos_passos', 'avisos']
 };
 
+
+// Contexto autoritativo montado no servidor a partir de dados buscados com
+// o token da própria pessoa. Matriz:
+// - João Administrador: tudo (produção, próprio ganho, folha, auditoria à parte).
+// - Patrões: produção + salários/pagamento individual da equipe, sem auditoria.
+// - Gerente/costureiro: produção + só o próprio ganho/pagamento individual.
+// - Auxiliar: produção/peças/meta + própria diária/semana; nunca bônus nem
+//   salário de costureiro (nem busca cut_bonus).
+// Pix entra só como pix_cadastrado sim/não. IDs internos e quem pagou (UUID)
+// não vão ao Gemini.
+function montarContextoServidor(dados) {
+  const d = dados || {};
+  const perfil = d.perfil || {};
+  const ehDono = !!d.ehDono;
+  const categoria = perfil.category || '';
+  const podePatroes = ehDono || categoria === 'patroes';
+  const ehAuxiliar = categoria === 'auxiliar' && !ehDono;
+  const semanas = Array.isArray(d.weeks) ? d.weeks : [];
+  const mesmaInfo = (w, info) => !!w && !!info && w.year === info.year
+    && w.month === info.month && w.week_no === info.week_no;
+  const semanaAtual = semanas.find(w => mesmaInfo(w, d.semanaAtualInfo)) || null;
+  const semanaProxima = semanas.find(w => mesmaInfo(w, d.proximaInfo)) || null;
+  const rotuloStatus = { andamento: 'Em andamento', proximo: 'Próximo da fila', finalizado: 'Finalizado' };
+  const pacotesPorCorte = {};
+  for (const pk of (Array.isArray(d.packages) ? d.packages : [])) {
+    (pacotesPorCorte[pk.cut_id] = pacotesPorCorte[pk.cut_id] || []).push(pk);
+  }
+  const bonusPorCorte = {};
+  if (!ehAuxiliar) for (const b of (Array.isArray(d.bonus) ? d.bonus : [])) bonusPorCorte[b.cut_id] = b;
+  const faltaPorCorte = {};
+  if (!ehAuxiliar && categoria !== 'patroes') {
+    for (const a of (Array.isArray(d.ausencias) ? d.ausencias : [])) faltaPorCorte[a.cut_id] = a;
+  }
+  const pagamentoEquipe = {};
+  for (const pg of (Array.isArray(d.pagamentosEquipe) ? d.pagamentosEquipe : [])) {
+    pagamentoEquipe[pg.cut_id] = pg;
+  }
+  const meuPorCorte = {};
+  const meuPagamento = d.meuPagamento && typeof d.meuPagamento === 'object' ? d.meuPagamento : null;
+  if (meuPagamento && Array.isArray(meuPagamento.cortes)) {
+    for (const c of meuPagamento.cortes) meuPorCorte[c.cut_id] = c;
+  }
+  const folhaCortes = {};
+  if (podePatroes && d.folha && Array.isArray(d.folha.cuts)) {
+    for (const c of d.folha.cuts) folhaCortes[c.cut_id] = c;
+  }
+  const cortes = (Array.isArray(d.cuts) ? d.cuts : []).slice(0, 160);
+  const semanaDoCorte = c => semanas.find(w => w.id === c.week_id) || null;
+  const descreverCorte = (c, posicao) => {
+    const pks = (pacotesPorCorte[c.id] || []).slice().sort((a, b) => a.size - b.size);
+    const selecionadas = pks.filter(x => x.selected).reduce((t, x) => t + Number(x.qty || 0), 0);
+    const totais = pks.reduce((t, x) => t + Number(x.qty || 0), 0);
+    const semana = semanaDoCorte(c);
+    const pg = pagamentoEquipe[c.id] || {};
+    const folha = folhaCortes[c.id] || null;
+    const saida = {
+      posicao: posicao || null,
+      titulo: String(c.title || '').slice(0, 120),
+      semana: semana ? rotuloSemanaServidor(semana) : '',
+      quando: semanaAtual && c.week_id === semanaAtual.id ? 'semana atual'
+        : semanaProxima && c.week_id === semanaProxima.id ? 'próxima semana' : 'histórico',
+      status: rotuloStatus[c.status] || c.status || 'Em andamento',
+      pecas_selecionadas: selecionadas,
+      pecas_totais: totais,
+      resto: totais - selecionadas,
+      pacotes: pks.map(x => ({ tamanho: x.size, pecas: x.qty, selecionado: !!x.selected })),
+      pagamento_equipe: folha
+        ? (folha.paid ? 'pago para todos os elegíveis'
+          : folha.partial_paid ? 'pago parcial (alguns funcionários já receberam)' : 'a receber')
+        : (pg.paid ? 'pago' : 'a receber'),
+      travado_por_pagamento: !!pg.locked,
+      conferir_diferenca: !!pg.needs_review
+    };
+    if (!ehAuxiliar && bonusPorCorte[c.id]) {
+      const b = bonusPorCorte[c.id];
+      const falta = faltaPorCorte[c.id] || {};
+      const faltaram = Number(falta.absent_count || 0);
+      saida.bonus_por_peca = numeroServidor(b.bonus_per_piece);
+      saida.pessoas_total_equipe = Number(b.people || 6);
+      saida.faltaram = faltaram;
+      saida.participantes = Math.max(1, Number(b.people || 6)
+        - Math.min(faltaram, Math.max(0, Number(b.people || 6) - 1)));
+      if (categoria !== 'patroes') saida.eu_faltei = !!falta.eu_faltei;
+    }
+    if (categoria !== 'patroes' && meuPorCorte[c.id]) {
+      const meu = meuPorCorte[c.id];
+      saida.meu_pagamento_individual = meu.paid ? 'pago para mim'
+        : c.status === 'proximo' ? 'próximo da fila, ainda não pagável' : 'falta eu receber';
+      if (!ehAuxiliar) saida.meu_valor_neste_corte = numeroServidor(meu.valor);
+      if (meu.paid_at) saida.meu_pago_em = meu.paid_at;
+    }
+    return saida;
+  };
+  const cortesAtuais = semanaAtual
+    ? cortes.filter(c => c.week_id === semanaAtual.id)
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
+    : [];
+  const cortesProxima = semanaProxima
+    ? cortes.filter(c => c.week_id === semanaProxima.id) : [];
+  const pecasStatus = status => cortesAtuais
+    .filter(c => c.status === status)
+    .reduce((t, c) => t + (pacotesPorCorte[c.id] || [])
+      .filter(x => x.selected).reduce((u, x) => u + Number(x.qty || 0), 0), 0);
+  const finalizadas = pecasStatus('finalizado');
+  const andamento = pecasStatus('andamento');
+  const fila = pecasStatus('proximo');
+  const meta = semanaAtual && semanaAtual.goal ? Number(semanaAtual.goal) : null;
+  const ctx = {
+    fonte: 'servidor, com o login da própria pessoa; contexto da tela ignorado',
+    quem_pergunta: {
+      nome: String(perfil.full_name || '').slice(0, 80),
+      cargo: rotuloCategoriaServidor(categoria, ehDono),
+      categoria: ehDono ? 'administrador' : categoria,
+      pix_cadastrado: categoria === 'patroes' && !ehDono ? null : !!d.pixCadastrado,
+      pix_observacao: categoria === 'patroes' && !ehDono
+        ? 'Patrões não colocam Pix próprio; copiam o dos funcionários em Funcionários/ficha.'
+        : 'Número do Pix nunca vai à IA; ver/copiar só na Conta ou em Funcionários/ficha.'
+    },
+    semana_atual: semanaAtual ? rotuloSemanaServidor(semanaAtual)
+      : rotuloSemanaServidor(d.semanaAtualInfo),
+    proxima_semana: rotuloSemanaServidor(d.proximaInfo),
+    regra_semana: 'Semana de produção de segunda a sábado, ancorada na segunda-feira; sábado em outro mês mostra os dois meses, como Semana 4 DEZ/JAN. Domingo já abre a semana seguinte.',
+    regra_meta: 'Finalizado é parte firme da meta; em andamento ainda não terminou e a meta só bate com finalizadas. Próximo da fila não conta.',
+    meta_semanal: meta,
+    pecas_finalizadas: finalizadas,
+    pecas_em_andamento: andamento,
+    pecas_proximo_fila_nao_contam_meta: fila,
+    total_pecas_selecionadas: finalizadas + andamento + fila,
+    total_pecas_contando_meta: finalizadas + andamento,
+    meta_batida: !!meta && finalizadas >= meta,
+    falta_para_meta: meta ? Math.max(0, meta - finalizadas) : null,
+    falta_com_andamento: meta ? Math.max(0, meta - finalizadas - andamento) : null,
+    passou_da_meta: meta ? Math.max(0, finalizadas - meta) : null,
+    cortes: cortesAtuais.map((c, i) => descreverCorte(c, i + 1)),
+    cortes_proxima_semana: cortesProxima.map((c, i) => descreverCorte(c, i + 1)),
+    historico_semanas: semanas.slice(0, 12).map(w => {
+      const daSemana = cortes.filter(c => c.week_id === w.id);
+      const pecas = status => daSemana
+        .filter(c => !status || c.status === status)
+        .reduce((t, c) => t + (pacotesPorCorte[c.id] || [])
+          .filter(x => x.selected).reduce((u, x) => u + Number(x.qty || 0), 0), 0);
+      return {
+        semana: rotuloSemanaServidor(w),
+        meta: w.goal || null, fechada: !!w.closed, travada: !!w.locked,
+        pecas_selecionadas: pecas(null),
+        pecas_finalizadas: pecas('finalizado'),
+        pecas_em_andamento: pecas('andamento'),
+        cortes: daSemana.map(c => String(c.title || '').slice(0, 120))
+      };
+    })
+  };
+  ctx.total_pecas_cortes = ctx.cortes.reduce((t, c) => t + c.pecas_totais, 0);
+  ctx.resto_pecas = ctx.total_pecas_cortes - ctx.total_pecas_selecionadas;
+
+  const ajustes = d.settings && typeof d.settings === 'object' ? d.settings : null;
+  if (categoria !== 'patroes' || ehDono) {
+    const payType = meuPagamento && meuPagamento.pay_type
+      || (ajustes && ajustes.pay_type)
+      || (ehAuxiliar ? 'diaria' : 'peca');
+    ctx.meu_tipo_pagamento = payType;
+    if (ehAuxiliar) {
+      const valor = payType === 'semana'
+        ? numeroServidor(ajustes && ajustes.weekly_value)
+        : numeroServidor(ajustes && ajustes.daily_value) * 6;
+      ctx.meu_valor_diaria = payType === 'diaria'
+        ? numeroServidor(ajustes && ajustes.daily_value) : null;
+      ctx.meu_valor_semana = payType === 'semana'
+        ? numeroServidor(ajustes && ajustes.weekly_value) : null;
+      ctx.meu_ganho_semana = numeroServidor(
+        meuPagamento && meuPagamento.valor_diaria_semana !== undefined
+          ? meuPagamento.valor_diaria_semana : valor);
+      ctx.minha_diaria_semana = {
+        valor: ctx.meu_ganho_semana,
+        paga: !!(meuPagamento && meuPagamento.diaria_paga),
+        falta: meuPagamento && meuPagamento.diaria_paga ? 0 : ctx.meu_ganho_semana
+      };
+    } else {
+      if (ajustes) {
+        if (payType === 'peca') {
+          ctx.meu_valor_por_peca = ajustes.piece_value === null
+            || ajustes.piece_value === undefined
+            ? 0.40 : numeroServidor(ajustes.piece_value);
+          ctx.valor_peca_salvo = ajustes.piece_value !== null
+            && ajustes.piece_value !== undefined;
+        }
+        if (payType === 'diaria') ctx.meu_valor_diaria = numeroServidor(ajustes.daily_value);
+        if (payType === 'semana') ctx.meu_valor_semana = numeroServidor(ajustes.weekly_value);
+      }
+      if (meuPagamento) {
+        const recebido = numeroServidor(meuPagamento.recebido_cortes);
+        const falta = numeroServidor(meuPagamento.falta_cortes);
+        const filaValor = (Array.isArray(meuPagamento.cortes) ? meuPagamento.cortes : [])
+          .filter(c => c.status === 'proximo' && !c.paid)
+          .reduce((t, c) => t + Number(c.valor || 0), 0);
+        ctx.meu_recebido_cortes = recebido;
+        ctx.meu_falta_receber_cortes = falta;
+        ctx.meu_proximo_fila_nao_pagavel = numeroServidor(filaValor);
+        ctx.meus_cortes_pagamento = (Array.isArray(meuPagamento.cortes)
+          ? meuPagamento.cortes : []).map(c => ({
+            titulo: String(c.title || '').slice(0, 120),
+            status: rotuloStatus[c.status] || c.status,
+            meu_pagamento: c.paid ? 'pago para mim'
+              : c.status === 'proximo' ? 'próximo da fila, ainda não pagável'
+              : 'falta eu receber',
+            meu_valor: numeroServidor(c.valor),
+            pago_em: c.paid_at || null
+          }));
+        const diariaValor = numeroServidor(meuPagamento.valor_diaria_semana);
+        ctx.minha_diaria_semana = {
+          valor: diariaValor,
+          paga: !!meuPagamento.diaria_paga,
+          falta: meuPagamento.diaria_paga ? 0 : diariaValor
+        };
+        ctx.meu_ganho_semana = numeroServidor(recebido + falta + filaValor + diariaValor);
+        ctx.meu_devendo_faltando_total = numeroServidor(falta
+          + (meuPagamento.diaria_paga ? 0 : diariaValor));
+      }
+      ctx.bonus_por_corte = ctx.cortes
+        .filter(c => c.bonus_por_peca !== undefined)
+        .map(c => ({
+          titulo: c.titulo, status: c.status,
+          bonus_por_peca: c.bonus_por_peca,
+          pessoas_total_equipe: c.pessoas_total_equipe,
+          participantes: c.participantes, faltaram: c.faltaram,
+          eu_faltei: !!c.eu_faltei,
+          meu_valor_neste_corte: c.meu_valor_neste_corte ?? null,
+          pagamento_equipe: c.pagamento_equipe,
+          meu_pagamento_individual: c.meu_pagamento_individual || null
+        }));
+    }
+  }
+
+  if (podePatroes && d.folha && Array.isArray(d.folha.people)) {
+    ctx.pagamento_equipe = {
+      observacao: 'Pagamento individual por funcionário: marcar um não marca os outros. Pix de ninguém entra aqui.',
+      cortes: (Array.isArray(d.folha.cuts) ? d.folha.cuts : [])
+        .filter(x => !semanaAtual || x.week_id === semanaAtual.id)
+        .map(x => ({
+          titulo: String(x.title || '').slice(0, 120),
+          status: rotuloStatus[x.status] || x.status,
+          pecas: x.pecas,
+          total_equipe: numeroServidor(x.total_equipe),
+          recebido_equipe: numeroServidor(x.recebido_equipe),
+          falta_equipe: numeroServidor(x.falta_equipe),
+          funcionarios_pagos: Number(x.paid_people || 0),
+          funcionarios_elegiveis: Number(x.eligible_people || 0),
+          pagamento: x.paid ? 'pago para todos os elegíveis'
+            : x.partial_paid ? 'pago parcial' : 'a receber',
+          confirmado_por: x.paid_by_name || null,
+          pago_em: x.paid_at || null,
+          travado: !!x.locked, conferir_diferenca: !!x.needs_review
+        })),
+      salarios_equipe: d.folha.people.map(x => ({
+        nome: String(x.full_name || '').slice(0, 80),
+        categoria: x.administrador ? 'Administrador' : rotuloCategoriaServidor(x.category, false),
+        forma_pagamento: x.pay_type,
+        valor_por_peca: numeroServidor(x.piece_value ?? 0.40),
+        valor_diaria: numeroServidor(x.daily_value),
+        valor_semana: numeroServidor(x.weekly_value),
+        ganho_cortes: numeroServidor(x.ganho_cortes),
+        recebido_cortes: numeroServidor(x.recebido_cortes),
+        falta_cortes: numeroServidor(x.falta_cortes),
+        devendo_faltando_total: numeroServidor(x.falta_total),
+        cortes_pagos: (x.cortes_detalhe || []).filter(c => c.paid)
+          .map(c => String(c.title || '').slice(0, 120)),
+        cortes_faltando: (x.cortes_detalhe || [])
+          .filter(c => !c.paid && c.status !== 'proximo')
+          .map(c => String(c.title || '').slice(0, 120)),
+        cortes_proximo_fila_nao_pagavel: (x.cortes_detalhe || [])
+          .filter(c => !c.paid && c.status === 'proximo')
+          .map(c => String(c.title || '').slice(0, 120)),
+        diaria_semana_separada: numeroServidor(x.valor_diaria_semana),
+        diaria_semana_paga: !!x.diaria_paga,
+        falta_diaria_semana: numeroServidor(x.falta_diaria),
+        ganho_semana: numeroServidor(x.ganho_semana)
+      })),
+      diaria_semana_total_separada: numeroServidor(d.folha.diaria_semana_total)
+    };
+  }
+
+  if (d.corteConferido) {
+    const c = cortes.find(x => x.id === d.corteConferido);
+    if (c) ctx.corte_conferido = descreverCorte(c, null);
+  }
+  const conversa = Array.isArray(d.conversa) ? d.conversa : [];
+  ctx.conversa_recente = conversa.slice(-6).map(x => ({
+    quem: x && x.quem === 'pessoa' ? 'pessoa' : 'smart_jeans',
+    texto: redigirPixTexto(String((x && x.texto) || '')).slice(0, 300)
+  })).filter(x => x.texto);
+  return ctx;
+}
+
+async function pedirSupabase(req, caminho, opcoes) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  try {
+    const r = await fetch(SUPABASE_URL + caminho, {
+      signal: AbortSignal.timeout(8000),
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json' },
+      ...(opcoes || {})
+    });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+async function buscarPixCadastrado(req, sessao) {
+  // Só existência: nunca seleciona pix_cnpj.
+  const linhas = await pedirSupabase(req,
+    '/rest/v1/pix_keys?select=user_id&user_id=eq.'
+    + encodeURIComponent(sessao.user.id) + '&limit=1');
+  return Array.isArray(linhas) && linhas.length > 0;
+}
+async function buscarContextoServidor(req, sessao, corpo) {
+  const perfil = sessao.perfil || {};
+  const categoria = perfil.category || '';
+  const ehDono = !!sessao.ehDono;
+  const podePatroes = ehDono || categoria === 'patroes';
+  const ehAuxiliar = categoria === 'auxiliar' && !ehDono;
+  const conversa = corpo && corpo.contexto && Array.isArray(corpo.contexto.conversa_recente)
+    ? corpo.contexto.conversa_recente : [];
+  const corteConferido = corpo && corpo.contexto
+    && /^[0-9a-f-]{36}$/i.test(String(corpo.contexto.corte_id || ''))
+    ? String(corpo.contexto.corte_id) : null;
+  const [atual, proxima, weeks, settingsLinhas, pixCadastrado] = await Promise.all([
+    pedirSupabase(req, '/rest/v1/rpc/semana_atual', { method: 'POST', body: '{}' }),
+    pedirSupabase(req, '/rest/v1/rpc/proxima_semana_info', { method: 'POST', body: '{}' }),
+    pedirSupabase(req, '/rest/v1/weeks?select=id,year,month,week_no,goal,closed,locked'
+      + '&order=year.desc,month.desc,week_no.desc&limit=24'),
+    pedirSupabase(req, '/rest/v1/private_settings?select=pay_type,piece_value,daily_value,weekly_value'
+      + '&user_id=eq.' + encodeURIComponent(sessao.user.id) + '&limit=1'),
+    buscarPixCadastrado(req, sessao)
+  ]);
+  const semanaAtualInfo = Array.isArray(atual) ? atual[0] : atual;
+  const proximaInfo = Array.isArray(proxima) ? proxima[0] : proxima;
+  const listaSemanas = Array.isArray(weeks) ? weeks : [];
+  const mesmaInfo = (w, info) => !!w && !!info && w.year === info.year
+    && w.month === info.month && w.week_no === info.week_no;
+  const semanaAtual = listaSemanas.find(w => mesmaInfo(w, semanaAtualInfo)) || null;
+  const semanaProxima = listaSemanas.find(w => mesmaInfo(w, proximaInfo)) || null;
+  const idsSemanas = [semanaAtual && semanaAtual.id, semanaProxima && semanaProxima.id]
+    .filter(Boolean);
+  const camposCorte = 'id,week_id,title,status,ordem,created_at,cut_date';
+  const [cortesSemana, cortesRecentes, pagamentosEquipe] = await Promise.all([
+    idsSemanas.length
+      ? pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte
+          + '&week_id=in.(' + idsSemanas.join(',') + ')&order=created_at.asc&limit=200')
+      : Promise.resolve([]),
+    pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte
+      + '&order=created_at.desc&limit=120'),
+    pedirSupabase(req, '/rest/v1/cut_payments?select=cut_id,paid,locked,needs_review,paid_at'
+      + '&order=updated_at.desc&limit=500')
+  ]);
+  const mapaCortes = new Map();
+  for (const c of [...(Array.isArray(cortesSemana) ? cortesSemana : []),
+                   ...(Array.isArray(cortesRecentes) ? cortesRecentes : [])]) {
+    if (c && c.id && !mapaCortes.has(c.id)) mapaCortes.set(c.id, c);
+  }
+  if (corteConferido && !mapaCortes.has(corteConferido)) {
+    const um = await pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte
+      + '&id=eq.' + encodeURIComponent(corteConferido) + '&limit=1');
+    if (Array.isArray(um) && um[0]) mapaCortes.set(um[0].id, um[0]);
+  }
+  const cuts = [...mapaCortes.values()];
+  const idsCortes = cuts.map(c => c.id);
+  const [packages, bonus, ausencias, meuPagamento, folha] = await Promise.all([
+    idsCortes.length
+      ? pedirSupabase(req, '/rest/v1/packages?select=cut_id,size,qty,selected'
+          + '&cut_id=in.(' + idsCortes.join(',') + ')&limit=5000')
+      : Promise.resolve([]),
+    ehAuxiliar ? Promise.resolve([])
+      : pedirSupabase(req, '/rest/v1/cut_bonus?select=cut_id,bonus_per_piece,people'
+          + '&order=updated_at.desc&limit=500'),
+    (ehAuxiliar || categoria === 'patroes') ? Promise.resolve([])
+      : pedirSupabase(req, '/rest/v1/rpc/cut_absence_summary',
+          { method: 'POST', body: '{}' }),
+    (semanaAtual && categoria !== 'patroes')
+      ? pedirSupabase(req, '/rest/v1/rpc/my_payment_status',
+          { method: 'POST', body: JSON.stringify({ p_week_id: semanaAtual.id }) })
+      : Promise.resolve(null),
+    (semanaAtual && podePatroes)
+      ? pedirSupabase(req, '/rest/v1/rpc/patroes_payroll',
+          { method: 'POST', body: JSON.stringify({ p_week_id: semanaAtual.id }) })
+      : Promise.resolve(null)
+  ]);
+  return montarContextoServidor({
+    perfil, ehDono, pixCadastrado,
+    settings: Array.isArray(settingsLinhas) ? settingsLinhas[0] : null,
+    semanaAtualInfo, proximaInfo, weeks: listaSemanas, cuts,
+    packages: Array.isArray(packages) ? packages : [],
+    bonus: Array.isArray(bonus) ? bonus : [],
+    ausencias: Array.isArray(ausencias) ? ausencias : [],
+    pagamentosEquipe: Array.isArray(pagamentosEquipe) ? pagamentosEquipe : [],
+    meuPagamento, folha, conversa, corteConferido
+  });
+}
+
 function limparContextoPorCategoria(contexto, categoria, ehDono) {
-  // Servidor decide pela categoria autenticada, não pelo que a tela mandou.
+  // Servidor decide pela categoria autenticada. Contexto vem do servidor;
+  // esta limpeza é a segunda trava antes do Gemini.
   // Administrador tem todas as funções. Patrões e administrador veem salários/bônus da equipe
   // para pagar; auxiliar nunca leva bônus/salário de costureiro, e gerente
   // ou costureiro comum nunca levam salário de outra pessoa.
@@ -322,6 +791,7 @@ function limparContextoPorCategoria(contexto, categoria, ehDono) {
     const podePatroes = ehDono || categoria === 'patroes';
     for (const [chave, v] of Object.entries(valor)) {
       if (/auditoria|audit_log|historico_alterac|configurac.*(administrador|dono)|antes_depois/i.test(chave)) continue;
+      if (chave !== 'pix_cadastrado' && /pix|cnpj/i.test(chave)) continue;
       if (!podePatroes
           && /pagamento_equipe|salarios_equipe|salario|total_equipe/i.test(chave)) continue;
       if (categoria === 'auxiliar'
@@ -419,13 +889,31 @@ async function buscarDadosDono(req) {
 
 function montarPedido(acao, corpo, perfil, extra) {
   const ehDono = !!(extra && extra.ehDono);
+  // Só contexto do servidor entra. Da tela, no máximo a conversa recente
+  // (redigida); salário/auditoria/Pix forjados na tela são ignorados.
+  const bruto = extra && extra.contextoServidor
+    ? extra.contextoServidor
+    : { quem_pergunta: {
+          nome: String((perfil && perfil.full_name) || '').slice(0, 80),
+          cargo: rotuloCategoriaServidor(perfil && perfil.category, ehDono),
+          categoria: ehDono ? 'administrador' : (perfil && perfil.category) || '',
+          pix_cadastrado: null },
+        conversa_recente: corpo && corpo.contexto
+          && Array.isArray(corpo.contexto.conversa_recente)
+          ? corpo.contexto.conversa_recente.slice(-6).map(x => ({
+              quem: x && x.quem === 'pessoa' ? 'pessoa' : 'smart_jeans',
+              texto: redigirPixTexto(String((x && x.texto) || '')).slice(0, 300) }))
+          : [],
+        observacao: 'Dados de produção não carregaram no servidor agora; não invente número.' };
   const contexto = limparContextoPorCategoria(
-    limparContexto(corpo.contexto || {}, 0), perfil.category, ehDono);
+    limparContexto(bruto, 0), perfil.category, ehDono);
   const contextoTxt = JSON.stringify(contexto).slice(0, LIMITE_TEXTO);
-  const categoria = ehDono ? 'Administrador (todas as funções)'
-    : perfil.category === 'patroes' ? 'Patrões'
-    : perfil.category === 'gerente' ? 'gerente de produção'
-    : (perfil.category || 'sem categoria');
+  const categoria = rotuloCategoriaServidor(perfil.category, ehDono);
+  const nomePessoa = String((contexto.quem_pergunta && contexto.quem_pergunta.nome)
+    || perfil.full_name || '').slice(0, 80);
+  const identidade = 'Você fala com ' + (nomePessoa || 'funcionário aprovado')
+    + ', cargo: ' + categoria + '. Reconheça essa pessoa pelo nome e cargo '
+    + 'e responda com as informações dela conforme a matriz de privacidade. ';
 
   if (acao === 'notinha') {
     return {
@@ -451,20 +939,20 @@ function montarPedido(acao, corpo, perfil, extra) {
         'Compare com os dados atuais do aplicativo abaixo: bate_com_aplicativo true se linhas e total conferem, ' +
         'false se algo difere, null se não deu para conferir. diferenca = total lido no quadro menos total do aplicativo, ' +
         'ou null. resumo curto em português dizendo se bateu e o que conferir. ' +
-        'Dados atuais do aplicativo (só desta pessoa/equipe, sem dado privado de outra pessoa): ' + contextoTxt
+        'Dados atuais buscados no servidor com o login desta pessoa: ' + contextoTxt
     };
   }
   if (acao === 'corte_pronto') {
     return {
       schema: SCHEMA_CORTE_PRONTO,
       prompt:
-        'Você confere foto de corte de confecção de jeans que a pessoa diz estar pronto. ' +
+        identidade + 'Você confere foto de corte de confecção de jeans que a pessoa diz estar pronto. ' +
         'Olhe se as peças/pacotes parecem costurados, organizados e terminados, ou se parece faltar costura, ' +
         'acabamento, peça solta/inacabada ou pacote misturado. Compare só de forma visual com os pacotes ' +
         'selecionados abaixo: foto não prova quantidade exata, então não certifique contagem que não dá para contar. ' +
         'parece_pronto true só se visualmente parecer tudo feito; false se parecer faltar algo; null se a foto ' +
         'não mostrar o suficiente. resumo curto em português, sinais do que viu e avisos do que conferir na mão. ' +
-        'Você NÃO conclui o corte: a pessoa confirma depois. Não use ganho/valor privado. Dados do corte: ' + contextoTxt
+        'Você NÃO conclui o corte: a pessoa confirma depois. Use corte_conferido dos dados do servidor, sem ganho/valor privado. Dados do servidor: ' + contextoTxt
     };
   }
   if (acao === 'organizacao') {
@@ -476,18 +964,28 @@ function montarPedido(acao, corpo, perfil, extra) {
         'Finalizado só quem já está finalizado ou sem resto), explique o motivo de cada posição em português simples, ' +
         'diga quanto falta ou passou da meta e os próximos passos práticos (ex.: passar resto, selecionar pacotes). ' +
         'É só sugestão para a pessoa conferir: não mande apagar nada, não invente corte nem número, ' +
-        'não use ganho/valor privado de ninguém. Categoria de quem pede: ' + categoria + '. ' +
-        'Dados atuais: ' + contextoTxt
+        'não use ganho/valor privado de ninguém. Dados buscados no servidor: ' + contextoTxt
     };
   }
-  const pergunta = String(corpo.pergunta || '').trim().slice(0, 2000);
+  const temFoto = Array.isArray(corpo.imagens) && corpo.imagens.length > 0;
+  const pergunta = redigirPixTexto(String(corpo.pergunta || '').trim()
+    || (temFoto ? 'Analise a(s) foto(s) que mandei.' : '')).slice(0, 2000);
   return {
     schema: SCHEMA_AJUDA,
     prompt:
       'Você é a Smart Jeans, assistente inteligente do aplicativo Smart Produções, de produção por peça em confecção de jeans. ' +
+      identidade +
+      (temFoto
+        ? 'A pessoa mandou foto(s) no chat para analisar agora; a foto do chat não fica guardada no aplicativo. '
+          + 'Se for máquina de confecção, identifique o que dá para ver, peça/problema visível e cuidados de segurança elétrica/mecânica, sem certificar conserto e mandando desligar da tomada antes de mexer. '
+          + 'Se for notinha, leia pacotes, tamanhos pares 34 a 48 e peças sem inventar número ilegível. '
+          + 'Se for tecido, corte ou defeito, descreva o que vê, causas prováveis e o que conferir na mão. '
+          + 'Se a foto não mostrar o suficiente, diga o que falta ver em vez de chutar. '
+        : '') +
+      'Pix: nunca diga, peça ou invente número de Pix/CNPJ. Só pode dizer se está cadastrado e orientar ver/copiar na Conta ou em Funcionários/ficha, conforme quem_pergunta. ' +
       'Responda perguntas diversas em português simples: produção, uso do aplicativo, contas e matemática, trabalho, ' +
       'organização do dia, dúvidas gerais e explicações do dia a dia. Não force assunto de produção quando a pergunta for de outro tema. ' +
-      'Para pergunta sobre a produção/ganho/meta desta pessoa, use só os dados da tela abaixo e contas que dá para conferir. ' +
+      'Para pergunta sobre a produção/ganho/meta desta pessoa, use só os dados do servidor abaixo e contas que dá para conferir. ' +
       'Para dúvida geral, responda com conhecimento geral, explique de forma clara e, quando ajudar, mostre a conta ou um exemplo. ' +
       'Se não souber ou se a informação puder estar desatualizada, diga isso em vez de inventar. ' +
       'Em saúde, direito ou dinheiro, dê só orientação geral e recomende profissional da área para decisão importante. ' +
@@ -502,8 +1000,8 @@ function montarPedido(acao, corpo, perfil, extra) {
       'Não responda só com lista de pacotes quando a pessoa pediu simulação ou conta, e não diga que só responde pergunta pronta. ' +
       'Use conversa_recente só para entender continuação da pergunta. ' +
       'Sobre produção/ganho/meta desta pessoa, não invente número que não esteja nos dados; se faltar dado, diga o que falta. ' +
-      'Pagamento de corte nos dados: responda Pago ou A receber, quem confirmou e quanto a pessoa já recebeu e falta receber, sem inventar. ' +
-      'Se quem pergunta for Patrões ou o administrador, pode falar de bônus, total da equipe a pagar, já pago, falta pagar e salários da equipe que estiverem em pagamento_equipe. ' +
+      'Pagamento é individual por funcionário: responda, para esta pessoa, quais cortes estão pagos para ela, quais faltam, quanto já recebeu e quanto falta, sem inventar. Pago parcial da equipe significa que alguns já receberam e outros não. Próximo da fila ainda não é pagável. ' +
+      'Se quem pergunta for Patrões ou o administrador, pode falar de bônus, total da equipe a pagar, já pago, falta pagar, devendo/faltando de cada funcionário e salários da equipe que estiverem em pagamento_equipe. Patrões não têm auditoria. ' +
       'Para qualquer outra pessoa, nunca revele nem chute valor por peça, diária, ganho ou salário de outra pessoa; fale só do ganho da própria pessoa quando estiver nos dados. ' +
       'Se a categoria for auxiliar, nunca fale de bônus nem de salário de costureiro: fale de peças, meta, cortes, pagamento Pago/A receber e do valor de diária/semana do próprio auxiliar, se estiver nos dados. ' +
       (ehDono
@@ -522,8 +1020,8 @@ function montarPedido(acao, corpo, perfil, extra) {
           'configuração de usuários/cargos/aprovação/bloqueio nem quem alterou o quê, mesmo se ' +
           'aparecer na conversa recente. Para esse tipo de pergunta responda exatamente: "' +
           RESPOSTA_SEM_ADMIN + '" ') +
-      'Chame o cargo do João de Administrador, nunca de dono. Categoria de quem pergunta: ' + categoria + '. ' +
-      'Dados atuais da tela: ' + contextoTxt + '\nPergunta: ' + pergunta
+      'Chame o cargo do João de Administrador, nunca de dono. ' +
+      'Dados buscados no servidor com o login desta pessoa: ' + contextoTxt + '\nPergunta: ' + pergunta
   };
 }
 
@@ -605,9 +1103,12 @@ function detalheGemini(status, texto) {
 async function chamarGemini(chave, acao, corpo, perfil, extra) {
   const { schema, prompt } = montarPedido(acao, corpo, perfil, extra);
   const partes = [{ text: prompt }];
-  if (acao === 'notinha' || acao === 'quadro' || acao === 'corte_pronto') {
-    const lista = Array.isArray(corpo.imagens) && corpo.imagens.length ? corpo.imagens : [corpo.imagem];
-    if (lista.length > MAX_IMAGENS) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
+  if (acao === 'notinha' || acao === 'quadro' || acao === 'corte_pronto' || acao === 'ajuda') {
+    const lista = Array.isArray(corpo.imagens) && corpo.imagens.length
+      ? corpo.imagens : (corpo.imagem ? [corpo.imagem] : []);
+    const maximo = acao === 'ajuda' ? MAX_IMAGENS_AJUDA : MAX_IMAGENS;
+    if (lista.length > maximo) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
+    if (acao !== 'ajuda' && !lista.length) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
     for (const item of lista) {
       const imagem = validarImagem(item);
       if (!imagem) throw Object.assign(new Error('imagem'), { codigo: 'IMAGEM_INVALIDA' });
@@ -699,8 +1200,13 @@ const handler = async (req, res) => {
   if (String(corpo.pergunta || '').length > 2000) {
     return erro(res, 413, 'MUITO_GRANDE', 'Pergunta longa demais. Resuma e tente de novo.');
   }
-  if (acao === 'ajuda' && !String(corpo.pergunta || '').trim()) {
-    return erro(res, 400, 'SEM_PERGUNTA', 'Escreva a pergunta para a IA.');
+  const imagensAjuda = acao === 'ajuda' && Array.isArray(corpo.imagens)
+    ? corpo.imagens : [];
+  if (imagensAjuda.length > MAX_IMAGENS_AJUDA) {
+    return erro(res, 413, 'MUITO_GRANDE', 'Mande no máximo 3 fotos por vez para a Smart Jeans.');
+  }
+  if (acao === 'ajuda' && !String(corpo.pergunta || '').trim() && !imagensAjuda.length) {
+    return erro(res, 400, 'SEM_PERGUNTA', 'Escreva a pergunta ou mande uma foto para a IA.');
   }
   if (JSON.stringify(corpo.contexto || {}).length > LIMITE_TEXTO) {
     return erro(res, 413, 'MUITO_GRANDE', 'Dados demais para a IA conferir de uma vez.');
@@ -718,6 +1224,11 @@ const handler = async (req, res) => {
   if (perguntaAdmin && !sessao.ehDono) {
     return responder(res, 200, { ok: true, acao, resultado: { resposta: RESPOSTA_SEM_ADMIN } });
   }
+  if (acao === 'ajuda' && !imagensAjuda.length && perguntaPix(corpo.pergunta)) {
+    const cadastrado = await buscarPixCadastrado(req, sessao);
+    return responder(res, 200, { ok: true, acao,
+      resultado: { resposta: respostaPix(sessao.perfil, !!sessao.ehDono, cadastrado) } });
+  }
   if (!await limiteDuravel(req, sessao)) {
     return erro(res, 429, 'MUITAS_CHAMADAS', 'Muitas chamadas seguidas para a IA. Espere um minuto e tente de novo.');
   }
@@ -731,8 +1242,10 @@ const handler = async (req, res) => {
 
   try {
     const dadosDono = (perguntaAdmin && sessao.ehDono) ? await buscarDadosDono(req) : null;
+    const contextoServidor = acao === 'notinha' ? null
+      : await buscarContextoServidor(req, sessao, corpo).catch(() => null);
     const resultado = await chamarGemini(chave, acao, corpo, sessao.perfil,
-      { ehDono: !!sessao.ehDono, dadosDono });
+      { ehDono: !!sessao.ehDono, dadosDono, contextoServidor });
     responder(res, 200, { ok: true, acao, resultado });
   } catch (e) {
     if (e.codigo === 'IMAGEM_INVALIDA') {
@@ -751,5 +1264,5 @@ const handler = async (req, res) => {
   }
 };
 
-handler._internos = { montarPedido, sanearResultado, validarImagem, limparContexto, limparContextoPorCategoria, perguntaConfigOuAuditoria, limparPrivadoAuditoria, RESPOSTA_SEM_ADMIN, dentroDoLimite, detalheGemini, MODELOS, ipDaRequisicao, hashIp, alertarErro };
+handler._internos = { montarPedido, montarContextoServidor, sanearResultado, validarImagem, limparContexto, limparContextoPorCategoria, perguntaConfigOuAuditoria, perguntaPix, respostaPix, redigirPixTexto, rotuloSemanaServidor, limparPrivadoAuditoria, RESPOSTA_SEM_ADMIN, dentroDoLimite, detalheGemini, MODELOS, ipDaRequisicao, hashIp, alertarErro, MAX_IMAGENS_AJUDA };
 module.exports = handler;

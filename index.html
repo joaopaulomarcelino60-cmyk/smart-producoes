@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-99">
+<meta name="app-version" content="2026-12-30-99.1">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-99">
+<link rel="manifest" href="manifest.json?v=2026-12-30-99.1">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -4401,7 +4401,7 @@ async function carregarTudo(silencioso){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
     }else semana=await garantirSemana();
     const consultar=async()=>{
-      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas]=await Promise.all([
+      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
@@ -4453,7 +4453,8 @@ async function carregarTudo(silencioso){
     const comFoto=new Set((cf.data||[]).map(x=>x.id));
     const comFotoPronto=new Set(((cfp&&cfp.data)||[]).map(x=>x.id));
     cortes=ordenarCortes(c.data||[]).map(x=>({...x,tem_foto:comFoto.has(x.id),tem_foto_pronto:comFotoPronto.has(x.id)}));
-    cortesTodas=ct.data||[];pacotesTodas=(p.data||[]).sort((a,b)=>a.size-b.size); // v98: consulta traz os mais novos; tela mostra por tamanhogerentesSugestao=((gm&&gm.data)||[]).filter(x=>x.id!==eu.id);
+    cortesTodas=ct.data||[];pacotesTodas=(p.data||[]).sort((a,b)=>a.size-b.size); // v98: consulta traz os mais novos; tela mostra por tamanho
+    gerentesSugestao=((gm&&gm.data)||[]).filter(x=>x.id!==eu.id);
     const ids=new Set(cortes.map(x=>x.id));
     pacotes=pacotesTodas.filter(x=>ids.has(x.cut_id));
     const semanaDoCorte={},statusCorte={};
@@ -4548,7 +4549,7 @@ async function carregarTudo(silencioso){
       console.warn('[Smart Produções] resposta lenta:',window.__spUltimaCarga);
       if(Date.now()-_ultimoAvisoLento>60000){_ultimoAvisoLento=Date.now();mostrarAvisoLento(_ms);}
     }
-  }catch(err){if(!silencioso)toast('Sem conexão agora. Tentando de novo…');}
+  }catch(err){console.error('[Smart Produções] falha ao carregar dados',err);alertarErro('ERRO_CARREGAR',err&&err.message);if(!silencioso)toast('Não consegui carregar os dados agora. Tentando de novo…');}
   finally{
     clearTimeout(_spinTimer);const _sp=$('spinnerCarga');if(_sp)_sp.classList.remove('visivel');
     _cargaEmAndamento=null;

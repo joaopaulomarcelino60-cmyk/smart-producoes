@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-100">
+<meta name="app-version" content="2026-12-30-101">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-100">
+<link rel="manifest" href="manifest.json?v=2026-12-30-101">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -983,6 +983,33 @@ body.chat-ia-aberto{overflow:hidden}
 #chatIA.teclado-aberto .chat-ia-atalhos{display:none}
 #chatIA.teclado-aberto .chat-ia-envio{padding-bottom:10px}
 #chatIA.teclado-aberto #chatIAMensagens{padding-top:12px}
+/* v101: foto no chat (1-3, prévia, não guarda) + notinha do próprio app */
+.chat-ia-envio #btnFotoChatIA{width:54px;height:54px;flex:none;border-radius:50%;
+ background:linear-gradient(180deg,#fff,#fff4e6);color:#8a3d05;font-size:25px;
+ border:2px solid #e8b57e;box-shadow:0 6px 16px rgba(138,61,5,.18)}
+.chat-ia-envio #btnFotoChatIA:active{transform:scale(.95)}
+.chat-ia-fotos{flex:none;display:flex;gap:9px;align-items:center;overflow-x:auto;
+ width:100%;max-width:820px;margin:0 auto;padding:8px 14px 0}
+.chat-ia-fotos.oculto{display:none}
+.chat-ia-foto-previa{position:relative;flex:none;width:74px;height:74px;border-radius:16px;
+ overflow:hidden;border:2px solid #e8b57e;box-shadow:0 6px 16px rgba(138,61,5,.20)}
+.chat-ia-foto-previa img{width:100%;height:100%;object-fit:cover;display:block}
+.chat-ia-foto-previa button{position:absolute;right:3px;top:3px;width:28px;height:28px;
+ border-radius:50%;border:2px solid #fff;background:#8a3d05;color:#fff;font-weight:900;
+ line-height:1;box-shadow:0 3px 9px rgba(0,0,0,.35)}
+.chat-ia-fotos small{color:#6b4a2a;font-weight:700;line-height:1.35;min-width:150px}
+.bolha-ia .chat-ia-imagens{display:grid;gap:8px;margin-bottom:8px}
+.bolha-ia .chat-ia-imagens img{width:100%;max-height:340px;object-fit:contain;
+ border-radius:15px;background:#fff;display:block}
+.bolha-ia .chat-ia-legenda{white-space:pre-wrap;overflow-wrap:anywhere}
+.bolha-ia .chat-ia-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bolha-ia .chat-ia-acoes button,.bolha-ia .chat-ia-opcoes button{
+ border:2px solid #e8b57e;background:linear-gradient(180deg,#fff,#fff4e6);
+ color:#7a3503;border-radius:999px;padding:10px 14px;font-weight:900;
+ box-shadow:0 4px 12px rgba(138,61,5,.14);touch-action:manipulation}
+.bolha-ia .chat-ia-acoes button:active,.bolha-ia .chat-ia-opcoes button:active{transform:scale(.96)}
+.bolha-ia .chat-ia-opcoes{display:grid;gap:8px;margin-top:10px}
+.bolha-ia .chat-ia-opcoes button{text-align:left;border-radius:16px;line-height:1.35}
 @media (max-width:520px){
  .chat-ia-topo{padding-left:10px;padding-right:10px;gap:8px}
  .chat-ia-topo .chat-ia-voltar{padding:0 12px;font-size:15px}
@@ -1887,7 +1914,7 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
         <p class="pequeno-txt" id="cadAviso">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
         <label class="lembrar"><input type="checkbox" id="cadAceite">
           <span><strong>Li e aceito o aviso de privacidade e as regras de uso</strong>
-          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro/corte pronto e sua pergunta para a IA do Google ler e responder.</small></span></label>
+          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro/corte pronto, foto que você mandar no chat e sua pergunta para a IA do Google ler e responder. Foto do chat não fica guardada no aplicativo.</small></span></label>
         <button class="btn bloco sec" id="btnPrivacidadeCadastro" type="button">Ler privacidade e regras de uso</button>
         <div id="cadCaptcha" style="margin:10px 0"></div>
         <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
@@ -2173,9 +2200,13 @@ body.abertura-ativa #btnVoltarNavegacao,body.entrada-pendente #btnVoltarNavegaca
     <button type="button" data-pergunta="Quanto falta para a meta?">🎯 Falta pra meta?</button>
     <button type="button" data-pergunta="Quanto vou ganhar esta semana?">💰 Quanto vou ganhar?</button>
     <button type="button" data-pergunta="Quantas peças e pacotes tem nos cortes?">📦 Peças e pacotes</button>
+    <button type="button" data-pergunta="Manda a notinha do corte em andamento">🧾 Notinha do corte</button>
   </div>
+  <div class="chat-ia-fotos oculto" id="chatIAFotos" aria-label="Fotos escolhidas para a Smart Jeans"></div>
   <div class="chat-ia-envio">
-    <input type="text" id="chatIAEntrada" placeholder="Pergunte pra Smart Jeans…" autocomplete="off">
+    <button id="btnFotoChatIA" type="button" aria-label="Mandar foto para a Smart Jeans analisar">📷</button>
+    <input type="file" id="fotoChatIA" accept="image/*" multiple class="oculto" aria-label="Escolher até 3 fotos para a Smart Jeans">
+    <input type="text" id="chatIAEntrada" placeholder="Pergunte ou mande foto…" autocomplete="off">
     <button id="btnEnviarChatIA" type="button" aria-label="Enviar pergunta">➤</button>
   </div>
 </div>
@@ -3318,8 +3349,9 @@ function comprimirFoto(file,maxLado,maxBytes){return new Promise((res,rej)=>{
 
 // ---------- IA no servidor (/api/ia, chave escondida na Vercel) ----------
 // Tenta a IA primeiro; sem chave/cota ou falha, quem chama cai para o
-// leitor do celular/manual. Só manda resumo da própria tela, sem dado
-// privado de outra pessoa (auxiliar não manda bônus/ganho de costureiro).
+// leitor do celular/manual. v101: a tela manda só pergunta, fotos do chat
+// e conversa recente. Nome/cargo, produção, próprio ganho, pagamento
+// individual e folha são buscados no servidor com o login da pessoa.
 async function chamarIA(acao,extra){
   const {data:{session}}=await sb.auth.getSession();
   if(!session||!session.access_token)throw new Error('Entre na sua conta para usar a Smart Jeans.');
@@ -3347,102 +3379,16 @@ async function fotoParaIA(file){
   return{mimeType:m[1],data:m[2]};
 }
 function contextoIA(){
-  const total=totalSemana(),totalMeta=totalMetaSemana(),meta=semana?(semana.goal||null):null;
-  const ctx={versao_app:(document.querySelector('meta[name="app-version"]')||{}).content||'',
-    semana:semana?rotuloSemanaInfo(semana,true):'',
-    total_pecas_selecionadas:total,total_pecas_contando_meta:totalMeta,
-    pecas_proximo_fila_nao_contam_meta:total-totalMeta,
-    regra_semana:'Semana de produção de segunda a sábado, ancorada na segunda-feira; mês/ano são os da segunda e sábado em outro mês aparece como DEZ/JAN. Domingo já abre a semana seguinte.',
-    regra_meta:'Finalizado é parte firme da meta; em andamento (azul) ainda não terminou e a meta só bate com finalizadas. Próximo da fila não conta.',
-    pecas_finalizadas:dadosMetaSemana().finalizadas,
-    pecas_em_andamento:dadosMetaSemana().andamento,
-    meta_batida:dadosMetaSemana().batida,
-    meta_semanal:meta,
-    falta_para_meta:meta?dadosMetaSemana().faltaFinalizadas:null,
-    falta_com_andamento:meta?dadosMetaSemana().faltaComAndamento:null,
-    passou_da_meta:meta?Math.max(0,dadosMetaSemana().finalizadas-meta):null,
-    categoria:ehDono()?'administrador':(perfil?perfil.category:''),
-    cortes:cortes.map((c,i)=>({posicao:i+1,titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],pagamento:estadoPagamentoCorte(c),pagamento_detalhe:textoPagamentoCorte(c),travado_por_pagamento:corteTravadoPago(c),conferir_diferenca:cortePrecisaConferir(c),
-      pecas_selecionadas:pecasSelecionadas(c.id),pecas_totais:pecasTotais(c.id),
-      resto:pecasTotais(c.id)-pecasSelecionadas(c.id),
-      pacotes:pacotesDoCorte(c.id).map(p=>({tamanho:p.size,pecas:p.qty,selecionado:!!p.selected}))}))};
-  ctx.total_pecas_cortes=cortes.reduce((s,c)=>s+pecasTotais(c.id),0);
-  ctx.resto_pecas=ctx.total_pecas_cortes-total;
-  // Só o pagamento da própria pessoa. Auxiliar recebe apenas diária/semana
-  // dele: nunca bônus, valor por peça ou ganho de costureiro.
-  if(ajustes){
-    ctx.meu_tipo_pagamento=ajustes.pay_type;
-    if(ajustes.pay_type==='diaria')ctx.meu_valor_diaria=Number(ajustes.daily_value||0);
-    if(ajustes.pay_type==='semana')ctx.meu_valor_semana=Number(ajustes.weekly_value||0);
-    if(ehAuxiliar()||ehPatroes()){
-      ctx.meu_ganho_semana=ajustes.pay_type==='diaria'?Number((Number(ajustes.daily_value||0)*6).toFixed(2))
-        :ajustes.pay_type==='semana'?Number(Number(ajustes.weekly_value||0).toFixed(2)):null;
-    }else{
-      ctx.meu_ganho_semana=Number(meuGanhoSemana().toFixed(2));
-      const resumoPag=meuResumoPagamentoSemana();
-      ctx.meu_recebido_cortes=Number(resumoPag.recebido.toFixed(2));
-      ctx.meu_falta_receber_cortes=Number(resumoPag.falta.toFixed(2));
-      ctx.meu_proximo_fila_nao_pagavel=Number((resumoPag.fila||0).toFixed(2));
-      ctx.meus_cortes_pagamento=cortes.map(c=>({titulo:c.title,
-        status:ROTULO_STATUS[statusDoCorte(c)],
-        meu_pagamento:meuPagoCorte(c)?'pago para mim'
-          :statusDoCorte(c)==='proximo'?'próximo da fila, ainda não pagável'
-          :'falta eu receber',
-        meu_valor:Number(ganhoDoCorte(c).preTotal.toFixed(2))}));
-      ctx.minha_diaria_semana={valor:Number(valorMinhaDiariaSemana().toFixed(2)),
-        paga:!!(minhaDiariaSemana()&&minhaDiariaSemana().paid)};
-      if(ajustes.pay_type==='peca'){
-        ctx.meu_valor_por_peca=valorPecaSalvo?Number(ajustes.piece_value||0):0.40;
-        ctx.valor_peca_salvo=!!valorPecaSalvo;
-      }
-    }
-  }
-  if(!ehAuxiliar()){
-    ctx.bonus_por_corte=cortes.map(c=>{const b=bonus[c.id]||{};const g=ganhoDoCorte(c);
-      return{titulo:c.title,status:ROTULO_STATUS[statusDoCorte(c)],
-        bonus_por_peca:Number(b.bonus_per_piece||0),pessoas_total_equipe:g.totalEquipe,participantes:g.participantes,faltaram:g.faltaram,eu_faltei:g.euFaltei,meu_extra_falta:Number(g.extraFalta.toFixed(2)),
-        meu_valor_por_peca_neste_corte:Number(valorPecaDoCorte(c).toFixed(2)),
-        pecas_selecionadas:g.pecas,ganho_base:Number(g.base.toFixed(2)),
-        meu_bonus_dividido:Number(g.bonusDividido.toFixed(2)),
-        meu_pre_total:ehPatroes()?null:Number(g.preTotal.toFixed(2)),
-        pagamento:estadoPagamentoCorte(c)};});
-  }
-  if(podePatroes()&&folhaPatroes){
-    ctx.pagamento_equipe={
-      cortes:(folhaPatroes.cuts||[]).filter(x=>semana&&x.week_id===semana.id)
-        .map(x=>({titulo:x.title,pecas:x.pecas,total_equipe:Number(x.total_equipe||0),
-          recebido_equipe:Number(x.recebido_equipe||0),
-          falta_equipe:Number(x.falta_equipe||0),
-          funcionarios_pagos:Number(x.paid_people||0),
-          funcionarios_elegiveis:Number(x.eligible_people||0),
-          pagamento:(()=>{const local=cortes.find(c=>c.id===x.cut_id);return local?estadoPagamentoCorte(local):(x.paid?'pago':x.partial_paid?'pago parcial':'a receber');})(),
-          confirmado_por:x.paid_by_name||null,pago_em:x.paid_at||null})),
-      salarios_equipe:(folhaPatroes.people||[]).map(x=>({
-        nome:x.full_name,categoria:(x.administrador||(x.user_id===eu.id&&ehDono()))?'Administrador':rotuloCategoria(x.category),
-        forma_pagamento:x.pay_type,valor_por_peca:Number(x.piece_value??0.40),
-        valor_diaria:Number(x.daily_value||0),valor_semana:Number(x.weekly_value||0),
-        ganho_cortes:Number(x.ganho_cortes||0),
-        recebido_cortes:Number(x.recebido_cortes||0),
-        falta_cortes:Number(x.falta_cortes||0),
-        devendo_faltando_total:Number(x.falta_total??totalPagarPessoa(x)),
-        cortes_pagos:(x.cortes_detalhe||[]).filter(d=>d.paid).map(d=>d.title),
-        cortes_faltando:(x.cortes_detalhe||[])
-          .filter(d=>!d.paid&&d.status!=='proximo').map(d=>d.title),
-        cortes_proximo_fila_nao_pagavel:(x.cortes_detalhe||[])
-          .filter(d=>!d.paid&&d.status==='proximo').map(d=>d.title),
-        diaria_semana_separada:Number(x.valor_diaria_semana||0),
-        diaria_semana_paga:!!x.diaria_paga,
-        falta_diaria_semana:Number(faltaDiariaPessoa(x)),
-        ganho_semana:Number(x.ganho_semana||0)})),
-      diaria_semana_total_separada:Number(folhaPatroes.diaria_semana_total||0)};
-  }
+  // Só conversa recente. Contexto de produção/salário não vem da tela:
+  // o servidor busca com o token da própria pessoa e a RLS decide.
   const caixaChat=$('chatIAMensagens');
-  if(caixaChat){
-    ctx.conversa_recente=[...caixaChat.querySelectorAll('.bolha-ia:not(.digitando)')]
+  const conversa_recente=caixaChat
+    ?[...caixaChat.querySelectorAll('.bolha-ia:not(.digitando)')]
       .slice(-6).map(d=>({quem:d.classList.contains('minha')?'pessoa':'smart_jeans',
-        texto:String(d.textContent||'').trim().slice(0,300)})).filter(x=>x.texto);
-  }
-  return ctx;
+        texto:String(d.dataset.texto||d.textContent||'').trim().slice(0,300)}))
+      .filter(x=>x.texto)
+    :[];
+  return {conversa_recente};
 }
 async function lerNotinhaIA(arquivos,progresso){
   progresso('✨ Smart Jeans está lendo a notinha…',20);
@@ -5956,12 +5902,8 @@ window.iniciarCortePronto=id=>{
   const input=$('fotoCortePronto');input.value='';input.click();
 };
 async function analisarCortePronto(corte,arquivo){
-  const ps=pacotesDoCorte(corte.id).filter(x=>x.selected);
-  const contexto={titulo:corte.title,status:ROTULO_STATUS[statusDoCorte(corte)],
-    pecas_selecionadas:pecasSelecionadas(corte.id),pecas_totais:pecasTotais(corte.id),
-    resto:pecasTotais(corte.id)-pecasSelecionadas(corte.id),
-    pacotes_selecionados:ps.map(x=>({tamanho:x.size,pecas:x.qty}))};
-  return chamarIA('corte_pronto',{imagens:[await fotoParaIA(arquivo)],contexto});
+  return chamarIA('corte_pronto',{imagens:[await fotoParaIA(arquivo)],
+    contexto:{corte_id:corte.id}});
 }
 function mostrarConfirmacaoCortePronto(corte,resultado,erroIA){
   const parece=resultado&&resultado.parece_pronto;
@@ -8229,8 +8171,7 @@ $('quadroFoto').addEventListener('change',async e=>{
   ui('<div class="aviso">✨ Smart Jeans está lendo a foto do quadro…</div>');
   try{
     const r=await chamarIA('quadro',{imagens:[await fotoParaIA(arquivo)],
-      contexto:{total_aplicativo:totalSemana(),
-        cortes:cortes.map(c=>({titulo:c.title,pecas_selecionadas:pecasSelecionadas(c.id)}))}});
+      contexto:contextoIA()});
     ui(`<div class="${r.bate_com_aplicativo?'ok':'aviso'}">✨ ${esc(r.resumo||'Leitura do quadro pronta.')}<br>`+
       (r.linhas&&r.linhas.length?`Linhas lidas: ${r.linhas.map(l=>esc(l.nome)+': '+l.pecas).join(' · ')}<br>`:'')+
       (r.total_lido!==null&&r.total_lido!==undefined?`Total lido no quadro: <b>${Number(r.total_lido).toLocaleString('pt-BR')} peças</b>. `:'')+
@@ -8281,6 +8222,8 @@ $('btnIAAjuda').onclick=async()=>{
   if(!pergunta){el.innerHTML='<div class="aviso">Escreva a pergunta primeiro.</div>';return;}
   if(!ehDono()&&perguntaConfigOuAuditoriaIA(pergunta)){
     el.innerHTML=`<div class="ok">✨ ${esc(RESPOSTA_SEM_ADMIN)}</div>`;return;}
+  const pixLocal=respostaPixLocalIA(pergunta);
+  if(pixLocal){el.innerHTML=`<div class="ok">✨ ${esc(pixLocal)}</div>`;return;}
   $('btnIAAjuda').disabled=true;el.innerHTML='<div class="aviso">✨ Smart Jeans está pensando…</div>';
   const local=respostaLocalIA(pergunta);
   if(local){el.innerHTML=`<div class="ok">✨ ${esc(local).replace(/\n/g,'<br>')}</div>`;
@@ -8337,6 +8280,7 @@ window.addEventListener('orientationchange',()=>setTimeout(()=>ajustarChatIAView
 function bolhaIA(texto,minha){
   const caixa=$('chatIAMensagens');const d=document.createElement('div');
   d.className='bolha-ia '+(minha?'minha':'dela');d.textContent=texto;
+  d.dataset.texto=texto;
   caixa.appendChild(d);rolarChatIA();return d;
 }
 function bolhaDigitandoIA(){
@@ -8345,7 +8289,260 @@ function bolhaDigitandoIA(){
   d.innerHTML='<i></i><i></i><i></i>';caixa.appendChild(d);rolarChatIA();return d;
 }
 function virarRespostaIA(d,texto){d.className='bolha-ia dela';d.removeAttribute('aria-label');
-  d.textContent=texto;rolarChatIA();}
+  d.textContent=texto;d.dataset.texto=texto;rolarChatIA();}
+
+// v101: foto no chat para todo aprovado (1-3, prévia, legenda opcional).
+// A foto é analisada na hora pelo Google e NÃO fica guardada no aplicativo;
+// guardar só pelo fluxo da Notinha. Pedir a notinha de um corte puxa a foto
+// do próprio aplicativo (RLS de aprovado, auxiliar incluído), sem URL pública.
+let fotosChatIA=[], ultimaNotinhaChat=null, enviandoChatIA=false;
+function imagemDataUrlParaIA(dataUrl){
+  const m=String(dataUrl||'').match(/^data:([^;]+);base64,(.*)$/);
+  if(!m||!/^image\/(jpeg|png|webp)$/.test(m[1]))return null;
+  return {mimeType:m[1],data:m[2]};
+}
+function desenharFotosChatIA(){
+  const caixa=$('chatIAFotos');if(!caixa)return;
+  caixa.innerHTML='';
+  caixa.classList.toggle('oculto',!fotosChatIA.length);
+  fotosChatIA.forEach((foto,i)=>{
+    const item=document.createElement('span');item.className='chat-ia-foto-previa';
+    const img=document.createElement('img');img.src=foto.dataUrl;
+    img.alt='Foto '+(i+1)+' escolhida para a Smart Jeans';
+    const tirar=document.createElement('button');tirar.type='button';
+    tirar.textContent='✕';tirar.setAttribute('aria-label','Tirar foto '+(i+1));
+    tirar.onclick=()=>{fotosChatIA.splice(i,1);desenharFotosChatIA();};
+    item.appendChild(img);item.appendChild(tirar);caixa.appendChild(item);
+  });
+  if(fotosChatIA.length){
+    const aviso=document.createElement('small');
+    aviso.textContent=fotosChatIA.length+' foto(s) para analisar. Vai para a IA do Google e não fica guardada no aplicativo. Não mande documento, senha ou dado de outra pessoa.';
+    caixa.appendChild(aviso);
+  }
+  ajustarChatIAViewport(true);
+}
+async function adicionarFotosChatIA(arquivos){
+  const lista=[...(arquivos||[])].filter(Boolean);
+  if(!lista.length)return;
+  if(fotosChatIA.length+lista.length>3){
+    bolhaIA('Mande no máximo 3 fotos por vez. Tire alguma da prévia ou envie estas primeiro.');
+    return;
+  }
+  for(const arquivo of lista){
+    try{
+      const dataUrl=await comprimirFoto(arquivo,1400,620000);
+      if(!imagemDataUrlParaIA(dataUrl))throw new Error('formato');
+      fotosChatIA.push({dataUrl});
+    }catch(e){
+      bolhaIA('Essa foto não abriu para a Smart Jeans. Escolha outra foto da galeria.');
+    }
+  }
+  desenharFotosChatIA();
+}
+function bolhaFotoChatIA(texto,fotos,minha){
+  const caixa=$('chatIAMensagens');const d=document.createElement('div');
+  d.className='bolha-ia '+(minha?'minha':'dela');
+  d.dataset.texto=texto||'Foto enviada para analisar';
+  const grade=document.createElement('div');grade.className='chat-ia-imagens';
+  (fotos||[]).forEach((foto,i)=>{
+    const img=document.createElement('img');img.src=foto.dataUrl||foto;
+    img.alt='Foto '+(i+1)+' da conversa';img.loading='lazy';img.decoding='async';
+    grade.appendChild(img);
+  });
+  d.appendChild(grade);
+  if(texto){
+    const legenda=document.createElement('div');legenda.className='chat-ia-legenda';
+    legenda.textContent=texto;d.appendChild(legenda);
+  }
+  caixa.appendChild(d);rolarChatIA();return d;
+}
+async function compartilharFotosChatIA(fotos,titulo){
+  const arquivos=[];
+  for(let i=0;i<(fotos||[]).length;i++){
+    const dataUrl=fotos[i].dataUrl||fotos[i];
+    const imagem=imagemDataUrlParaIA(dataUrl);if(!imagem)continue;
+    try{
+      const blob=await (await fetch(dataUrl)).blob();
+      const ext=imagem.mimeType==='image/png'?'png':imagem.mimeType==='image/webp'?'webp':'jpg';
+      arquivos.push(new File([blob],'notinha-'+(i+1)+'.'+ext,{type:imagem.mimeType}));
+    }catch(e){}
+  }
+  if(arquivos.length&&navigator.share
+      &&(!navigator.canShare||navigator.canShare({files:arquivos}))){
+    try{await navigator.share({title:titulo||'Notinha do corte',files:arquivos});return;}
+    catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  if(arquivos.length){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(arquivos[0]);a.download=arquivos[0].name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast('Compartilhar não abriu aqui; baixei a foto da notinha.');
+    return;
+  }
+  toast('Não consegui compartilhar essa foto agora.');
+}
+function pedidoNotinhaIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  if(!/(notinha|foto do corte|foto da notinha)/.test(t))return false;
+  if(/(analisa|analisar|leia|ler|veja) (essa|esta|a foto que|a foto enviada)/.test(t))return false;
+  return /(manda|mostra|abre|abrir|ver|veja|quero|preciso|passa|envia|notinha do|notinha da|foto do corte|foto da notinha)/.test(t);
+}
+function pecasCorteTodasIA(id,selecionadas){
+  return pacotesDoCorteTodas(id)
+    .filter(p=>!selecionadas||p.selected)
+    .reduce((t,p)=>t+Number(p.qty||0),0);
+}
+function candidatosNotinhaIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  const atual=semanaAtual(),seguinte=infoProximaSemana(atual),
+        anterior=infoSemanaAnterior(atual);
+  const mesma=(w,info)=>!!w&&w.year===info.year&&w.month===info.month&&w.week_no===info.week_no;
+  const querStatus=/em andamento|andamento/.test(t)?'andamento'
+    :/proximo da fila|proxima da fila|na fila/.test(t)?'proximo'
+    :/finalizado|concluido|pronto/.test(t)?'finalizado':null;
+  const querSemana=/semana passada|semana anterior/.test(t)?anterior
+    :/proxima semana|semana seguinte|semana que vem/.test(t)?seguinte
+    :/semana atual|esta semana|essa semana/.test(t)?atual:null;
+  const parar=new Set(['manda','mostra','abre','abrir','ver','veja','quero','preciso',
+    'passa','envia','notinha','foto','corte','do','da','de','o','a','um','uma',
+    'em','andamento','proximo','proxima','fila','finalizado','concluido','pronto',
+    'semana','passada','anterior','seguinte','atual','esta','essa','que','vem','por','favor']);
+  const tokens=t.replace(/[^a-z0-9 ]/g,' ').split(/\s+/)
+    .filter(x=>(x.length>=2||/^\d$/.test(x))&&!parar.has(x));
+  const mapa=new Map();
+  [...cortes,...cortesTodas].forEach(c=>{if(c&&c.id&&!mapa.has(c.id))mapa.set(c.id,c);});
+  let lista=[...mapa.values()].map(c=>{
+    const w=semanaInfoDoCorte(c);
+    const titulo=textoSemAcentoIA(c.title);
+    let pontos=0,achouToken=false;
+    if(titulo&&t.includes(titulo)){pontos+=100;achouToken=true;}
+    for(const token of tokens){
+      if(titulo.split(/[^a-z0-9]+/).includes(token)){pontos+=/^\d+$/.test(token)?35:22;achouToken=true;}
+      else if(titulo.includes(token)){pontos+=12;achouToken=true;}
+    }
+    if(mesma(w,atual))pontos+=10;
+    else if(mesma(w,seguinte))pontos+=6;
+    else if(mesma(w,anterior))pontos+=4;
+    if(statusDoCorte(c)==='andamento')pontos+=7;
+    else if(statusDoCorte(c)==='proximo')pontos+=4;
+    else pontos+=2;
+    return {corte:c,semana:w,pontos,achouToken};
+  });
+  if(querStatus)lista=lista.filter(x=>statusDoCorte(x.corte)===querStatus);
+  if(querSemana)lista=lista.filter(x=>mesma(x.semana,querSemana));
+  if(tokens.length)lista=lista.filter(x=>x.achouToken);
+  else if(!querStatus&&!querSemana){
+    const atuais=lista.filter(x=>mesma(x.semana,atual));
+    if(atuais.length)lista=atuais;
+  }
+  lista.sort((a,b)=>b.pontos-a.pontos
+    ||String(b.corte.created_at||'').localeCompare(String(a.corte.created_at||'')));
+  return {lista,tokens,querStatus,querSemana};
+}
+async function mostrarNotinhaChatIA(corte,bolha){
+  const d=bolha||bolhaIA('Buscando a notinha de “'+corte.title+'” no aplicativo…');
+  d.className='bolha-ia dela';d.innerHTML='';
+  const carregando=document.createElement('div');
+  carregando.textContent='Buscando a notinha de “'+corte.title+'” no aplicativo…';
+  d.appendChild(carregando);rolarChatIA();
+  try{
+    const dados=await buscarFotoCorte(corte.id);
+    let fotos=[];try{fotos=JSON.parse(dados.photos_data||'[]');}catch(e){}
+    if(!Array.isArray(fotos)||!fotos.length)fotos=dados.photo_data?[dados.photo_data]:[];
+    fotos=fotos.filter(f=>imagemDataUrlParaIA(f)).slice(0,6)
+      .map(dataUrl=>({dataUrl}));
+    const w=semanaInfoDoCorte(corte);
+    const pecas=pecasCorteTodasIA(corte.id,true);
+    const cabecalho='🧾 '+corte.title
+      +(w?' · '+rotuloSemanaInfo(w,true):'')
+      +' · '+ROTULO_STATUS[statusDoCorte(corte)]
+      +(pecas?' · '+pecas.toLocaleString('pt-BR')+' peças selecionadas':'');
+    d.innerHTML='';d.dataset.texto=cabecalho;
+    if(!fotos.length){
+      ultimaNotinhaChat=null;
+      const texto=document.createElement('div');texto.className='chat-ia-legenda';
+      texto.textContent=cabecalho+'\nEste corte não tem foto da notinha guardada no aplicativo.';
+      d.appendChild(texto);rolarChatIA();return;
+    }
+    ultimaNotinhaChat={corte,fotos};
+    const grade=document.createElement('div');grade.className='chat-ia-imagens';
+    fotos.forEach((foto,i)=>{
+      const img=document.createElement('img');img.src=foto.dataUrl;
+      img.alt='Foto '+(i+1)+' da notinha de '+corte.title;
+      img.loading='lazy';img.decoding='async';grade.appendChild(img);
+    });
+    d.appendChild(grade);
+    const legenda=document.createElement('div');legenda.className='chat-ia-legenda';
+    legenda.textContent=cabecalho+'\nFoto puxada do próprio Smart Produções.';
+    d.appendChild(legenda);
+    const acoes=document.createElement('div');acoes.className='chat-ia-acoes';
+    const ampliar=document.createElement('button');ampliar.type='button';
+    ampliar.textContent='🔍 Ampliar';
+    ampliar.onclick=()=>verFoto(corte.id);
+    const compartilhar=document.createElement('button');compartilhar.type='button';
+    compartilhar.textContent='↗ Compartilhar';
+    compartilhar.onclick=()=>compartilharFotosChatIA(fotos,'Notinha — '+corte.title);
+    const analisar=document.createElement('button');analisar.type='button';
+    analisar.textContent='✨ Analisar essa notinha';
+    analisar.onclick=()=>{
+      $('chatIAEntrada').value='Analisa essa notinha';
+      enviarChatIA();
+    };
+    acoes.appendChild(ampliar);acoes.appendChild(compartilhar);acoes.appendChild(analisar);
+    d.appendChild(acoes);rolarChatIA();
+  }catch(e){
+    d.innerHTML='';
+    const texto=document.createElement('div');texto.className='chat-ia-legenda';
+    texto.textContent='Não consegui carregar a notinha de “'+corte.title
+      +'” agora. Confira a conexão e tente de novo.';
+    d.appendChild(texto);d.dataset.texto=texto.textContent;rolarChatIA();
+  }
+}
+async function responderPedidoNotinhaIA(pergunta){
+  const {lista}=candidatosNotinhaIA(pergunta);
+  if(!lista.length){
+    bolhaIA('Não achei esse corte nas semanas carregadas. Escreva o nome ou número do corte, por exemplo: “manda a notinha do corte 2146”.');
+    return;
+  }
+  const empate=lista.length>1&&lista[0].pontos-lista[1].pontos<8;
+  if(lista.length===1||!empate){
+    await mostrarNotinhaChatIA(lista[0].corte);
+    return;
+  }
+  const d=bolhaIA('Achei mais de um corte. Toque no certo que eu mostro a notinha:');
+  const opcoes=document.createElement('div');opcoes.className='chat-ia-opcoes';
+  lista.slice(0,8).forEach(({corte,semana})=>{
+    const b=document.createElement('button');b.type='button';
+    const pecas=pecasCorteTodasIA(corte.id,true);
+    b.textContent='🧾 '+corte.title
+      +(semana?' · '+rotuloSemanaInfo(semana,true):'')
+      +' · '+ROTULO_STATUS[statusDoCorte(corte)]
+      +(pecas?' · '+pecas.toLocaleString('pt-BR')+' peças':'');
+    b.onclick=()=>mostrarNotinhaChatIA(corte,d);
+    opcoes.appendChild(b);
+  });
+  d.appendChild(opcoes);rolarChatIA();
+}
+function respostaPixLocalIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  if(!/\bpix\b/.test(t))return null;
+  if(!/(qual|mostra|manda|passa|copia|numero|chave|meu|minha|dele|dela|do joao|funcionario|cadastrad|coloquei|salvei|tenho|preciso|onde|como (cadastro|coloco|ponho|salvo|vejo|copio)|cadastrar|colocar|salvar)/.test(t))return null;
+  if(ehPatroes())
+    return 'Patrões não colocam Pix próprio no perfil. Para pagar, abra Funções do patrão > Funcionários, toque no funcionário e use Copiar Pix na ficha. O número não passa pela Smart Jeans.';
+  if(ehDono()){
+    if(pixValidoSalvo())
+      return 'Seu Pix CNPJ está cadastrado. O número não passa pela Smart Jeans: você vê na aba Conta e os Patrões veem e copiam em Funcionários, na sua ficha, porque você também é funcionário.';
+    if(meuPixConhecido)
+      return 'Seu Pix CNPJ ainda não está cadastrado. Coloque na aba Conta, em Meu Pix (CNPJ). Depois de salvar, os Patrões veem e copiam em Funcionários, na sua ficha. O número não passa pela Smart Jeans.';
+    return 'Confira na aba Conta, em Meu Pix (CNPJ). O número não passa pela Smart Jeans; os Patrões copiam em Funcionários, na sua ficha.';
+  }
+  if(pixValidoSalvo())
+    return 'Seu Pix CNPJ está cadastrado. O número não passa pela Smart Jeans: você vê e confere na aba Conta, em Meu Pix (CNPJ). Patrões e o administrador copiam em Funcionários para pagar.';
+  if(meuPixConhecido)
+    return 'Seu Pix CNPJ ainda não está cadastrado. Coloque na aba Conta, em Meu Pix (CNPJ), só CNPJ. Depois de salvar, o aplicativo para de pedir e os Patrões copiam em Funcionários para pagar. O número não passa pela Smart Jeans.';
+  return 'Confira na aba Conta, em Meu Pix (CNPJ). O número não passa pela Smart Jeans.';
+}
 let chatIAHistorico=false;
 function abrirChatIA(){
   const chat=$('chatIA');const jaAberto=!chat.classList.contains('oculto');
@@ -8355,7 +8552,12 @@ function abrirChatIA(){
   rolarChatIA();
   if(!chatIAAbertoUmaVez){chatIAAbertoUmaVez=true;
     const nome=(perfil&&perfil.full_name||'').split(' ')[0];
-    bolhaIA('Oi'+(nome?', '+nome:'')+'! Sou a Smart Jeans ✨\nPergunte do seu jeito: meta, ganho, “se eu fizer mais 354 peças?”, contas ou dúvida geral. Eu explico e calculo com os seus dados.');
+    const cargo=ehDono()?'Administrador':(rotuloCategoria(perfil&&perfil.category)||'');
+    bolhaIA('Oi'+(nome?', '+nome:'')+'! Sou a Smart Jeans ✨'
+      +(cargo?'\nReconheci você: '+cargo+'.':'')
+      +'\nPergunte do seu jeito: meta, ganho, “se eu fizer mais 354 peças?” ou dúvida geral. '
+      +'Pode mandar foto de máquina, notinha, tecido ou defeito no botão 📷, '
+      +'e pedir “manda a notinha do corte” que eu puxo a foto do próprio aplicativo.');
     if(false){
       aguardandoValorPeca=true;
       bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
@@ -8383,6 +8585,11 @@ $('btnFecharChatIA').onclick=()=>fecharChatIA(false);
 document.querySelectorAll('.chat-ia-atalhos button').forEach(b=>b.onclick=()=>{
   $('chatIAEntrada').value=b.dataset.pergunta;enviarChatIA();});
 $('btnEnviarChatIA').onclick=()=>enviarChatIA();
+$('btnFotoChatIA').onclick=()=>$('fotoChatIA').click();
+$('fotoChatIA').addEventListener('change',async e=>{
+  await adicionarFotosChatIA(e.target.files);
+  e.target.value='';
+});
 $('chatIAEntrada').addEventListener('keydown',e=>{if(e.key==='Enter')enviarChatIA();});
 $('chatIAEntrada').addEventListener('focus',()=>{
   [60,300,600].forEach(ms=>setTimeout(()=>ajustarChatIAViewport(true),ms));});
@@ -8572,21 +8779,56 @@ function respostaLocalIA(pergunta){
   return null;
 }
 async function enviarChatIA(){
-  const campo=$('chatIAEntrada');const pergunta=campo.value.trim();if(!pergunta)return;
-  campo.value='';bolhaIA(pergunta,true);
-  const falaValor=aguardandoValorPeca||/minha pe[cç]a|valor da pe[cç]a|ganho por pe[cç]a|recebo por pe[cç]a|salva.*pe[cç]a|muda.*pe[cç]a/.test(pergunta.toLowerCase());
-  if(!ehAuxiliar()&&!ehPatroes()&&falaValor){
-    const valor=extrairValorPeca(pergunta);
-    if(valor){pedirConfirmacaoValorPeca(valor);return;}
-    if(aguardandoValorPeca){bolhaIA('Não entendi o valor. Escreva só o número, por exemplo 0,50 ou 50 centavos.');return;}
+  if(enviandoChatIA)return;
+  const campo=$('chatIAEntrada');const pergunta=campo.value.trim();
+  const fotos=[...fotosChatIA];
+  const analisarMostrada=!fotos.length&&ultimaNotinhaChat
+    &&/(analisa|analisar|leia|ler|veja).*(essa|esta).*(notinha|foto)/.test(textoSemAcentoIA(pergunta));
+  if(!pergunta&&!fotos.length)return;
+  campo.value='';
+  if(fotos.length){fotosChatIA=[];desenharFotosChatIA();bolhaFotoChatIA(pergunta,fotos,true);}
+  else bolhaIA(pergunta,true);
+  enviandoChatIA=true;
+  const btnEnviar=$('btnEnviarChatIA'),btnFoto=$('btnFotoChatIA');
+  if(btnEnviar)btnEnviar.disabled=true;
+  if(btnFoto)btnFoto.disabled=true;
+  try{
+    if(fotos.length||analisarMostrada){
+      const imagens=(fotos.length?fotos:ultimaNotinhaChat.fotos.slice(0,3))
+        .map(f=>imagemDataUrlParaIA(f.dataUrl)).filter(Boolean);
+      const pensando=bolhaDigitandoIA();
+      try{
+        const r=await chamarIA('ajuda',{
+          pergunta:pergunta||'Analise a(s) foto(s) que mandei.',
+          imagens,contexto:contextoIA()});
+        virarRespostaIA(pensando,r.resposta||'Não consegui analisar essa foto agora. Tente outra foto, mais perto e com luz.');
+      }catch(e){
+        virarRespostaIA(pensando,'Não consegui analisar essa foto agora. '
+          +(e&&e.message?e.message:'Tente de novo em instantes.'));
+      }
+      return;
+    }
+    const falaValor=aguardandoValorPeca||/minha pe[cç]a|valor da pe[cç]a|ganho por pe[cç]a|recebo por pe[cç]a|salva.*pe[cç]a|muda.*pe[cç]a/.test(pergunta.toLowerCase());
+    if(!ehAuxiliar()&&!ehPatroes()&&falaValor){
+      const valor=extrairValorPeca(pergunta);
+      if(valor){pedirConfirmacaoValorPeca(valor);return;}
+      if(aguardandoValorPeca){bolhaIA('Não entendi o valor. Escreva só o número, por exemplo 0,50 ou 50 centavos.');return;}
+    }
+    if(!ehDono()&&perguntaConfigOuAuditoriaIA(pergunta)){bolhaIA(RESPOSTA_SEM_ADMIN);return;}
+    const pix=respostaPixLocalIA(pergunta);
+    if(pix){bolhaIA(pix);return;}
+    if(pedidoNotinhaIA(pergunta)){await responderPedidoNotinhaIA(pergunta);return;}
+    const local=respostaLocalIA(pergunta);
+    const pensando=bolhaDigitandoIA();
+    if(local){await new Promise(r=>setTimeout(r,480));virarRespostaIA(pensando,local);return;}
+    try{const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
+      virarRespostaIA(pensando,r.resposta||'Não consegui responder isso agora. Tente de outro jeito.');}
+    catch(e){virarRespostaIA(pensando,'Não consegui responder essa pergunta livre agora. Tente de novo em instantes. Também consigo calcular na hora: escreva, por exemplo, “se eu fizer mais 354 peças”.');}
+  }finally{
+    enviandoChatIA=false;
+    if(btnEnviar)btnEnviar.disabled=false;
+    if(btnFoto)btnFoto.disabled=false;
   }
-  if(!ehDono()&&perguntaConfigOuAuditoriaIA(pergunta)){bolhaIA(RESPOSTA_SEM_ADMIN);return;}
-  const local=respostaLocalIA(pergunta);
-  const pensando=bolhaDigitandoIA();
-  if(local){await new Promise(r=>setTimeout(r,480));virarRespostaIA(pensando,local);return;}
-  try{const r=await chamarIA('ajuda',{pergunta,contexto:contextoIA()});
-    virarRespostaIA(pensando,r.resposta||'Não consegui responder isso agora. Tente de outro jeito.');}
-  catch(e){virarRespostaIA(pensando,'Não consegui responder essa pergunta livre agora. Tente de novo em instantes. Também consigo calcular na hora: escreva, por exemplo, “se eu fizer mais 354 peças”.');}
 }
 
 // ---------- Privacidade, direitos e regras futuras (revisão BLINDAR) ----------
@@ -8603,7 +8845,7 @@ function textoPrivacidadeHTML(){
   <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho dentro do aplicativo, sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, para funcionário aprovado (costureiro, gerente de produção ou auxiliar), sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Quem precisa cadastrar Pix CNPJ no perfil é funcionário aprovado: costureiro, gerente de produção ou auxiliar, incluindo o administrador, que também é funcionário e cujo Pix os Patrões veem e copiam em Funcionários/ficha. Patrões não colocam Pix CNPJ no próprio perfil; eles só veem e copiam o Pix dos funcionários para pagar. O pagamento é por funcionário separado (pessoa e corte, diária/semana separada): cada funcionário vê só o próprio recebido, falta e cortes pagos; gerente não vê salário nem pagamento individual dos outros; Patrões e o administrador veem e editam. Seu Pix CNPJ só você, os Patrões e o administrador veem; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Funcionário: coloque o Pix CNPJ antes do dia 4 de janeiro de 2027; depois disso o pagamento não será feito por CPF e o cadastro passa a ser obrigatório para continuar usando o aplicativo.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
-  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ao ler notinha/quadro ou perguntar, a foto, a pergunta e um resumo dos dados que você já vê são enviados ao Google (Gemini) para ler e responder. Email, senha e foto do perfil não são enviados. Ganho de outra pessoa só entra no resumo da Smart Jeans quando quem pergunta é Patrões ou o administrador, porque eles já veem salários para pagar; para os outros, não entra. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
+  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ela reconhece seu nome e cargo e busca no servidor, com seu login, só os dados que você já pode ver: produção, meta, seu ganho e seu pagamento individual; Patrões e o administrador também veem salários e devendo/faltando da equipe, sem auditoria para Patrões; auxiliar nunca recebe bônus nem salário de costureiro. Ao ler notinha/quadro/corte pronto, perguntar ou mandar foto no chat (máquina, notinha, tecido ou defeito), a foto, a pergunta e esse resumo são enviados ao Google (Gemini) para ler e responder. Foto do chat é analisada na hora e não fica guardada no aplicativo; foto da notinha guardada no corte continua no aplicativo e pode ser mostrada no chat para a equipe aprovada, inclusive auxiliar. Email, senha, foto do perfil e número do Pix nunca são enviados; a Smart Jeans só sabe se seu Pix está cadastrado e orienta ver/copiar na Conta ou em Funcionários/ficha. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; os avisos ficam no sininho dentro do aplicativo, sem notificação na barra do celular nem contador no ícone; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao administrador; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
   <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta e todos os cortes lançados da semana atual e da seguinte, lançam e editam corte na Notinha como gerente (semana travada só o administrador; corte pago travado precisa desbloquear), mandam recado com prioridade, sugerem pacotes escolhendo qual gerente ou quais gerentes recebem e decidem (só os escolhidos veem e recebem aviso; o administrador recebe cópia), confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>

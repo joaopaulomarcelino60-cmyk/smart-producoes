@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-104">
+<meta name="app-version" content="2026-12-30-105">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-104">
+<link rel="manifest" href="manifest.json?v=2026-12-30-105">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1999,6 +1999,10 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
         </div>
         <input type="file" id="corteCamera" accept="image/*" capture="environment" class="oculto" aria-label="Tirar foto da notinha">
         <button class="btn-lancar-mao" id="btnLancarMao" type="button">✏️ Lançar na mão, sem foto</button>
+      </div>
+      <!-- v105: cardzinho da meta logo abaixo das ações principais da
+           Notinha, antes do formulário detalhado longo. -->
+      <div class="meta-topo oculto" id="metaTopo"></div>
         <div class="card oculto" id="lancarDetalhes" style="margin-top:18px">
         <label>Nome do corte</label><input type="text" id="corteTitulo" placeholder="Ex.: Calça skinny azul">
         <label>Data da notinha</label><input type="date" id="corteData">
@@ -2038,8 +2042,6 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
         <div id="lancarMsg"></div>
         <button class="btn bloco verde" id="btnLancar">Lançar corte</button>
         </div>
-      </div>
-      <div class="meta-topo oculto" id="metaTopo"></div>
       <div id="notinhaRestrita" class="oculto"></div>
       <h2 class="titulo-pagina">Cortes lançados</h2>
       <div id="listaCortes"></div>
@@ -2089,7 +2091,7 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
       </div>
       <div id="quadroArea"></div>
       <details class="card quadro-ferramentas">
-        <summary><span>Resumo, meta e ferramentas</span><span class="quadro-ferramentas-seta" aria-hidden="true">⌄</span></summary>
+        <summary><span>Resumo e ferramentas</span><span class="quadro-ferramentas-seta" aria-hidden="true">⌄</span></summary>
         <div class="quadro-ferramentas-corpo">
       <div class="card">
         <h2>Resumo da semana</h2>
@@ -2100,10 +2102,8 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
       </div>
       <p class="nota-quadro">No quadro vai o total conferido da nota: se selecionar só alguns pacotes, vai só o valor dos selecionados; se selecionar tudo, vai o valor completo.</p>
       <div class="card oculto" id="cardSemana">
-        <h2>Meta e semana</h2>
-        <p class="pequeno-txt">Administrador e gerente de produção ajustam a meta aqui. Todo mundo vê quanto falta ou quanto passou, no topo do aplicativo.</p>
-        <label>Meta semanal de peças (quantidade)</label><input type="number" id="metaSemanaInput" min="1" placeholder="Ex.: 2000">
-        <button class="btn bloco" id="btnMetaSemana">Salvar meta</button>
+        <h2>Semana</h2>
+        <p class="pequeno-txt">Administrador e gerente de produção travam ou fecham a semana aqui. A meta fica no cardzinho no alto da Notinha.</p>
         <div class="escolha" style="margin-top:12px">
           <button id="btnTravar"></button><button id="btnFecharSemana"></button>
         </div>
@@ -4462,6 +4462,7 @@ async function iniciar(){
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.add('oculto'); // v81: João e Patrões usam na aba Funções do patrão
   $('cardLancar').classList.toggle('oculto',!podeEditarCortes()); // v88 Patrões na Notinha
+  if(!podeEditarCortes())$('lancarDetalhes').classList.add('oculto'); // v105 meta fora do cardLancar
   $('cardSemana').classList.toggle('oculto',!ehGerente());
   $('cardSugestoes').classList.toggle('oculto',!ehDono());
   $('sugNome').value=perfil.full_name;
@@ -5375,7 +5376,7 @@ function desenharTudo(){
   // Não apagar o que a pessoa está digitando (meta, bônus, valor por peça)
   // quando chega atualização de outro aparelho ou o polling de 20s.
   const guardados={};
-  document.querySelectorAll('#costureiroArea input[id],#patraoArea input[id],#fichaFuncionarioArea input[id],#metaSemanaInput,#metaTopoInput').forEach(el=>{
+  document.querySelectorAll('#costureiroArea input[id],#patraoArea input[id],#fichaFuncionarioArea input[id],#metaTopoInput').forEach(el=>{
     if(el.dataset.editando==='1')guardados[el.id]=el.value;});
   const foco=document.activeElement&&document.activeElement.id;
   desenharMeta();
@@ -6696,7 +6697,6 @@ function desenharQuadro(){
     :'Incluir quanto vou receber ('+dinheiro(meuGanhoSemana())+')';
   const zapBox=$('zapComGanho');if(zapBox&&zapBox.closest('label'))zapBox.closest('label').classList.remove('oculto');
   if(ehGerente()){
-    $('metaSemanaInput').value=semana.goal||'';
     $('btnTravar').textContent=semana.locked?'Destravar semana':'Travar semana';
     $('btnFecharSemana').textContent=semana.closed?'Reabrir semana':'Fechar semana';
   }
@@ -6776,10 +6776,9 @@ async function salvarMeta(bruto){
   const {data,error}=r;
   if(error)return toast(ehPatroes()?'Não salvou a meta: falta rodar o SQL novo dos Patrões no banco. Avise o Arthur.':traduzErro(error.message));
   if(data!==null&&Array.isArray(data)&&!data.length)return bloqueioPop('Não salvou a meta: sem permissão no banco. Avise o Arthur. Obrigado.');
-  ['metaTopoInput','metaSemanaInput'].forEach(id=>{const el=$(id);if(el)delete el.dataset.editando;});
+  const inputMeta=$('metaTopoInput');if(inputMeta)delete inputMeta.dataset.editando;
   semana.goal=g;toast('Meta salva: '+g.toLocaleString('pt-BR')+' peças.');carregarTudo(true);
 }
-$('btnMetaSemana').onclick=()=>salvarMeta($('metaSemanaInput').value);
 $('btnTravar').onclick=async()=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const {error}=await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id);

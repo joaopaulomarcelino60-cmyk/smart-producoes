@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-110">
+<meta name="app-version" content="2026-12-30-111">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-110">
+<link rel="manifest" href="manifest.json?v=2026-12-30-111">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -2138,7 +2138,7 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
         <p class="pequeno-txt" id="cadAviso">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
         <label class="lembrar"><input type="checkbox" id="cadAceite">
           <span><strong>Li e aceito o aviso de privacidade e as regras de uso</strong>
-          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro e foto que você mandar no chat e sua pergunta para a IA do Google ler e responder. Foto do chat só fica guardada se você confirmar lançar a notinha pela Smart Jeans; Patrões confirmam como sugestão em Próximo da fila. A foto obrigatória do botão Corte pronto não vai para a IA e fica no histórico do corte concluído.</small></span></label>
+          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro e foto que você mandar no chat e sua pergunta para a IA do Google ler e responder. Foto do chat só fica guardada se você confirmar lançar a notinha pela Smart Jeans (Patrões confirmam como sugestão em Próximo da fila) ou se João/gerente confirmarem concluir o corte pelo chat com nome e quantidade batendo e OK. A foto do corte concluído, pelo botão Corte pronto ou pelo chat, não vai para a IA e fica no histórico do corte concluído.</small></span></label>
         <button class="btn bloco sec" id="btnPrivacidadeCadastro" type="button">Ler privacidade e regras de uso</button>
         <div id="cadCaptcha" style="margin:10px 0"></div>
         <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
@@ -7269,47 +7269,59 @@ async function promoverProximoFila(corteConcluido){
   }
   return 'O corte foi concluído, mas não consegui passar “'+prox.title+'” para Em andamento. Passe na mão na lista.';
 }
-async function confirmarCortePronto(id){
-  if(ehPatroes())return bloqueioPop('Patrões sugerem o corte em Próximo da fila. Quem confirma Corte pronto e coloca em Finalizado é o gerente de produção. Obrigado.');
-  if(!podeOrganizarStatus())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
-  const corte=corteParaConcluir(id);if(!corte)return;
-  if(!_fotoCortePronto)return bloqueioPop('📷 Foto do corte concluído é item obrigatório. Tire a foto para poder confirmar. Obrigado.');
-  if(bloqueioCortePago(corte,'Concluir corte'))return;
+// v111: núcleo único de conclusão (botão Corte pronto e chat Smart Jeans).
+// Foto obrigatória salva no corte; falha ao salvar NÃO conclui; corte já
+// finalizado ou pago/travado não conclui de novo; promove o próximo.
+async function concluirCorteComFoto(corte,foto){
+  if(ehPatroes())throw new Error('Patrões sugerem o corte em Próximo da fila. Quem confirma Corte pronto e coloca em Finalizado é o gerente de produção.');
+  if(!podeOrganizarStatus())throw new Error('Você não é gerente de produção. Essa função está desabilitada por enquanto.');
+  if(!corte)throw new Error('Corte não encontrado.');
+  if(!foto)throw new Error('📷 Foto do corte concluído é item obrigatório. Tire a foto para poder confirmar.');
+  if(statusDoCorte(corte)==='finalizado')
+    throw new Error('Esse corte já está Finalizado. Não conclui de novo.');
+  if(corteTravadoPago(corte))
+    throw new Error('Corte pago/travado não conclui nem edita. Patrões ou o administrador precisam desbloquear antes.');
   const semanaCorte=semanasTodas.find(w=>w.id===corte.week_id)||semana;
   if(semanaCorte&&semanaCorte.locked&&!ehDono())
-    return bloqueioPop('Semana travada: só o João (administrador) conclui corte nela, ou destrave a semana. Obrigado.');
-  const btn=$('mCorteProntoConfirmar');if(btn){btn.disabled=true;btn.textContent='Salvando foto e concluindo…';}
-  // v106: miniatura pequena da capa nasce junto da foto obrigatória.
-  const miniaturaCapa=await gerarMiniaturaFotoCorte(_fotoCortePronto);
-  // Sem finished_ai_summary: resumo antigo, se existir, fica preservado.
-  const dados={status:'finalizado',finished_photo_data:_fotoCortePronto,
+    throw new Error('Semana travada: só o João (administrador) conclui corte nela, ou destrave a semana.');
+  const miniaturaCapa=await gerarMiniaturaFotoCorte(foto);
+  const dados={status:'finalizado',finished_photo_data:foto,
     finished_photo_thumb_data:miniaturaCapa||null,
     finished_photo_at:new Date().toISOString(),finished_by:eu.id};
-  let {data,error}=await sb.from('cuts').update(dados).eq('id',id).select();
+  let {data,error}=await sb.from('cuts').update(dados).eq('id',corte.id)
+    .neq('status','finalizado').select();
   if(error&&/finished_photo_thumb_data|column|schema cache/i.test(error.message||'')){
-    // SQL v106 ainda não rodado: conclui com a foto obrigatória mesmo assim.
     const semMiniatura={...dados};delete semMiniatura.finished_photo_thumb_data;
-    ({data,error}=await sb.from('cuts').update(semMiniatura).eq('id',id).select());
+    ({data,error}=await sb.from('cuts').update(semMiniatura).eq('id',corte.id)
+      .neq('status','finalizado').select());
     if(!error)Object.assign(dados,semMiniatura);
   }
   if(error){
-    if(btn){btn.disabled=false;btn.textContent='Confirmar corte concluído';}
     if(/foto do corte concluído é obrigatória|finished_|column|schema cache/i.test(error.message||''))
-      return bloqueioPop('Corte NÃO concluído: a foto obrigatória não salvou. Confira a foto e tente de novo; se continuar, avise o Arthur.');
-    return toast(traduzErro(error.message));
+      throw new Error('Corte NÃO concluído: a foto obrigatória não salvou. Confira a foto e tente de novo; se continuar, avise o Arthur.');
+    throw new Error(traduzErro(error.message));
   }
-  if(!data||!data.length){
-    if(btn){btn.disabled=false;btn.textContent='Confirmar corte concluído';}
-    return bloqueioPop('Não concluiu: sem permissão nesse corte/semana. Obrigado.');
-  }
+  if(!data||!data.length)
+    throw new Error('Não concluiu: esse corte já foi finalizado ou você não tem permissão nesse corte/semana.');
   Object.assign(corte,dados,{tem_foto_pronto:true});
-  capasCorteCache.set(id,{thumb:miniaturaCapa||dados.finished_photo_data,
+  capasCorteCache.set(corte.id,{thumb:miniaturaCapa||dados.finished_photo_data,
     full:dados.finished_photo_data,title:corte.title});
-  _fotoCortePronto=null;_corteProntoId=null;
   const textoProx=await promoverProximoFila(corte);
-  fecharModal();
-  toast('Corte concluído com foto salva. Patrões avisados no sininho. '+textoProx);
-  desenharCortes();desenharQuadro();carregarTudo(true);carregarNotificacoes();
+  return {corte,textoProx};
+}
+async function confirmarCortePronto(id){
+  const corte=corteParaConcluir(id);if(!corte)return;
+  const btn=$('mCorteProntoConfirmar');if(btn){btn.disabled=true;btn.textContent='Salvando foto e concluindo…';}
+  try{
+    const {textoProx}=await concluirCorteComFoto(corte,_fotoCortePronto);
+    _fotoCortePronto=null;_corteProntoId=null;
+    fecharModal();
+    toast('Corte concluído com foto salva. Patrões avisados no sininho. '+textoProx);
+    desenharCortes();desenharQuadro();carregarTudo(true);carregarNotificacoes();
+  }catch(e){
+    if(btn){btn.disabled=false;btn.textContent='Confirmar corte concluído';}
+    return bloqueioPop(e.message||'Não concluiu. Obrigado.');
+  }
 }
 window.verFotoCortePronto=async id=>{await abrirDetalheCorteNovo(id);};
 
@@ -9943,7 +9955,7 @@ function desenharFotosChatIA(){
   });
   if(fotosChatIA.length){
     const aviso=document.createElement('small');
-    aviso.textContent=fotosChatIA.length+' foto(s). Vai para a IA do Google; só fica guardada se você confirmar lançar a notinha. Não mande documento, senha ou dado de outra pessoa.';
+    aviso.textContent=fotosChatIA.length+' foto(s). Para analisar ou lançar notinha, vai para a IA do Google e só fica guardada se você confirmar com OK. Para concluir corte, escreva o nome do corte: a foto do concluído não vai para a IA e só fica guardada se nome e quantidade baterem e você tocar em OK. Não mande documento, senha ou dado de outra pessoa.';
     caixa.appendChild(aviso);
   }
   ajustarChatIAViewport(true);
@@ -10186,7 +10198,10 @@ function abrirChatIA(){
       +'\nPergunte do seu jeito: meta, ganho, “se eu fizer mais 354 peças?” ou dúvida geral. '
       +'Pode mandar foto de máquina, notinha, tecido ou defeito na câmera 📷 ou galeria 🖼️, '
       +'e pedir “manda a notinha do corte” que eu puxo a foto do próprio aplicativo. '
-      +'Para lançar, mande a foto da notinha e escreva “lança essa notinha”: eu pergunto o modelo com caixinhas, mostro o resumo e só lanço no OK.');
+      +'Para lançar, mande a foto da notinha e escreva “lança essa notinha”: eu pergunto o modelo com caixinhas, mostro o resumo e só lanço no OK.'
+      +(podeOrganizarStatus()
+        ?' Para concluir, mande a foto do corte concluído e escreva o nome do corte: eu confirmo nome e quantidade de peças e só concluo no OK.'
+        :''));
     if(false){
       aguardandoValorPeca=true;
       bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
@@ -10212,6 +10227,10 @@ $('btnIAFlutuante').onclick=abrirChatIA;
 $('btnVoltarChatIA').onclick=()=>fecharChatIA(false);
 $('btnFecharChatIA').onclick=()=>fecharChatIA(false);
 document.querySelectorAll('.chat-ia-atalhos button').forEach(b=>b.onclick=()=>{
+  if(typeof conversaConcluirIA!=='undefined'&&conversaConcluirIA){
+    bolhaIA('Primeiro termine essa conclusão: confirme nome e quantidade e toque em OK ou Cancelar. Depois eu respondo o atalho.');
+    return;
+  }
   if(typeof conversaLancamentoIA!=='undefined'&&conversaLancamentoIA){
     bolhaIA('Primeiro termine esse lançamento: toque em OK, Editar ou Cancelar. Depois eu respondo o atalho.');
     return;
@@ -11206,6 +11225,396 @@ function mostrarOfertaLancarNotinhaIA(bolha,dados,fotos,legenda){
   bolha.appendChild(acoes);rolarChatIA();
 }
 
+
+// v111: concluir corte pelo chat Smart Jeans (João 2027-01-02).
+// Foto do corte concluído + nome do corte -> Smart identifica, pergunta
+// o nome (se faltar) E a quantidade de peças para ter mais certeza ->
+// resumo -> só conclui no OK. A foto NÃO vai ao Gemini (sem opinião de
+// IA, igual ao botão Corte pronto): fica guardada no corte ao concluir,
+// promove o próximo da fila e os Patrões recebem pop-up/sininho de sempre.
+// Só João/gerente concluem; Patrões/costureiro/auxiliar não. Quantidade
+// divergente não conclui até corrigir ou escolher outro corte.
+let conversaConcluirIA=null;
+function intencaoConcluirIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  if(/analisa|analisar|defeito|maquina|tecido|notinha|lanca|lancar|sugere|sugerir/.test(t))return false;
+  return /\b(conclui|concluir|concluido|concluida|finaliza|finalizar|finalizado|finalizada|terminou|acabou|pronto|pronta)\b/.test(t);
+}
+function quantidadeNaLegendaConcluirIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  let m=t.match(/(\d[\d.]*)\s*(?:pecas?|unidades?)\b/)
+    ||t.match(/quantidade\s*(?:de|:|e|eh)?\s*(\d[\d.]*)/);
+  if(!m)return null;
+  const q=Number(m[1].replace(/\./g,''));
+  return Number.isInteger(q)&&q>=1&&q<=100000?q:null;
+}
+function rotuloParteConcluirIA(corte){
+  const info=analisarTituloParte(corte&&corte.title);
+  if(info)return ' · Parte '+info.parte+'/2';
+  if(corte&&corte.part_group_id){
+    const grupo=cortesTodas.filter(x=>x.part_group_id===corte.part_group_id);
+    if(grupo.length>1){
+      const ordenado=[...grupo].sort((a,b)=>String(a.created_at||'')
+        .localeCompare(String(b.created_at||'')));
+      return ' · Parte '+(ordenado.findIndex(x=>x.id===corte.id)+1)+'/2';
+    }
+  }
+  return '';
+}
+function quantidadeEsperadaConcluirIA(corte){
+  return pecasCorteTodasIA(corte.id,true);
+}
+function corteElegivelConcluirIA(corte){
+  if(!corte||statusDoCorte(corte)==='finalizado')return false;
+  if(corteTravadoPago(corte))return false;
+  const w=semanaInfoDoCorte(corte);
+  if(w&&w.locked&&!ehDono())return false;
+  return true;
+}
+function candidatosConcluirIA(pergunta){
+  const t=textoSemAcentoIA(pergunta);
+  const parar=new Set(['conclui','concluir','concluido','concluida','finaliza',
+    'finalizar','finalizado','finalizada','terminou','acabou','pronto','pronta',
+    'corte','foto','manda','mandei','segue','quantidade','pecas','peca',
+    'unidades','unidade','do','da','de','o','a','um','uma','esse','essa',
+    'este','esta','por','favor','parte','em','andamento','proximo','fila']);
+  const tokens=t.replace(/[^a-z0-9 ]/g,' ').split(/\s+/)
+    .filter(x=>(x.length>=2||/^\d$/.test(x))&&!parar.has(x));
+  const querParte=/parte\s*1\b|\(1\/2\)/.test(t)?1:/parte\s*2\b|\(2\/2\)/.test(t)?2:null;
+  const atual=semanaAtual(),seguinte=infoProximaSemana(atual);
+  const mesma=(w,info)=>!!w&&w.year===info.year&&w.month===info.month&&w.week_no===info.week_no;
+  const mapa=new Map();
+  [...cortes,...cortesTodas].forEach(c=>{if(c&&c.id&&!mapa.has(c.id))mapa.set(c.id,c);});
+  const lista=[...mapa.values()].map(c=>{
+    const titulo=textoSemAcentoIA([c.title,c.note_identifier,c.model_name]
+      .filter(Boolean).join(' '));
+    let pontos=0,achou=false;
+    for(const token of tokens){
+      if(titulo.split(/[^a-z0-9]+/).includes(token)){
+        pontos+=/^\d+$/.test(token)?35:22;achou=true;
+      }else if(token.length>=3&&titulo.includes(token)){pontos+=12;achou=true;}
+    }
+    const w=semanaInfoDoCorte(c);
+    if(mesma(w,atual))pontos+=10;else if(mesma(w,seguinte))pontos+=5;
+    if(statusDoCorte(c)==='andamento')pontos+=14;
+    else if(statusDoCorte(c)==='proximo')pontos+=5;
+    const parte=analisarTituloParte(c.title);
+    if(querParte&&parte&&parte.parte===querParte)pontos+=20;
+    return {corte:c,pontos,achou};
+  }).filter(x=>x.achou)
+    .sort((a,b)=>b.pontos-a.pontos
+      ||String(b.corte.created_at||'').localeCompare(String(a.corte.created_at||'')));
+  return lista;
+}
+function rotuloCandidatoConcluirIA(corte){
+  const w=semanaInfoDoCorte(corte);
+  const qtd=quantidadeEsperadaConcluirIA(corte);
+  return '✅ '+corte.title+rotuloParteConcluirIA(corte)
+    +(w?' · '+rotuloSemanaInfo(w,true):'')
+    +' · '+ROTULO_STATUS[statusDoCorte(corte)]
+    +(qtd?' · '+qtd.toLocaleString('pt-BR')+' peças':'')
+    +(corteTravadoPago(corte)?' · 🔒 pago/travado':'');
+}
+function desativarRespostasConcluirIA(estado){
+  if(estado&&estado.grupoAtual)
+    estado.grupoAtual.querySelectorAll('button').forEach(b=>b.disabled=true);
+  if(estado)estado.grupoAtual=null;
+}
+function bolhaPerguntaConcluirIA(estado,texto,opcoes){
+  desativarRespostasConcluirIA(estado);
+  const d=bolhaIA(texto);
+  if(opcoes&&opcoes.length){
+    const grupo=document.createElement('div');
+    grupo.className='chat-ia-respostas';
+    grupo.setAttribute('role','group');
+    grupo.setAttribute('aria-label','Respostas prontas — toque para enviar');
+    opcoes.forEach(op=>{
+      const b=document.createElement('button');b.type='button';
+      b.textContent=op.rotulo;
+      if(op.classe)b.className=op.classe;
+      b.onclick=()=>{
+        if(conversaConcluirIA!==estado||estado.concluindo||estado.concluido)return;
+        desativarRespostasConcluirIA(estado);
+        bolhaIA(op.envia||op.rotulo,true);
+        op.acao();
+      };
+      grupo.appendChild(b);
+    });
+    d.appendChild(grupo);estado.grupoAtual=grupo;
+  }
+  rolarChatIA();return d;
+}
+function cancelarConversaConcluirIA(estado,silencioso){
+  desativarRespostasConcluirIA(estado);
+  if(conversaConcluirIA===estado)conversaConcluirIA=null;
+  const entrada=$('chatIAEntrada');
+  if(entrada)entrada.placeholder='Pergunte ou mande foto…';
+  if(!silencioso)bolhaIA('Cancelado. Nada foi concluído nem guardado.');
+}
+function opcaoCancelarConcluirIA(estado){
+  return {rotulo:'Cancelar',classe:'cancelar',
+    acao:()=>cancelarConversaConcluirIA(estado)};
+}
+function cortesAndamentoConcluirIA(){
+  return ordenarCortes(cortes.filter(c=>statusDoCorte(c)==='andamento'
+    &&corteElegivelConcluirIA(c)));
+}
+function perguntarNomeConcluirIA(estado,textoInicial){
+  estado.etapa='nome';estado.corte=null;
+  const andamento=cortesAndamentoConcluirIA();
+  const opcoes=andamento.slice(0,8).map(corte=>({
+    rotulo:rotuloCandidatoConcluirIA(corte),envia:corte.title,
+    acao:()=>selecionarCorteConcluirIA(estado,corte)}));
+  opcoes.push(opcaoCancelarConcluirIA(estado));
+  bolhaPerguntaConcluirIA(estado,
+    (textoInicial?textoInicial+'\n':'')
+    +'Qual é o nome do corte concluído dessa foto?'
+    +(andamento.length?'\nEm andamento agora: toque no certo ou escreva o nome aqui embaixo.'
+      :'\nNão tem corte em andamento nesta semana. Escreva o nome do corte aqui embaixo.'),
+    opcoes);
+  const entrada=$('chatIAEntrada');
+  if(entrada)entrada.placeholder='Escreva o nome do corte…';
+}
+function selecionarCorteConcluirIA(estado,corte){
+  estado.corte=corte;estado.quantidadeInformada=null;
+  if(statusDoCorte(corte)==='finalizado'){
+    bolhaPerguntaConcluirIA(estado,
+      '“'+corte.title+'” já está Finalizado. Não conclui de novo.',
+      [{rotulo:'Escolher outro corte',envia:'Escolher outro corte',
+        acao:()=>perguntarNomeConcluirIA(estado)},
+       opcaoCancelarConcluirIA(estado)]);
+    return;
+  }
+  if(corteTravadoPago(corte)){
+    bolhaPerguntaConcluirIA(estado,
+      '“'+corte.title+'” está pago/travado. Não conclui nem edita até Patrões ou o administrador desbloquearem.',
+      [{rotulo:'Escolher outro corte',envia:'Escolher outro corte',
+        acao:()=>perguntarNomeConcluirIA(estado)},
+       opcaoCancelarConcluirIA(estado)]);
+    return;
+  }
+  const qtdLegenda=estado.quantidadeLegenda;
+  estado.quantidadeLegenda=null;
+  if(qtdLegenda!==null&&qtdLegenda!==undefined){
+    conferirQuantidadeConcluirIA(estado,qtdLegenda);return;
+  }
+  perguntarQuantidadeConcluirIA(estado);
+}
+function perguntarQuantidadeConcluirIA(estado){
+  estado.etapa='quantidade';
+  const corte=estado.corte,esperada=quantidadeEsperadaConcluirIA(corte);
+  const w=semanaInfoDoCorte(corte);
+  bolhaPerguntaConcluirIA(estado,
+    'Achei: “'+corte.title+'”'+rotuloParteConcluirIA(corte)
+    +(w?' · '+rotuloSemanaInfo(w,true):'')
+    +' · '+ROTULO_STATUS[statusDoCorte(corte)]+'.\n'
+    +'Para ter mais certeza: quantas peças tem esse corte? '
+    +'No aplicativo ele está com '+esperada.toLocaleString('pt-BR')
+    +' peças selecionadas. Confere?',
+    [{rotulo:'É '+esperada.toLocaleString('pt-BR')+' peças ✓',
+      envia:'É '+esperada+' peças',
+      acao:()=>conferirQuantidadeConcluirIA(estado,esperada)},
+     {rotulo:'Outra quantidade',envia:'Outra quantidade',
+      acao:()=>{
+        estado.etapa='quantidade-digitada';
+        bolhaPerguntaConcluirIA(estado,
+          'Quantas peças você contou? Escreva só o número aqui embaixo e envie.',
+          [{rotulo:'Escolher outro corte',envia:'Escolher outro corte',
+            acao:()=>perguntarNomeConcluirIA(estado)},
+           opcaoCancelarConcluirIA(estado)]);
+        const entrada=$('chatIAEntrada');
+        if(entrada)entrada.placeholder='Escreva a quantidade de peças…';
+      }},
+     {rotulo:'Escolher outro corte',envia:'Escolher outro corte',
+      acao:()=>perguntarNomeConcluirIA(estado)},
+     opcaoCancelarConcluirIA(estado)]);
+}
+function conferirQuantidadeConcluirIA(estado,informada){
+  const corte=estado.corte,esperada=quantidadeEsperadaConcluirIA(corte);
+  estado.quantidadeInformada=informada;
+  if(informada!==esperada){
+    estado.etapa='quantidade';
+    bolhaPerguntaConcluirIA(estado,
+      '⚠ Quantidade divergente: você informou '
+      +informada.toLocaleString('pt-BR')+' peças, mas “'+corte.title+'”'
+      +rotuloParteConcluirIA(corte)+' está com '
+      +esperada.toLocaleString('pt-BR')+' peças selecionadas no aplicativo.\n'
+      +'Não vou concluir até bater. Confira a contagem ou escolha outro corte.',
+      [{rotulo:'Corrigir quantidade',envia:'Corrigir quantidade',
+        acao:()=>perguntarQuantidadeConcluirIA(estado)},
+       {rotulo:'Escolher outro corte',envia:'Escolher outro corte',
+        acao:()=>perguntarNomeConcluirIA(estado)},
+       opcaoCancelarConcluirIA(estado)]);
+    return;
+  }
+  mostrarResumoConcluirIA(estado);
+}
+function mostrarResumoConcluirIA(estado){
+  estado.etapa='resumo';
+  const corte=estado.corte,esperada=quantidadeEsperadaConcluirIA(corte);
+  const w=semanaInfoDoCorte(corte);
+  const pacotes=pacotesDoCorteTodas(corte.id).filter(p=>p.selected)
+    .sort((a,b)=>a.size-b.size)
+    .map(p=>'• Pacote '+p.size+': '+Number(p.qty).toLocaleString('pt-BR')+' peças')
+    .join('\n');
+  const texto='Confere antes de concluir:\n'
+    +'Corte: “'+corte.title+'”'+rotuloParteConcluirIA(corte)+'\n'
+    +(w?rotuloSemanaInfo(w,true)+' · ':'')+ROTULO_STATUS[statusDoCorte(corte)]+'\n'
+    +'Quantidade: '+esperada.toLocaleString('pt-BR')+' peças ✓ (nome e quantidade batendo)\n'
+    +(pacotes?pacotes+'\n':'')
+    +'A foto que você mandou fica guardada como foto do corte pronto, '
+    +'o corte marca Finalizado, o próximo da fila passa para Em andamento '
+    +'e os Patrões recebem o aviso com foto e pacotes.\n'
+    +'Nada conclui até tocar em OK.';
+  const d=bolhaPerguntaConcluirIA(estado,texto,[
+    {rotulo:'OK, concluir',classe:'ok',envia:'OK',
+     acao:()=>confirmarConcluirChatIA(estado)},
+    {rotulo:'Escolher outro corte',envia:'Escolher outro corte',
+     acao:()=>perguntarNomeConcluirIA(estado)},
+    opcaoCancelarConcluirIA(estado)]);
+  const img=document.createElement('img');
+  img.src=estado.foto;img.alt='Foto do corte concluído';
+  img.loading='lazy';img.decoding='async';
+  img.style.cssText='display:block;max-width:100%;border-radius:14px;margin-top:10px';
+  d.insertBefore(img,d.querySelector('.chat-ia-respostas'));
+  rolarChatIA();
+}
+async function confirmarConcluirChatIA(estado){
+  if(estado.concluindo||estado.concluido)return;
+  const corte=estado.corte;
+  if(!corte||estado.quantidadeInformada!==quantidadeEsperadaConcluirIA(corte)){
+    bolhaIA('Nome e quantidade precisam bater antes do OK. Nada foi concluído.');
+    if(corte)perguntarQuantidadeConcluirIA(estado);
+    return;
+  }
+  estado.concluindo=true;desativarRespostasConcluirIA(estado);
+  const pensando=bolhaDigitandoIA();
+  try{
+    const fotoGuardar=(await prepararFotosGuardarChatIA([{dataUrl:estado.foto}]))[0]
+      ||estado.foto;
+    const {textoProx}=await concluirCorteComFoto(corte,fotoGuardar);
+    estado.concluindo=false;estado.concluido=true;
+    if(conversaConcluirIA===estado)conversaConcluirIA=null;
+    virarRespostaIA(pensando,
+      '✅ Corte “'+corte.title+'”'+rotuloParteConcluirIA(corte)
+      +' concluído com a foto guardada. Patrões avisados no sininho. '+textoProx);
+    const acoes=document.createElement('div');acoes.className='chat-ia-respostas';
+    const ver=document.createElement('button');ver.type='button';
+    ver.textContent='Ver corte';
+    ver.onclick=async()=>{await carregarTudo(true);fecharChatIA(false);
+      irParaAba('notinha');verFoto(corte.id);};
+    acoes.appendChild(ver);pensando.appendChild(acoes);rolarChatIA();
+    desenharCortes();desenharQuadro();
+    carregarTudo(true);carregarNotificacoes();
+  }catch(e){
+    estado.concluindo=false;pensando.remove();
+    bolhaIA('Não concluiu: '+(e&&e.message?e.message:'tente de novo.')
+      +' Nada foi concluído; a foto não ficou guardada.');
+    if(conversaConcluirIA===estado&&statusDoCorte(corte)!=='finalizado')
+      mostrarResumoConcluirIA(estado);
+    else if(conversaConcluirIA===estado)cancelarConversaConcluirIA(estado,true);
+  }
+}
+function iniciarConversaConcluirIA(fotos,legenda){
+  if(ehPatroes()){
+    bolhaIA('Patrões não concluem corte pela Smart Jeans. Quem conclui com a foto do corte pronto é o gerente de produção ou o João. Nada foi concluído nem guardado.');
+    return true;
+  }
+  if(!podeOrganizarStatus()){
+    bolhaIA((ehAuxiliar()?'Auxiliar':'Costureiro')
+      +' não conclui corte pela Smart Jeans. Quem conclui com a foto do corte pronto é o gerente de produção ou o João. Nada foi concluído nem guardado.');
+    return true;
+  }
+  if(!fotos||fotos.length!==1){
+    bolhaIA('Para concluir pelo chat, mande 1 foto do corte concluído e escreva o nome do corte junto. Nada foi concluído.');
+    return true;
+  }
+  if(conversaLancamentoIA)cancelarConversaLancamentoIA(conversaLancamentoIA,true);
+  if(conversaConcluirIA)cancelarConversaConcluirIA(conversaConcluirIA,true);
+  const estado={etapa:'nome',foto:fotos[0].dataUrl||fotos[0],corte:null,
+    quantidadeLegenda:quantidadeNaLegendaConcluirIA(legenda),
+    quantidadeInformada:null,grupoAtual:null,concluindo:false,concluido:false};
+  conversaConcluirIA=estado;
+  const nomeLimpo=String(legenda||'')
+    .replace(/(\d[\d.]*)\s*(?:peças?|pecas?|unidades?)\b/gi,' ')
+    .trim();
+  const lista=nomeLimpo?candidatosConcluirIA(nomeLimpo):[];
+  const elegiveis=lista.filter(x=>corteElegivelConcluirIA(x.corte));
+  if(!lista.length){
+    perguntarNomeConcluirIA(estado,
+      nomeLimpo?'Não achei corte com esse nome nas semanas carregadas.':null);
+    return true;
+  }
+  if(!elegiveis.length){
+    selecionarCorteConcluirIA(estado,lista[0].corte);
+    return true;
+  }
+  const empate=elegiveis.length>1&&elegiveis[0].pontos-elegiveis[1].pontos<8;
+  if(empate){
+    estado.etapa='nome';
+    const opcoes=elegiveis.slice(0,8).map(({corte})=>({
+      rotulo:rotuloCandidatoConcluirIA(corte),envia:corte.title,
+      acao:()=>selecionarCorteConcluirIA(estado,corte)}));
+    opcoes.push(opcaoCancelarConcluirIA(estado));
+    bolhaPerguntaConcluirIA(estado,
+      'Achei mais de um corte com esse nome. Toque no certo:',opcoes);
+    return true;
+  }
+  selecionarCorteConcluirIA(estado,elegiveis[0].corte);
+  return true;
+}
+function tratarTextoConversaConcluirIA(pergunta){
+  const estado=conversaConcluirIA;
+  if(!estado||estado.concluindo||estado.concluido)return false;
+  const t=textoSemAcentoIA(pergunta).trim();
+  desativarRespostasConcluirIA(estado);
+  if(/^(cancelar|cancela|deixa|esquece|para|parar)[.!]?$/.test(t)){
+    cancelarConversaConcluirIA(estado);return true;
+  }
+  if(estado.etapa==='nome'){
+    const lista=candidatosConcluirIA(pergunta);
+    const elegiveis=lista.filter(x=>corteElegivelConcluirIA(x.corte));
+    if(!lista.length){
+      perguntarNomeConcluirIA(estado,'Não achei corte com esse nome.');
+      return true;
+    }
+    if(!elegiveis.length){selecionarCorteConcluirIA(estado,lista[0].corte);return true;}
+    if(elegiveis.length>1&&elegiveis[0].pontos-elegiveis[1].pontos<8){
+      const opcoes=elegiveis.slice(0,8).map(({corte})=>({
+        rotulo:rotuloCandidatoConcluirIA(corte),envia:corte.title,
+        acao:()=>selecionarCorteConcluirIA(estado,corte)}));
+      opcoes.push(opcaoCancelarConcluirIA(estado));
+      bolhaPerguntaConcluirIA(estado,
+        'Achei mais de um corte com esse nome. Toque no certo:',opcoes);
+      return true;
+    }
+    selecionarCorteConcluirIA(estado,elegiveis[0].corte);return true;
+  }
+  if(estado.etapa==='quantidade'||estado.etapa==='quantidade-digitada'){
+    const q=quantidadeNaLegendaConcluirIA(pergunta)
+      ||(/^\d[\d.]*$/.test(t)?Number(t.replace(/\./g,'')):null);
+    if(q&&Number.isInteger(q)&&q>=1&&q<=100000){
+      conferirQuantidadeConcluirIA(estado,q);return true;
+    }
+    if(/^(sim|confere|isso|certo|ok)[.!]?$/.test(t)&&estado.corte){
+      conferirQuantidadeConcluirIA(estado,quantidadeEsperadaConcluirIA(estado.corte));
+      return true;
+    }
+    bolhaIA('Quantas peças tem esse corte? Escreva só o número ou toque em “É '
+      +quantidadeEsperadaConcluirIA(estado.corte).toLocaleString('pt-BR')
+      +' peças ✓”.');
+    perguntarQuantidadeConcluirIA(estado);return true;
+  }
+  if(estado.etapa==='resumo'){
+    if(/^(ok|confirmar|confirma|conclui|concluir|finaliza|finalizar|pode concluir)[.!]?$/.test(t)){
+      confirmarConcluirChatIA(estado);return true;
+    }
+    bolhaIA('Toque em OK para concluir, em Escolher outro corte ou em Cancelar. Nada conclui antes do OK.');
+    mostrarResumoConcluirIA(estado);return true;
+  }
+  return true;
+}
+
 async function enviarChatIA(){
   if(enviandoChatIA)return;
   const campo=$('chatIAEntrada');const pergunta=campo.value.trim();
@@ -11222,7 +11631,22 @@ async function enviarChatIA(){
   if(btnFoto)btnFoto.disabled=true;
   if(btnGaleria)btnGaleria.disabled=true;
   try{
+    if(!fotos.length&&pergunta&&tratarTextoConversaConcluirIA(pergunta))return;
     if(!fotos.length&&pergunta&&tratarTextoConversaLancamentoIA(pergunta))return;
+    // v111: foto do concluído + nome conclui pelo chat, sem ir ao Gemini.
+    if(fotos.length&&(intencaoConcluirIA(pergunta)
+        ||(pergunta&&!intencaoLancarNotinhaIA(pergunta)
+          &&!/analisa|analisar|defeito|maquina|tecido|notinha/.test(textoSemAcentoIA(pergunta))
+          &&candidatosConcluirIA(pergunta).length))){
+      iniciarConversaConcluirIA(fotos,pergunta);return;
+    }
+    if(!fotos.length&&pergunta&&intencaoConcluirIA(pergunta)
+        &&!/[?]/.test(pergunta)&&!pedidoNotinhaIA(pergunta)){
+      bolhaIA(podeOrganizarStatus()
+        ?'Para concluir pelo chat, mande a foto do corte concluído e escreva o nome do corte junto. Eu pergunto a quantidade para confirmar e só concluo no OK.'
+        :'Quem conclui corte com a foto do corte pronto é o gerente de produção ou o João. Nada foi concluído.');
+      return;
+    }
     if(fotos.length||analisarMostrada){
       const imagens=(fotos.length?fotos:ultimaNotinhaChat.fotos.slice(0,3))
         .map(f=>imagemDataUrlParaIA(f.dataUrl)).filter(Boolean);
@@ -11288,10 +11712,10 @@ function textoPrivacidadeHTML(){
   <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho dentro do aplicativo, sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, para funcionário aprovado (costureiro, gerente de produção ou auxiliar), sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Quem precisa cadastrar Pix CNPJ no perfil é funcionário aprovado: costureiro, gerente de produção ou auxiliar, incluindo o administrador, que também é funcionário e cujo Pix os Patrões veem e copiam em Funcionários/ficha. Patrões não colocam Pix CNPJ no próprio perfil; eles só veem e copiam o Pix dos funcionários para pagar. O pagamento é por funcionário separado (pessoa e corte, diária/semana separada): cada funcionário vê só o próprio recebido, falta e cortes pagos; gerente não vê salário nem pagamento individual dos outros; Patrões e o administrador veem e editam. Seu Pix CNPJ só você, os Patrões e o administrador veem; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Funcionário: coloque o Pix CNPJ antes do dia 4 de janeiro de 2027; depois disso o pagamento não será feito por CPF e o cadastro passa a ser obrigatório para continuar usando o aplicativo.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
-  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ela reconhece seu nome e cargo e busca no servidor, com seu login, só os dados que você já pode ver: produção, meta, seu ganho e seu pagamento individual; Patrões e o administrador também veem salários e devendo/faltando da equipe, sem auditoria para Patrões; auxiliar nunca recebe bônus nem salário de costureiro. Ao ler notinha/quadro, perguntar ou mandar foto no chat (máquina, notinha, tecido ou defeito), a foto, a pergunta e esse resumo são enviados ao Google (Gemini) para ler e responder. Foto do chat é analisada na hora e não fica guardada, exceto se João ou gerente confirmarem com OK na conversa lançar a notinha, ou Patrões confirmarem com OK sugerir o corte: aí a foto fica guardada no corte, visível para a equipe aprovada atrás de Ver foto e no chat, inclusive auxiliar. Costureiro e auxiliar só analisam foto no chat, não lançam corte por ela; auxiliar não vê bônus no resumo nem na análise. Email, senha, foto do perfil e número do Pix nunca são enviados; a Smart Jeans só sabe se seu Pix está cadastrado e orienta ver/copiar na Conta ou em Funcionários/ficha. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar ou sugerir. Corte sugerido pelos Patrões entra em Próximo da fila na posição escolhida, com selo “Sugerido pelo patrão” e nome de quem sugeriu; o gerente de produção organiza quando vai para Em andamento. A foto do botão Corte pronto é obrigatória para concluir, não é enviada à Smart Jeans/Gemini e fica salva no histórico para a equipe aprovada; ao concluir, Patrões e equipe recebem aviso no sininho interno com foto e pacotes detalhados, sem salário, Pix ou ganho individual.</p>
+  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ela reconhece seu nome e cargo e busca no servidor, com seu login, só os dados que você já pode ver: produção, meta, seu ganho e seu pagamento individual; Patrões e o administrador também veem salários e devendo/faltando da equipe, sem auditoria para Patrões; auxiliar nunca recebe bônus nem salário de costureiro. Ao ler notinha/quadro, perguntar ou mandar foto no chat (máquina, notinha, tecido ou defeito), a foto, a pergunta e esse resumo são enviados ao Google (Gemini) para ler e responder. Foto do chat é analisada na hora e não fica guardada, exceto se João ou gerente confirmarem com OK na conversa lançar a notinha, ou Patrões confirmarem com OK sugerir o corte: aí a foto fica guardada no corte, visível para a equipe aprovada atrás de Ver foto e no chat, inclusive auxiliar. Concluir pelo chat é diferente: João ou gerente mandam a foto do corte concluído com o nome do corte, a Smart Jeans confirma nome e quantidade de peças no próprio aplicativo sem mandar essa foto ao Google, e só com OK a foto fica guardada como foto do corte pronto; Patrões, costureiro e auxiliar não concluem pelo chat. Costureiro e auxiliar só analisam foto no chat, não lançam corte por ela; auxiliar não vê bônus no resumo nem na análise. Email, senha, foto do perfil e número do Pix nunca são enviados; a Smart Jeans só sabe se seu Pix está cadastrado e orienta ver/copiar na Conta ou em Funcionários/ficha. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar ou sugerir. Corte sugerido pelos Patrões entra em Próximo da fila na posição escolhida, com selo “Sugerido pelo patrão” e nome de quem sugeriu; o gerente de produção organiza quando vai para Em andamento. A foto do corte concluído é obrigatória para concluir, pelo botão Corte pronto ou pelo chat da Smart Jeans com nome e quantidade confirmados, não é enviada à Smart Jeans/Gemini e fica salva no histórico para a equipe aprovada; ao concluir, Patrões e equipe recebem aviso no sininho interno com foto e pacotes detalhados, sem salário, Pix ou ganho individual.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; os avisos ficam no sininho dentro do aplicativo, sem notificação na barra do celular nem contador no ícone; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao administrador; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
-  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta e todos os cortes lançados da semana atual e da seguinte; podem lançar/adicionar notinha como sugestão, sempre em Próximo da fila na posição escolhida e com selo “Sugerido pelo patrão”, sem colocar em Em andamento nem Finalizado e sem confirmar corte pronto — quem organiza o status é o gerente de produção ou o administrador; concluir corte exige foto obrigatória do corte concluído pelo botão Corte pronto, sem análise de IA, e os Patrões recebem aviso no sininho com foto e pacotes detalhados. Patrões editam corte permitido na Notinha (semana travada só o administrador; corte pago travado precisa desbloquear), mandam recado com prioridade, sugerem pacotes escolhendo qual gerente ou quais gerentes recebem e decidem (só os escolhidos veem e recebem aviso; o administrador recebe cópia), confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
+  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta e todos os cortes lançados da semana atual e da seguinte; podem lançar/adicionar notinha como sugestão, sempre em Próximo da fila na posição escolhida e com selo “Sugerido pelo patrão”, sem colocar em Em andamento nem Finalizado e sem confirmar corte pronto — quem organiza o status é o gerente de produção ou o administrador; concluir corte exige foto obrigatória do corte concluído pelo botão Corte pronto ou pelo chat da Smart Jeans (só João/gerente, confirmando nome e quantidade de peças e tocando em OK), sem análise de IA da foto, e os Patrões recebem aviso no sininho com foto e pacotes detalhados. Patrões editam corte permitido na Notinha (semana travada só o administrador; corte pago travado precisa desbloquear), mandam recado com prioridade, sugerem pacotes escolhendo qual gerente ou quais gerentes recebem e decidem (só os escolhidos veem e recebem aviso; o administrador recebe cópia), confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
   <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>
   </div>`;

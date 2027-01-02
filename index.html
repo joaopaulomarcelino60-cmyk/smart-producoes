@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-107">
+<meta name="app-version" content="2026-12-30-108">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-107">
+<link rel="manifest" href="manifest.json?v=2026-12-30-108">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -121,7 +121,6 @@ nav#abas button.sel{color:#ffb25e}
 .posicao-fila-opcoes{display:grid;gap:8px;max-height:280px;overflow:auto;padding:2px}
 .posicao-fila-opcoes button{width:100%;text-align:left;border:2px solid #e8b57e;background:#fff;color:#7a3503;border-radius:14px;padding:11px 12px;font-weight:800;line-height:1.35;cursor:pointer}
 .posicao-fila-opcoes button.sel{background:linear-gradient(135deg,#e8821e,#a64b00);color:#fff;border-color:#a64b00}
-.chat-ia-lancar .posicao-fila-opcoes{max-height:240px}
 /* v107: modelos já usados como botões no tema, tocar em vez de digitar. */
 /* v107: caixinhas de modelos salvos no tema jeans/laranja. */
 .modelos-sugeridos{display:flex;flex-wrap:wrap;gap:9px;margin:9px 0 5px}
@@ -135,7 +134,6 @@ nav#abas button.sel{color:#ffb25e}
  border-color:#7a3503;outline-color:rgba(255,255,255,.85);color:#fff;
  box-shadow:0 5px 14px rgba(166,75,0,.35)}
 .modelos-sugeridos button.sel::before{content:'✓ '}
-.chat-ia-lancar .modelos-sugeridos button{min-height:52px}
 .previa-titulo-corte{margin-top:8px;font-weight:800;color:var(--azul)}
 .quadro .q-status{display:block;font-size:12px;opacity:.85}
 .escolha.status-corte button{padding:10px 6px;font-size:14px}
@@ -1896,36 +1894,90 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
  .chat-ia-envio #btnEnviarChatIA{width:50px;height:50px}
  .chat-ia-envio input{padding:0 13px!important;font-size:16px!important}
 }
-.chat-ia-lancar{margin-top:12px;background:linear-gradient(165deg,#fffaf2,#fff1dc);
- border:2px solid #e8a65c;border-radius:20px;padding:14px;box-shadow:0 8px 22px rgba(138,61,5,.16)}
-.chat-ia-lancar h3{margin:0 0 4px;color:#7a3503;font-size:19px}
-.chat-ia-lancar .ajuda{color:#6b4a2a;line-height:1.4;font-size:14.5px}
-.chat-ia-lancar label{display:block;margin:11px 0 5px;font-weight:900;color:#7a3503;font-size:14px}
-.chat-ia-lancar input[type=text],.chat-ia-lancar input[type=date],.chat-ia-lancar input[type=number]{
- width:100%;min-height:48px;border:2px solid #e8b57e;border-radius:13px;padding:10px 12px;
- font:inherit;background:#fff;color:#2c3542}
-.chat-ia-lancar .grade2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.chat-ia-lancar .escolhas{display:flex;gap:7px;flex-wrap:wrap}
-.chat-ia-lancar .escolhas button{border:2px solid #e8b57e;background:#fff;color:#7a3503;
- border-radius:999px;padding:9px 12px;font-weight:900;touch-action:manipulation}
-.chat-ia-lancar .escolhas button.sel{background:linear-gradient(135deg,#e8821e,#a64b00);color:#fff;border-color:#a64b00}
-.chat-ia-pacote{display:grid;grid-template-columns:86px 1fr auto;gap:8px;align-items:center;margin-top:8px}
-.chat-ia-pacote .tamanhos{display:flex;gap:4px;flex-wrap:wrap}
-.chat-ia-pacote .tamanhos button{min-width:38px;min-height:38px;border-radius:10px;border:2px solid #e8b57e;background:#fff;font-weight:900;color:#7a3503}
-.chat-ia-pacote .tamanhos button.sel{background:#a64b00;color:#fff}
-.chat-ia-pacote label{margin:0;display:flex;gap:6px;align-items:center}
-.chat-ia-pacote input[type=checkbox]{width:24px;height:24px;accent-color:#e8821e}
-.chat-ia-lancar .total{margin-top:11px;font-weight:900;color:#7a3503}
-.chat-ia-lancar .acoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
-.chat-ia-lancar .acoes button{min-height:52px;border-radius:999px;border:2px solid #a64b00;
- background:linear-gradient(135deg,#e8821e,#a64b00);color:#fff;font-weight:900;font:inherit}
-.chat-ia-lancar .acoes button.sec{background:#fff;color:#7a3503;border-color:#e8b57e}
-.chat-ia-lancar .aviso-duplicada{margin-top:11px;background:#fff7d6;border:2px solid #d9a514;
- border-radius:14px;padding:11px;line-height:1.45;color:#5c4300}
-.chat-ia-lancar .msg{margin-top:10px;line-height:1.45;font-weight:700}
-@media(max-width:520px){.chat-ia-pacote{grid-template-columns:1fr}.chat-ia-lancar .grade2{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){
  #btnMenuPopup,body.chat-ia-aberto #btnMenuPopup,body.chat-ia-aberto #btnIAFlutuante{transition:none!important}
+}
+/* v108: Smart Jeans bonita no tema — fundo azul jeans com vidro,
+   costura laranja, balões de vidro e caixinhas de resposta pronta.
+   Letra de forma, tudo em tema, nenhuma lista nativa. */
+#chatIA{font-family:Arial,Helvetica,sans-serif;
+ background:
+  radial-gradient(120% 70% at 15% 0%,rgba(255,190,110,.34),transparent 55%),
+  radial-gradient(100% 60% at 90% 12%,rgba(120,180,240,.38),transparent 60%),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.055) 0 2px,transparent 2px 7px),
+  repeating-linear-gradient(-45deg,rgba(8,22,40,.10) 0 2px,transparent 2px 7px),
+  linear-gradient(165deg,#52749c 0%,#33577f 42%,#1d3a5c 78%,#162c47 100%)!important}
+.chat-ia-topo{background:linear-gradient(135deg,rgba(201,106,27,.92),rgba(138,61,5,.90) 52%,rgba(29,58,92,.94) 145%);
+ backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+ border-bottom:2px dashed rgba(255,190,110,.75);
+ box-shadow:0 12px 30px rgba(8,20,38,.45),inset 0 1px 0 rgba(255,255,255,.45)}
+.chat-ia-avatar{background:rgba(255,255,255,.22);border:2px dashed rgba(255,205,150,.9);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px rgba(0,0,0,.30)}
+.chat-ia-topo .chat-ia-voltar,.chat-ia-topo #btnFecharChatIA{
+ background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.55);color:#fff;
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px rgba(0,0,0,.25)}
+.bolha-ia{border-radius:22px}
+.bolha-ia.dela{background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(255,246,232,.90));
+ border:1px solid rgba(255,205,150,.85);color:#24344a;
+ backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);
+ box-shadow:0 12px 28px rgba(8,20,38,.30),inset 0 1px 0 rgba(255,255,255,.95)}
+.bolha-ia.minha{background:linear-gradient(135deg,#e8821e,#a64b00 70%,#7a3503);
+ border:1px solid rgba(255,205,150,.8);color:#fff;
+ box-shadow:0 12px 26px rgba(90,40,0,.42),inset 0 1px 0 rgba(255,255,255,.55)}
+.bolha-ia.digitando i{background:#c96a1b}
+.chat-ia-atalhos button{border:2px dashed rgba(255,178,94,.85);
+ background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.10));
+ color:#fff;font-weight:900;border-radius:999px;
+ backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+ box-shadow:0 8px 20px rgba(8,20,38,.32),inset 0 1px 0 rgba(255,255,255,.55);
+ text-shadow:0 1px 5px rgba(8,20,38,.55)}
+.chat-ia-envio{background:linear-gradient(180deg,transparent,rgba(13,28,48,.42));
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.chat-ia-envio input{border:2px dashed rgba(255,178,94,.9)!important;
+ background:rgba(255,255,255,.94)!important;color:#24344a;
+ box-shadow:0 10px 24px rgba(8,20,38,.34),inset 0 1px 0 #fff}
+.chat-ia-envio #btnCameraChatIA,.chat-ia-envio #btnGaleriaChatIA{
+ background:linear-gradient(160deg,rgba(255,255,255,.30),rgba(255,255,255,.14));
+ color:#fff;border:2px dashed rgba(255,178,94,.9);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ box-shadow:0 8px 20px rgba(8,20,38,.34),inset 0 1px 0 rgba(255,255,255,.55)}
+.chat-ia-envio #btnEnviarChatIA{background:linear-gradient(135deg,#e8821e,#a64b00);
+ border:2px solid rgba(255,205,150,.9);color:#fff;
+ box-shadow:0 10px 24px rgba(90,40,0,.45),inset 0 1px 0 rgba(255,255,255,.55)}
+.chat-ia-fotos small{color:#ffe1bd;text-shadow:0 1px 5px rgba(8,20,38,.6)}
+.chat-ia-foto-previa{border:2px dashed rgba(255,178,94,.9)}
+/* Caixinhas de resposta pronta embaixo da pergunta: tocar já envia. */
+.chat-ia-respostas{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+.chat-ia-respostas button{flex:1 1 42%;min-height:52px;padding:12px 14px;
+ border-radius:16px;border:2px dashed #e8821e;
+ background:linear-gradient(160deg,#fff,#fff1dc);color:#7a3503;
+ font:inherit;font-weight:900;line-height:1.3;text-align:center;
+ box-shadow:0 6px 16px rgba(138,61,5,.16),inset 0 1px 0 #fff;
+ touch-action:manipulation;transition:transform .16s ease,opacity .16s ease}
+.chat-ia-respostas button:active{transform:scale(.96)}
+.chat-ia-respostas button:disabled{opacity:.45;transform:none}
+.chat-ia-respostas button.cancelar{flex:1 1 100%;border-style:solid;
+ border-color:#d8c3a5;background:rgba(255,255,255,.75);color:#6b4a2a}
+.chat-ia-resumo .nome-modelo-corte{font-size:21px;color:#7a3503}
+.codigo-apagado-chat{color:#8a97a8;font-size:14px;font-weight:700}
+.chat-ia-codigo-previsto{color:#8a97a8;font-size:12.5px;font-weight:700;margin:2px 0 8px}
+.chat-ia-ok-editar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.chat-ia-ok-editar button{min-height:56px;border-radius:999px;font:inherit;
+ font-size:18px;font-weight:900;touch-action:manipulation;
+ transition:transform .16s ease,opacity .16s ease}
+.chat-ia-ok-editar button:active{transform:scale(.96)}
+.chat-ia-ok-editar button:disabled{opacity:.45;transform:none}
+.chat-ia-ok-editar .ok{border:2px solid #14532d;color:#fff;
+ background:linear-gradient(135deg,#22a355,#14703a);
+ box-shadow:0 10px 22px rgba(20,83,45,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.chat-ia-ok-editar .editar{border:2px dashed #e8821e;color:#7a3503;
+ background:linear-gradient(160deg,#fff,#fff1dc);
+ box-shadow:0 8px 18px rgba(138,61,5,.18),inset 0 1px 0 #fff}
+.chat-ia-ok-editar .cancelar{grid-column:1/-1;min-height:46px;font-size:15px;
+ border:2px solid #d8c3a5;background:rgba(255,255,255,.75);color:#6b4a2a}
+@media(prefers-reduced-motion:reduce){
+ .chat-ia-respostas button,.chat-ia-ok-editar button{transition:none}
 }
 </style>
 </head>
@@ -2308,9 +2360,9 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
     <button id="btnFecharChatIA" type="button" aria-label="Fechar conversa com a Smart Jeans">✕</button></div>
   <div id="chatIAMensagens"></div>
   <div class="chat-ia-atalhos">
-    <button type="button" data-pergunta="Quanto falta para a meta?">🎯 Falta pra meta?</button>
-    <button type="button" data-pergunta="Quanto vou ganhar esta semana?">💰 Quanto vou ganhar?</button>
-    <button type="button" data-pergunta="Quantas peças e pacotes tem nos cortes?">📦 Peças e pacotes</button>
+    <button type="button" data-pergunta="Quanto falta para a meta?">🎯 Quanto falta para a meta?</button>
+    <button type="button" data-pergunta="Quanto vou ganhar esta semana?">💰 Quanto vou ganhar esta semana?</button>
+    <button type="button" data-pergunta="Quantas peças e pacotes tem nos cortes?">📦 Peças e pacotes dos cortes</button>
     <button type="button" data-pergunta="Manda a notinha do corte em andamento">🧾 Notinha do corte</button>
   </div>
   <div class="chat-ia-fotos oculto" id="chatIAFotos" aria-label="Fotos escolhidas para a Smart Jeans"></div>
@@ -9596,7 +9648,8 @@ function abrirChatIA(){
       +(cargo?'\nReconheci você: '+cargo+'.':'')
       +'\nPergunte do seu jeito: meta, ganho, “se eu fizer mais 354 peças?” ou dúvida geral. '
       +'Pode mandar foto de máquina, notinha, tecido ou defeito na câmera 📷 ou galeria 🖼️, '
-      +'e pedir “manda a notinha do corte” que eu puxo a foto do próprio aplicativo.');
+      +'e pedir “manda a notinha do corte” que eu puxo a foto do próprio aplicativo. '
+      +'Para lançar, mande a foto da notinha e escreva “lança essa notinha”: eu pergunto o modelo com caixinhas, mostro o resumo e só lanço no OK.');
     if(false){
       aguardandoValorPeca=true;
       bolhaIA('Só uma coisa: qual é o valor da sua peça?\nEscreva 0,50, por exemplo. Salvo na sua conta e não pergunto de novo.');
@@ -9622,6 +9675,10 @@ $('btnIAFlutuante').onclick=abrirChatIA;
 $('btnVoltarChatIA').onclick=()=>fecharChatIA(false);
 $('btnFecharChatIA').onclick=()=>fecharChatIA(false);
 document.querySelectorAll('.chat-ia-atalhos button').forEach(b=>b.onclick=()=>{
+  if(typeof conversaLancamentoIA!=='undefined'&&conversaLancamentoIA){
+    bolhaIA('Primeiro termine esse lançamento: toque em OK, Editar ou Cancelar. Depois eu respondo o atalho.');
+    return;
+  }
   $('chatIAEntrada').value=b.dataset.pergunta;enviarChatIA();});
 $('btnEnviarChatIA').onclick=()=>enviarChatIA();
 $('btnCameraChatIA').onclick=()=>$('fotoCameraChatIA').click();
@@ -9820,8 +9877,12 @@ function respostaLocalIA(pergunta){
   }
   return null;
 }
-// v102: lançar notinha pela Smart Jeans, só com confirmação no cartão único.
-let cartaoLancarChatIA=null;
+// v108: lançar notinha conversando só no chat da Smart Jeans.
+// Sem segunda tela e sem cartão-formulário: foto -> pergunta do modelo
+// com caixinhas que enviam ao tocar -> resumo -> OK ou Editar.
+// Editar pergunta o que quer mudar, com caixinhas, e também entende a
+// pessoa explicando do jeito dela. Nada lança antes do OK.
+let conversaLancamentoIA=null;
 function intencaoLancarNotinhaIA(pergunta){
   const t=textoSemAcentoIA(pergunta);
   return /(lanca|lancar|adiciona|adicionar|coloca|colocar|registra|registrar|cadastra|cadastrar|cria|criar|salva|salvar|sugere|sugerir).*(notinha|corte|pacote|foto)?/.test(t)
@@ -9871,25 +9932,6 @@ async function prepararFotosGuardarChatIA(fotos){
   }
   return guardadas;
 }
-function desativarCartaoLancarAnterior(){
-  if(cartaoLancarChatIA&&cartaoLancarChatIA.isConnected){
-    cartaoLancarChatIA.querySelectorAll('button,input').forEach(el=>el.disabled=true);
-    const msg=cartaoLancarChatIA.querySelector('.msg');
-    if(msg&&!cartaoLancarChatIA.dataset.lancado)msg.textContent='Cartão substituído pelo mais novo abaixo.';
-  }
-  cartaoLancarChatIA=null;
-}
-function mostrarOfertaLancarNotinhaIA(bolha,dados,fotos,legenda){
-  if(!podeEditarCortes()||!dados||!dados.parece_notinha||!dados.notinha)return;
-  const acoes=document.createElement('div');acoes.className='chat-ia-acoes';
-  const lancar=document.createElement('button');lancar.type='button';
-  lancar.textContent=ehPatroes()?'💡 Sugerir esse corte':'🧾 Lançar essa notinha';
-  lancar.onclick=()=>{acoes.remove();mostrarCartaoLancarNotinhaIA(bolha,dados,fotos,legenda);};
-  const analisar=document.createElement('button');analisar.type='button';
-  analisar.textContent='Só analisar';
-  analisar.onclick=()=>{acoes.remove();bolhaIA(ehPatroes()?'Certo, só analisei. Nada foi sugerido nem guardado.':'Certo, só analisei. Nada foi lançado nem guardado.');};
-  acoes.appendChild(lancar);acoes.appendChild(analisar);bolha.appendChild(acoes);rolarChatIA();
-}
 function modeloDaLegendaIA(legenda){
   const texto=String(legenda||'');
   const m=texto.match(/modelo\s*(?:é|eh|:)?\s*([^,.;\n]+)/i);
@@ -9898,228 +9940,733 @@ function modeloDaLegendaIA(legenda){
   const conhecido=modelosJaUsados().find(x=>chave.includes(chaveModeloCorte(x.nome)));
   return conhecido?conhecido.nome:'';
 }
-function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos,legenda){
-  if(!podeEditarCortes())return;
-  desativarCartaoLancarAnterior();
+
+// v108-inicio-parser
+// Correção falada/digitada no Editar. Valida tudo e, se ficar ambíguo,
+// devolve pergunta com opções em vez de chutar.
+function numeroCorrecaoIA(v){
+  const n=Number(String(v||'').replace(/\./g,'').replace(',','.'));
+  return Number.isFinite(n)?n:null;
+}
+function interpretarCorrecaoLancamentoIA(texto,estado){
+  const bruto=String(texto||'').trim();
+  const t=textoSemAcentoIA(bruto);
+  const mudancas=[];
+  const erro=mensagem=>({tipo:'erro',mensagem,mudancas:[]});
+  if(!bruto)return erro('Escreva o que quer editar, por exemplo: “o pacote 42 é 180”.');
+  if(/\bfinalizado\b|\bconcluido\b/.test(t)&&/(status|coloca|poe|muda|deixa|entra)/.test(t))
+    return erro('Finalizado direto não pode. O corte entra em Em andamento ou Próximo da fila; concluir é pelo botão Corte pronto, com foto do corte concluído.');
+  const pacotes=estado.pacotes||[];
+  const indicesDoTamanho=tam=>pacotes.map((p,i)=>p.size===tam?i:-1).filter(i=>i>=0);
+  const qtdValida=q=>Number.isInteger(q)&&q>=1&&q<=100000;
+  const addPacoteQtd=(tam,q)=>{
+    if(!TAMANHOS.includes(tam))return 'Tamanho precisa ser par, de 34 a 48.';
+    if(!qtdValida(q))return 'Quantidade do pacote '+tam+' precisa ser um número de 1 a 100000.';
+    const idx=indicesDoTamanho(tam);
+    if(idx.length>1)return {ambiguo:true,tam,q,idx};
+    if(idx.length===1)mudancas.push({campo:'pacote-qtd',indice:idx[0],tamanho:tam,quantidade:q});
+    else mudancas.push({campo:'pacote-novo',tamanho:tam,quantidade:q,selected:true});
+    return null;
+  };
+  // “pacote 42 para 44” pode ser quantidade 44 ou virar tamanho 44.
+  const amb=t.match(/(?:pacote|tamanho|tam\.?)\s*(34|36|38|40|42|44|46|48)\s+(?:para|pra|vira|virar)\s+(34|36|38|40|42|44|46|48)\b(?!\s*(?:pecas?|unidades?))/);
+  if(amb&&!/tamanho/.test(t.slice(Math.max(0,amb.index),amb.index+30))){
+    const de=Number(amb[1]),para=Number(amb[2]),idx=indicesDoTamanho(de);
+    if(idx.length===1)return {tipo:'ambiguo',
+      mensagem:'Não entendi se o pacote '+de+' fica com '+para+' peças ou se ele vira tamanho '+para+'. Toque no certo:',
+      opcoes:[
+        {rotulo:'Pacote '+de+' com '+para+' peças',
+         mudancas:[{campo:'pacote-qtd',indice:idx[0],tamanho:de,quantidade:para}]},
+        {rotulo:'Virar tamanho '+para,
+         mudancas:[{campo:'pacote-tamanho',indice:idx[0],tamanho:para}]}]};
+  }
+  let m;
+  const reAdd=/(?:adiciona|adicionar|acrescenta|coloca|inclui)(?:\s+um)?\s+(?:pacote\s*)?(34|36|38|40|42|44|46|48)\b[^0-9]{0,18}?(\d[\d.]*)/g;
+  while((m=reAdd.exec(t))){
+    const r=addPacoteQtd(Number(m[1]),numeroCorrecaoIA(m[2]));
+    if(typeof r==='string')return erro(r);
+  }
+  const reTirar=/(?:tira|tirar|remove|remover|apaga|apagar|exclui|excluir)(?:\s+o)?\s+(?:pacote\s*)?(34|36|38|40|42|44|46|48)\b/g;
+  while((m=reTirar.exec(t))){
+    const tam=Number(m[1]),idx=indicesDoTamanho(tam);
+    if(!idx.length)return erro('Não tem pacote '+tam+' nesse corte para tirar.');
+    if(idx.length>1)return {tipo:'ambiguo',
+      mensagem:'Tem mais de um pacote '+tam+'. Toque no que quer tirar:',
+      opcoes:idx.map(i=>({rotulo:'Tirar pacote '+tam+' com '+pacotes[i].qty+' peças',
+        mudancas:[{campo:'pacote-tirar',indice:i}]}))};
+    mudancas.push({campo:'pacote-tirar',indice:idx[0]});
+  }
+  const reVai=/(?:pacote\s*)?(34|36|38|40|42|44|46|48)\b[^.]{0,24}?\b(nao vai fazer|nao vai|fica de fora|vai fazer|entra|seleciona|marca)\b/g;
+  while((m=reVai.exec(t))){
+    const tam=Number(m[1]),idx=indicesDoTamanho(tam);
+    if(idx.length!==1)continue;
+    mudancas.push({campo:'pacote-selected',indice:idx[0],
+      selected:!/nao|fora/.test(m[2])});
+  }
+  const reTam=/(?:muda|troca|vira|virar|passa)(?:\s+o)?\s+(?:pacote\s*)?(34|36|38|40|42|44|46|48)\s+(?:para|pra|em)\s+(?:o\s+)?tamanho\s+(34|36|38|40|42|44|46|48)\b/g;
+  while((m=reTam.exec(t))){
+    const de=Number(m[1]),para=Number(m[2]),idx=indicesDoTamanho(de);
+    if(idx.length!==1)return erro('Não achei um único pacote '+de+' para virar tamanho '+para+'.');
+    mudancas.push({campo:'pacote-tamanho',indice:idx[0],tamanho:para});
+  }
+  const achadosQtd=new Map();
+  const coletar=(tam,q)=>{if(tam&&q!==null)achadosQtd.set(tam+'='+q,{tam,q});};
+  let re=/(?:pacote|tamanho|tam\.?)\s*(34|36|38|40|42|44|46|48)\b\s*(?:e|eh|fica|vai para|vai pra|para|pra|=|:|com|tem)?\s*(\d[\d.]*)\s*(?:pecas?|unidades?)?/g;
+  while((m=re.exec(t)))coletar(Number(m[1]),numeroCorrecaoIA(m[2]));
+  re=/\b(34|36|38|40|42|44|46|48)\s*(?:e|eh|fica|=|:)\s*(\d[\d.]*)\b/g;
+  while((m=re.exec(t)))coletar(Number(m[1]),numeroCorrecaoIA(m[2]));
+  re=/\b(\d[\d.]*)\s*(?:pecas?\s+)?(?:no|do|para o|pro)\s+(?:pacote\s*)?(34|36|38|40|42|44|46|48)\b/g;
+  while((m=re.exec(t)))coletar(Number(m[2]),numeroCorrecaoIA(m[1]));
+  for(const {tam,q} of achadosQtd.values()){
+    if(mudancas.some(x=>(x.campo==='pacote-qtd'||x.campo==='pacote-novo')
+        &&x.tamanho===tam&&x.quantidade===q))continue;
+    if(mudancas.some(x=>x.campo==='pacote-tamanho'&&x.tamanho===tam))continue;
+    const r=addPacoteQtd(tam,q);
+    if(typeof r==='string')return erro(r);
+    if(r&&r.ambiguo)return {tipo:'ambiguo',
+      mensagem:'Tem mais de um pacote '+tam+'. Toque no que fica com '+q+' peças:',
+      opcoes:r.idx.map(i=>({rotulo:'Pacote '+tam+' que estava com '+pacotes[i].qty+' peças',
+        mudancas:[{campo:'pacote-qtd',indice:i,tamanho:tam,quantidade:q}]}))};
+  }
+  // Identificador e modelo.
+  m=bruto.match(/(?:identificador|n[uú]mero da notinha|nome da notinha|topo da notinha)\s*(?:é|eh|:|=)?\s*(.+)$/i);
+  if(m){
+    const v=limparParteNomeCorte(m[1].replace(/[.!?]+$/,''));
+    if(!v||v.length>60)return erro('Identificador precisa ter de 1 a 60 letras/números.');
+    mudancas.push({campo:'identificador',valor:v});
+  }else if(/(sem identificador|tira o identificador|apaga o identificador)/.test(t)){
+    mudancas.push({campo:'identificador',valor:''});
+  }
+  m=bruto.match(/modelo\s*(?:é|eh|:|=)?\s*(.+)$/i);
+  if(m&&!/qual|que modelo/.test(t)){
+    const brutoModelo=limparParteNomeCorte(m[1].replace(/[.!?]+$/,''));
+    const v=/^(é|eh|:|=)$/i.test(brutoModelo)?'':nomeModeloCanonico(brutoModelo);
+    if(!v||v.length>80)return erro('Qual é o nome do modelo? Toque num modelo já usado ou escreva um novo.');
+    mudancas.push({campo:'modelo',valor:v});
+  }else{
+    const conhecido=modelosJaUsados().find(x=>{
+      const chave=chaveModeloCorte(x.nome);
+      return chave&&chaveModeloCorte(bruto).includes(chave)
+        &&chaveModeloCorte(estado.modelo)!==chave;
+    });
+    if(conhecido&&/(modelo|muda|troca|vira|e esse|é esse)/.test(t))
+      mudancas.push({campo:'modelo',valor:conhecido.nome});
+  }
+  // Semana.
+  const opcoesSemana=estado.opcoesSemana||[];
+  let indiceSemana=null;
+  if(/semana (seguinte|que vem)|proxima semana/.test(t))indiceSemana=1;
+  else if(/semana atual|esta semana|essa semana/.test(t))indiceSemana=0;
+  else if((m=t.match(/daqui\s+(?:a\s+)?(\d+)\s+semanas?/)))indiceSemana=Number(m[1]);
+  else if((m=t.match(/semana\s+([1-5])\b/))){
+    const achadas=opcoesSemana.map((s,i)=>s.week_no===Number(m[1])?i:-1).filter(i=>i>=0);
+    if(achadas.length===1)indiceSemana=achadas[0];
+    else if(achadas.length>1)return {tipo:'ambiguo',
+      mensagem:'Tem mais de uma Semana '+m[1]+' nas opções. Toque na certa:',
+      opcoes:achadas.map(i=>({rotulo:opcoesSemana[i].rotulo||('Semana '+opcoesSemana[i].week_no),
+        mudancas:[{campo:'semana',indice:i}]}))};
+  }
+  if(indiceSemana!==null){
+    if(!opcoesSemana[indiceSemana])
+      return erro(estado.patroes
+        ?'Patrões sugerem na semana atual ou na semana seguinte. Toque numa delas.'
+        :'Pela Smart Jeans dá para lançar na semana atual ou nas próximas três semanas.');
+    mudancas.push({campo:'semana',indice:indiceSemana});
+  }
+  // Status e posição na fila.
+  if(/proximo da fila|proxima da fila|na fila/.test(t)&&!/(posicao|primeiro|segundo|terceiro|quarto|quinto|ultimo)/.test(t))
+    mudancas.push({campo:'status',valor:'proximo'});
+  else if(/em andamento|andamento/.test(t)){
+    if(estado.patroes)return erro('Patrões só sugerem em Próximo da fila. O gerente de produção organiza quando vai para Em andamento.');
+    mudancas.push({campo:'status',valor:'andamento'});
+  }
+  const ordinais={primeiro:1,primeira:1,segundo:2,segunda:2,terceiro:3,terceira:3,quarto:4,quarta:4,quinto:5,quinta:5};
+  if((m=t.match(/posicao\s+(\d+)/)))mudancas.push({campo:'posicao',valor:Number(m[1])});
+  else{
+    const ord=Object.keys(ordinais).find(k=>new RegExp('\\b'+k+'\\b').test(t));
+    if(ord&&/(fila|posicao|lugar)/.test(t))mudancas.push({campo:'posicao',valor:ordinais[ord]});
+    else if(/\bultimo\b|\bultima\b/.test(t)&&/(fila|posicao|lugar)/.test(t))
+      mudancas.push({campo:'posicao',valor:9999});
+  }
+  // Bônus e pessoas.
+  m=t.match(/bonus[^0-9]{0,16}?(\d+(?:[.,]\d+)?)/);
+  if(m){
+    const v=Number(m[1].replace(',','.'));
+    if(!(v>=0&&v<=100))return erro('Bônus por peça precisa ficar entre R$ 0,00 e R$ 100,00.');
+    mudancas.push({campo:'bonus',valor:Math.round(v*100)/100});
+  }
+  m=t.match(/(\d+)\s+pessoas?\s*(?:dividindo|no bonus|do bonus)?/)
+    ||t.match(/divid\w*\s+(?:por|para|pra)\s+(\d+)\s+pessoas?/);
+  if(m&&/(pessoa|bonus|divid)/.test(t)){
+    const v=Number(m[1]);
+    if(!(v>=1&&v<=10))return erro('Pessoas dividindo o bônus: de 1 a 10.');
+    mudancas.push({campo:'bonus-pessoas',valor:v});
+  }
+  // Data da notinha.
+  if(/sem data|tira a data|apaga a data/.test(t))mudancas.push({campo:'data',valor:''});
+  else if((m=bruto.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/))){
+    const d=new Date(Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])));
+    if(d.getUTCDate()!==Number(m[1])||d.getUTCMonth()!==Number(m[2])-1)
+      return erro('Essa data não existe. Escreva dia/mês/ano, por exemplo 02/01/2027.');
+    mudancas.push({campo:'data',valor:m[3]+'-'+m[2]+'-'+m[1]});
+  }
+  if(!mudancas.length)
+    return erro('Não entendi o que editar. Toque numa opção ou escreva do seu jeito, por exemplo: “o pacote 42 é 180”, “modelo é Calça Joker” ou “semana seguinte”.');
+  return {tipo:'ok',mudancas};
+}
+function aplicarCorrecoesLancamentoIA(estado,mudancas){
+  const tirar=[];
+  (mudancas||[]).forEach(mu=>{
+    if(mu.campo==='pacote-qtd'&&estado.pacotes[mu.indice])
+      estado.pacotes[mu.indice].qty=mu.quantidade;
+    else if(mu.campo==='pacote-novo')
+      estado.pacotes.push({size:mu.tamanho,qty:mu.quantidade,selected:mu.selected!==false});
+    else if(mu.campo==='pacote-tamanho'&&estado.pacotes[mu.indice])
+      estado.pacotes[mu.indice].size=mu.tamanho;
+    else if(mu.campo==='pacote-selected'&&estado.pacotes[mu.indice])
+      estado.pacotes[mu.indice].selected=!!mu.selected;
+    else if(mu.campo==='pacote-tirar')tirar.push(mu.indice);
+    else if(mu.campo==='identificador')estado.identificador=mu.valor;
+    else if(mu.campo==='modelo')estado.modelo=mu.valor;
+    else if(mu.campo==='semana'&&estado.opcoesSemana[mu.indice]){
+      estado.semanaSel={...estado.opcoesSemana[mu.indice]};
+      estado.posicaoEscolhida=false;estado.posicaoSel=null;
+    }
+    else if(mu.campo==='status')estado.statusSel=estado.patroes?'proximo':mu.valor;
+    else if(mu.campo==='posicao'){estado.posicaoSel=mu.valor;estado.posicaoEscolhida=true;}
+    else if(mu.campo==='bonus')estado.bonus=mu.valor;
+    else if(mu.campo==='bonus-pessoas')estado.bonusPessoas=mu.valor;
+    else if(mu.campo==='data')estado.data=mu.valor;
+  });
+  tirar.sort((a,b)=>b-a).forEach(i=>estado.pacotes.splice(i,1));
+  estado.pacotes.sort((a,b)=>a.size-b.size);
+  return estado;
+}
+// v108-fim-parser
+
+function desativarRespostasConversaIA(estado){
+  if(estado&&estado.grupoAtual)
+    estado.grupoAtual.querySelectorAll('button').forEach(b=>b.disabled=true);
+  if(estado)estado.grupoAtual=null;
+}
+function bolhaPerguntaConversaIA(estado,texto,opcoes){
+  desativarRespostasConversaIA(estado);
+  const d=bolhaIA(texto);
+  if(opcoes&&opcoes.length){
+    const grupo=document.createElement('div');
+    grupo.className='chat-ia-respostas';
+    grupo.setAttribute('role','group');
+    grupo.setAttribute('aria-label','Respostas prontas — toque para enviar');
+    opcoes.forEach(op=>{
+      const b=document.createElement('button');b.type='button';
+      b.textContent=op.rotulo;
+      if(op.classe)b.className=op.classe;
+      b.onclick=()=>{
+        if(conversaLancamentoIA!==estado||estado.lancando||estado.lancado)return;
+        desativarRespostasConversaIA(estado);
+        bolhaIA(op.envia||op.rotulo,true);
+        op.acao();
+      };
+      grupo.appendChild(b);
+    });
+    d.appendChild(grupo);estado.grupoAtual=grupo;
+  }
+  rolarChatIA();return d;
+}
+function cancelarConversaLancamentoIA(estado,silencioso){
+  desativarRespostasConversaIA(estado);
+  if(conversaLancamentoIA===estado)conversaLancamentoIA=null;
+  if(!silencioso)bolhaIA(estado.patroes
+    ?'Cancelado. Nada foi sugerido nem guardado.'
+    :'Cancelado. Nada foi lançado nem guardado.');
+}
+function opcaoCancelarConversaIA(estado){
+  return {rotulo:'Cancelar',classe:'cancelar',
+    acao:()=>cancelarConversaLancamentoIA(estado)};
+}
+function filaConversaIA(estado){return filaProximoSemanaInfo(estado.semanaSel);}
+function posicaoConversaIA(estado){
+  const fila=filaConversaIA(estado);
+  if(!estado.posicaoEscolhida||!estado.posicaoSel)estado.posicaoSel=fila.length+1;
+  estado.posicaoSel=Math.min(Math.max(1,estado.posicaoSel),fila.length+1);
+  return estado.posicaoSel;
+}
+function textoPacotesConversaIA(estado){
+  return estado.pacotes.map(p=>'• Pacote '+p.size+': '
+    +Number(p.qty).toLocaleString('pt-BR')+' peças'
+    +(p.selected?'':' (não vai fazer)')).join('\n');
+}
+function perguntarModeloConversaIA(estado){
+  estado.etapa='modelo';estado.campo=null;
+  const legenda=estado.modeloLegenda;
+  const modelos=modelosJaUsados().map(m=>m.nome);
+  if(legenda&&!modelos.some(n=>chaveModeloCorte(n)===chaveModeloCorte(legenda)))
+    modelos.unshift(legenda);
+  const lido=estado.identificador
+    ?'Li a notinha: identificador “'+estado.identificador+'” e '
+      +estado.pacotes.length+' pacote(s).'
+    :'Li os pacotes da notinha, mas não consegui ler o identificador do topo.';
+  const texto=lido+'\nQual é o nome/modelo desse corte?'
+    +(legenda?'\nNa sua mensagem veio “'+legenda+'” — toque para confirmar ou escolha outro.':'')
+    +(modelos.length?'\nToque num modelo já usado, ou escreva um novo aqui embaixo e envie. Ele fica salvo para a próxima vez.'
+      :'\nAinda não há modelo salvo. Escreva o nome do modelo aqui embaixo e envie. Ele fica salvo para a próxima vez.');
+  const opcoes=modelos.slice(0,12).map(nome=>({
+    rotulo:nome+(legenda&&chaveModeloCorte(nome)===chaveModeloCorte(legenda)?' ✓':''),
+    envia:nome,
+    acao:()=>{estado.modelo=nomeModeloCanonico(nome);mostrarResumoConversaIA(estado);}
+  }));
+  opcoes.push(opcaoCancelarConversaIA(estado));
+  bolhaPerguntaConversaIA(estado,texto,opcoes);
+  const entrada=$('chatIAEntrada');
+  if(entrada)entrada.placeholder='Escreva o modelo novo ou toque acima…';
+}
+function mostrarResumoConversaIA(estado){
+  estado.etapa='resumo';estado.campo=null;
+  desativarRespostasConversaIA(estado);
+  const entrada=$('chatIAEntrada');
+  if(entrada)entrada.placeholder='Pergunte ou mande foto…';
+  const seq=proximaSequenciaModelo(estado.modelo,estado.semanaSel);
+  const codigo=codigoCompletoCorte(estado.identificador,seq,estado.semanaSel);
+  const titulo=tituloCompostoCorte(estado.identificador,estado.modelo,seq,estado.semanaSel);
+  const sel=estado.pacotes.filter(p=>p.selected).reduce((s,p)=>s+Number(p.qty||0),0);
+  const tot=estado.pacotes.reduce((s,p)=>s+Number(p.qty||0),0);
+  const posicao=estado.patroes?posicaoConversaIA(estado):null;
+  const linhas=[
+    estado.patroes?'Esse corte é desse jeito, confere por favor antes de sugerir:'
+      :'Esse corte é desse jeito, confere por favor:',
+    'Identificador da notinha: '+(estado.identificador||'sem identificador lido'),
+    textoPacotesConversaIA(estado),
+    sel.toLocaleString('pt-BR')+' peças selecionadas de '+tot.toLocaleString('pt-BR')+' no total.',
+    rotuloSemanaInfo(estado.semanaSel,true)
+      +(mesmaInfoSemana(estado.semanaSel,semanaAtual())?' · semana atual':''),
+    estado.patroes
+      ?'Próximo da fila · '+rotuloPosicaoFila(posicao,filaConversaIA(estado))
+        +' · 💡 Sugerido pelo patrão'
+      :'Status: '+ROTULO_STATUS[estado.statusSel],
+    'Bônus: '+dinheiro(estado.bonus)+' por peça, dividido por '
+      +estado.bonusPessoas+' pessoa(s).'
+  ];
+  if(estado.data)linhas.push('Data da notinha: '
+    +estado.data.split('-').reverse().join('/'));
+  if(estado.avisos.length)linhas.push('Confira: '+estado.avisos.join(' '));
+  linhas.push('Finalizado só pelo botão Corte pronto, com foto do corte concluído obrigatória. A foto da notinha não conta como foto do concluído.');
+  linhas.push(estado.patroes
+    ?'Nada é sugerido até tocar em OK. A foto fica guardada no corte.'
+    :'Nada é lançado até tocar em OK. A foto fica guardada no corte.');
+  const d=document.createElement('div');
+  d.className='bolha-ia dela chat-ia-resumo';
+  d.dataset.texto=linhas.join('\n');
+  const cab=document.createElement('div');
+  cab.innerHTML='<span class="nome-modelo-corte">'+esc(estado.modelo)+'</span>'
+    +(codigo?' <span class="codigo-apagado-chat">'+esc(codigo)+'</span>':'')
+    +'<div class="chat-ia-codigo-previsto">código previsto; o servidor confirma ao '
+    +(estado.patroes?'sugerir':'lançar')+'</div>';
+  d.appendChild(cab);
+  const corpo=document.createElement('div');corpo.className='chat-ia-legenda';
+  corpo.textContent=linhas.join('\n');d.appendChild(corpo);
+  const grupo=document.createElement('div');grupo.className='chat-ia-ok-editar';
+  const ok=document.createElement('button');ok.type='button';ok.className='ok';
+  ok.textContent='OK';
+  ok.onclick=()=>{
+    if(conversaLancamentoIA!==estado||estado.lancando||estado.lancado)return;
+    desativarRespostasConversaIA(estado);bolhaIA('OK',true);
+    confirmarLancamentoConversaIA(estado);
+  };
+  const editar=document.createElement('button');editar.type='button';editar.className='editar';
+  editar.textContent='Editar';
+  editar.onclick=()=>{
+    if(conversaLancamentoIA!==estado||estado.lancando||estado.lancado)return;
+    desativarRespostasConversaIA(estado);bolhaIA('Editar',true);
+    perguntarEditarConversaIA(estado);
+  };
+  const cancelar=document.createElement('button');cancelar.type='button';cancelar.className='cancelar';
+  cancelar.textContent='Cancelar';
+  cancelar.onclick=()=>{
+    if(conversaLancamentoIA!==estado)return;
+    desativarRespostasConversaIA(estado);bolhaIA('Cancelar',true);
+    cancelarConversaLancamentoIA(estado);
+  };
+  grupo.appendChild(ok);grupo.appendChild(editar);grupo.appendChild(cancelar);
+  d.appendChild(grupo);estado.grupoAtual=grupo;
+  $('chatIAMensagens').appendChild(d);rolarChatIA();
+  return titulo;
+}
+function perguntarEditarConversaIA(estado){
+  estado.etapa='editar';estado.campo=null;
+  const opcoes=estado.pacotes.map((p,i)=>({
+    rotulo:'Pacote '+p.size+' — '+Number(p.qty).toLocaleString('pt-BR')+' peças'
+      +(p.selected?'':' (não vai fazer)'),
+    envia:'Editar pacote '+p.size,
+    acao:()=>perguntarCampoConversaIA(estado,'pacote',i)
+  }));
+  opcoes.push(
+    {rotulo:'Identificador: '+(estado.identificador||'sem identificador'),
+     envia:'Editar identificador',
+     acao:()=>perguntarCampoConversaIA(estado,'identificador')},
+    {rotulo:'Modelo: '+estado.modelo,envia:'Editar modelo',
+     acao:()=>perguntarCampoConversaIA(estado,'modelo')},
+    {rotulo:'Semana: '+rotuloSemanaInfo(estado.semanaSel,true),envia:'Editar semana',
+     acao:()=>perguntarCampoConversaIA(estado,'semana')},
+    estado.patroes
+      ?{rotulo:'Posição na fila: '+posicaoConversaIA(estado)+'ª',
+        envia:'Editar posição na fila',
+        acao:()=>perguntarCampoConversaIA(estado,'posicao')}
+      :{rotulo:'Status: '+ROTULO_STATUS[estado.statusSel],envia:'Editar status',
+        acao:()=>perguntarCampoConversaIA(estado,'status')},
+    {rotulo:'Bônus: '+dinheiro(estado.bonus)+' ÷ '+estado.bonusPessoas,
+     envia:'Editar bônus',acao:()=>perguntarCampoConversaIA(estado,'bonus')},
+    {rotulo:'Voltar ao resumo',envia:'Voltar ao resumo',
+     acao:()=>mostrarResumoConversaIA(estado)},
+    opcaoCancelarConversaIA(estado));
+  bolhaPerguntaConversaIA(estado,
+    'Qual pacote você quer editar? O que você quer editar?\n'
+    +'Toque numa opção ou explique do seu jeito aqui embaixo, por exemplo: “o pacote 42 é 180”.',
+    opcoes);
+}
+function perguntarCampoConversaIA(estado,campo,indice){
+  estado.etapa='campo';estado.campo=campo;estado.indicePacote=indice;
+  const voltar={rotulo:'Voltar',envia:'Voltar',
+    acao:()=>perguntarEditarConversaIA(estado)};
+  if(campo==='pacote'){
+    const p=estado.pacotes[indice];
+    if(!p)return perguntarEditarConversaIA(estado);
+    bolhaPerguntaConversaIA(estado,
+      'Pacote '+p.size+' está com '+Number(p.qty).toLocaleString('pt-BR')
+      +' peças. Qual é a quantidade certa? Escreva só o número ou explique do seu jeito.',
+      [{rotulo:p.selected?'Não vai fazer':'Vai fazer',
+        envia:'Pacote '+p.size+(p.selected?' não vai fazer':' vai fazer'),
+        acao:()=>{p.selected=!p.selected;mostrarResumoConversaIA(estado);}},
+       {rotulo:'Tirar esse pacote',envia:'Tirar pacote '+p.size,
+        acao:()=>{estado.pacotes.splice(indice,1);mostrarResumoConversaIA(estado);}},
+       voltar,opcaoCancelarConversaIA(estado)]);
+    return;
+  }
+  if(campo==='identificador'){
+    bolhaPerguntaConversaIA(estado,
+      'Qual é o identificador certo do topo da notinha? Escreva aqui embaixo e envie.',
+      [{rotulo:'Sem identificador',envia:'Sem identificador',
+        acao:()=>{estado.identificador='';mostrarResumoConversaIA(estado);}},
+       voltar,opcaoCancelarConversaIA(estado)]);
+    return;
+  }
+  if(campo==='modelo'){
+    const modelos=modelosJaUsados().map(m=>m.nome);
+    const opcoes=modelos.slice(0,12).map(nome=>({rotulo:nome,envia:nome,
+      acao:()=>{estado.modelo=nomeModeloCanonico(nome);mostrarResumoConversaIA(estado);}}));
+    opcoes.push(voltar,opcaoCancelarConversaIA(estado));
+    bolhaPerguntaConversaIA(estado,
+      'Qual é o nome/modelo certo desse corte? Toque num modelo já usado ou escreva um novo aqui embaixo.',
+      opcoes);
+    return;
+  }
+  if(campo==='semana'){
+    const opcoes=estado.opcoesSemana.map((info,i)=>({
+      rotulo:rotuloSemanaInfo(info,true)
+        +(i===0?' · semana atual':i===1?' · semana seguinte':''),
+      envia:rotuloSemanaInfo(info,true),
+      acao:()=>{estado.semanaSel={...info};estado.posicaoEscolhida=false;
+        estado.posicaoSel=null;mostrarResumoConversaIA(estado);}
+    }));
+    opcoes.push(voltar,opcaoCancelarConversaIA(estado));
+    bolhaPerguntaConversaIA(estado,'Para qual semana esse corte vai?',opcoes);
+    return;
+  }
+  if(campo==='status'){
+    bolhaPerguntaConversaIA(estado,'Como esse corte entra?',[
+      {rotulo:'Em andamento',envia:'Em andamento',
+       acao:()=>{estado.statusSel='andamento';mostrarResumoConversaIA(estado);}},
+      {rotulo:'Próximo da fila',envia:'Próximo da fila',
+       acao:()=>{estado.statusSel='proximo';mostrarResumoConversaIA(estado);}},
+      voltar,opcaoCancelarConversaIA(estado)]);
+    return;
+  }
+  if(campo==='posicao'){
+    const fila=filaConversaIA(estado);
+    const opcoes=[];
+    for(let pos=1;pos<=fila.length+1;pos++)
+      opcoes.push({rotulo:rotuloPosicaoFila(pos,fila),
+        envia:'Posição '+pos+' na fila',
+        acao:()=>{estado.posicaoSel=pos;estado.posicaoEscolhida=true;
+          mostrarResumoConversaIA(estado);}});
+    opcoes.push(voltar,opcaoCancelarConversaIA(estado));
+    bolhaPerguntaConversaIA(estado,
+      'Onde sua sugestão fica no Próximo da fila?',opcoes);
+    return;
+  }
+  if(campo==='bonus'){
+    bolhaPerguntaConversaIA(estado,
+      'Bônus está '+dinheiro(estado.bonus)+' por peça, dividido por '
+      +estado.bonusPessoas+' pessoa(s). Escreva do seu jeito, por exemplo: “bônus 1,40 para 6 pessoas”.',
+      [voltar,opcaoCancelarConversaIA(estado)]);
+  }
+}
+function aplicarResultadoCorrecaoConversaIA(estado,resultado){
+  if(resultado.tipo==='ok'){
+    aplicarCorrecoesLancamentoIA(estado,resultado.mudancas);
+    if(!estado.pacotes.length){
+      estado.etapa='editar';
+      bolhaPerguntaConversaIA(estado,
+        'Tirei o pacote. Agora esse corte ficou sem pacote: escreva um, por exemplo “pacote 42 com 180”, ou toque em Cancelar.',
+        [opcaoCancelarConversaIA(estado)]);
+      return;
+    }
+    mostrarResumoConversaIA(estado);return;
+  }
+  if(resultado.tipo==='ambiguo'){
+    estado.etapa='editar';
+    const opcoes=resultado.opcoes.map(op=>({rotulo:op.rotulo,envia:op.rotulo,
+      acao:()=>aplicarResultadoCorrecaoConversaIA(estado,
+        {tipo:'ok',mudancas:op.mudancas})}));
+    opcoes.push({rotulo:'Voltar ao resumo',envia:'Voltar ao resumo',
+      acao:()=>mostrarResumoConversaIA(estado)},opcaoCancelarConversaIA(estado));
+    bolhaPerguntaConversaIA(estado,resultado.mensagem,opcoes);return;
+  }
+  estado.etapa='editar';
+  bolhaPerguntaConversaIA(estado,resultado.mensagem,[
+    {rotulo:'Ver opções de edição',envia:'Ver opções de edição',
+     acao:()=>perguntarEditarConversaIA(estado)},
+    {rotulo:'Voltar ao resumo',envia:'Voltar ao resumo',
+     acao:()=>mostrarResumoConversaIA(estado)},
+    opcaoCancelarConversaIA(estado)]);
+}
+// Texto digitado enquanto a conversa de lançamento está aberta.
+function tratarTextoConversaLancamentoIA(pergunta){
+  const estado=conversaLancamentoIA;
+  if(!estado||estado.lancando||estado.lancado)return false;
+  const t=textoSemAcentoIA(pergunta).trim();
+  desativarRespostasConversaIA(estado);
+  if(/^(cancelar|cancela|deixa|esquece|para|parar)[.!]?$/.test(t)){
+    cancelarConversaLancamentoIA(estado);return true;
+  }
+  if(estado.etapa==='modelo'){
+    const modelo=nomeModeloCanonico(
+      limparParteNomeCorte(pergunta.replace(/^modelo\s*(?:é|eh|:)?\s*/i,'')));
+    if(!modelo||modelo.length>80){
+      bolhaIA('Qual é o nome/modelo desse corte? Toque numa caixinha ou escreva o modelo.');
+      perguntarModeloConversaIA(estado);return true;
+    }
+    estado.modelo=modelo;mostrarResumoConversaIA(estado);return true;
+  }
+  if(estado.etapa==='resumo'){
+    if(/^(ok|confirmar|confirma|lança|lanca|lançar|lancar|sugerir|sugere|pode lançar|pode lancar)[.!]?$/.test(t)){
+      confirmarLancamentoConversaIA(estado);return true;
+    }
+    if(/^(editar|edita|corrigir|corrige)[.!]?$/.test(t)){
+      perguntarEditarConversaIA(estado);return true;
+    }
+    aplicarResultadoCorrecaoConversaIA(estado,
+      interpretarCorrecaoLancamentoIA(pergunta,estado));
+    return true;
+  }
+  if(estado.etapa==='campo'){
+    const campo=estado.campo;
+    if(campo==='posicao'&&/^\d+$/.test(t)){
+      estado.posicaoSel=Number(t);estado.posicaoEscolhida=true;
+      mostrarResumoConversaIA(estado);return true;
+    }
+    if(campo==='bonus'&&/^\d+(?:[.,]\d+)?$/.test(t)){
+      const v=Number(t.replace(',','.'));
+      if(v>=0&&v<=100){estado.bonus=Math.round(v*100)/100;
+        mostrarResumoConversaIA(estado);return true;}
+    }
+    if(campo==='pacote'&&/^\d[\d.]*(?:\s*pecas?)?$/.test(t)){
+      const q=numeroCorrecaoIA(t.replace(/\s*pecas?$/,'')),p=estado.pacotes[estado.indicePacote];
+      if(p&&Number.isInteger(q)&&q>=1&&q<=100000){
+        p.qty=q;mostrarResumoConversaIA(estado);return true;
+      }
+      bolhaIA('Quantidade precisa ser um número de 1 a 100000. Qual é a quantidade certa?');
+      perguntarCampoConversaIA(estado,'pacote',estado.indicePacote);return true;
+    }
+    if(campo==='identificador'&&!/^(identificador|numero|nome)\b/.test(t)){
+      const v=limparParteNomeCorte(pergunta);
+      if(v&&v.length<=60){estado.identificador=v;mostrarResumoConversaIA(estado);return true;}
+    }
+    if(campo==='modelo'){
+      const modelo=nomeModeloCanonico(
+        limparParteNomeCorte(pergunta.replace(/^modelo\s*(?:é|eh|:)?\s*/i,'')));
+      if(modelo&&modelo.length<=80){
+        estado.modelo=modelo;mostrarResumoConversaIA(estado);return true;
+      }
+    }
+    aplicarResultadoCorrecaoConversaIA(estado,
+      interpretarCorrecaoLancamentoIA(pergunta,estado));
+    return true;
+  }
+  // etapa editar
+  if(/^(ok|confirmar|confirma)[.!]?$/.test(t)){mostrarResumoConversaIA(estado);return true;}
+  aplicarResultadoCorrecaoConversaIA(estado,
+    interpretarCorrecaoLancamentoIA(pergunta,estado));
+  return true;
+}
+async function confirmarLancamentoConversaIA(estado){
+  if(estado.lancando||estado.lancado)return;
+  const patroes=estado.patroes;
+  const modelo=nomeModeloCanonico(estado.modelo);
+  if(!modelo){
+    bolhaIA('Qual é o nome/modelo desse corte? Sem modelo não '
+      +(patroes?'sugere':'lança')+'.');
+    perguntarModeloConversaIA(estado);return;
+  }
+  const pacotes=estado.pacotes
+    .filter(p=>TAMANHOS.includes(p.size)&&Number.isInteger(p.qty)
+      &&p.qty>=1&&p.qty<=100000)
+    .map(p=>({size:p.size,qty:p.qty,selected:p.selected!==false}));
+  if(!pacotes.length){
+    bolhaIA('Esse corte ficou sem pacote válido. Escreva um pacote, por exemplo “pacote 42 com 180”.');
+    estado.etapa='editar';
+    bolhaPerguntaConversaIA(estado,'Qual pacote você quer colocar?',
+      [opcaoCancelarConversaIA(estado)]);
+    return;
+  }
+  estado.lancando=true;desativarRespostasConversaIA(estado);
+  const pensando=bolhaDigitandoIA();
+  const titulo=tituloCompostoCorte(estado.identificador,modelo,
+    proximaSequenciaModelo(modelo,estado.semanaSel),estado.semanaSel);
+  try{
+    const guardadas=await prepararFotosGuardarChatIA(estado.fotos);
+    const hash=await hashFotosChatIA(estado.fotos);
+    const {data,error}=await sb.rpc('launch_cut_from_ai',{
+      p_launch_key:estado.launchKey,p_title:titulo,
+      p_note_identifier:estado.identificador||null,p_model_name:modelo,
+      p_cut_date:estado.data||null,
+      p_week_year:estado.semanaSel.year,p_week_month:estado.semanaSel.month,
+      p_week_no:estado.semanaSel.week_no,
+      p_status:patroes?'proximo':(estado.statusSel==='finalizado'?'andamento':estado.statusSel),
+      p_queue_position:patroes?posicaoConversaIA(estado):null,
+      p_packages:pacotes,
+      p_bonus_per_piece:Number(estado.bonus||0),
+      p_bonus_people:Number(estado.bonusPessoas||6),
+      p_goal:Number(semana&&semana.goal||2000),
+      p_photo_data:guardadas[0]||null,
+      p_photos_data:guardadas.length?JSON.stringify(guardadas):null,
+      p_photo_hash:hash,p_confirm_duplicate:estado.confirmarDuplicada
+    });
+    if(error)throw error;
+    const r=Array.isArray(data)?data[0]:data;
+    estado.lancando=false;
+    if(r&&r.needs_duplicate_confirmation){
+      pensando.remove();
+      estado.etapa='resumo';
+      bolhaPerguntaConversaIA(estado,
+        '⚠ Essa foto parece já lançada no corte “'
+        +(r.existing_title||'sem nome')+'”'
+        +(r.existing_week_label?' · '+r.existing_week_label:'')
+        +'. Confira para não duplicar. Quer '+(patroes?'sugerir':'lançar')
+        +' mesmo assim?',
+        [{rotulo:patroes?'Sugerir mesmo assim':'Lançar mesmo assim',
+          acao:()=>{estado.confirmarDuplicada=true;
+            confirmarLancamentoConversaIA(estado);}},
+         {rotulo:'Ver corte já lançado',
+          acao:async()=>{await carregarTudo(true);fecharChatIA(false);
+            irParaAba('notinha');if(r.existing_cut_id)verFoto(r.existing_cut_id);}},
+         {rotulo:'Editar',acao:()=>perguntarEditarConversaIA(estado)},
+         opcaoCancelarConversaIA(estado)]);
+      return;
+    }
+    if(!r||!r.cut_id)throw new Error(patroes
+      ?'O servidor não confirmou a sugestão.'
+      :'O servidor não confirmou o lançamento.');
+    estado.lancado=true;estado.corteId=r.cut_id;
+    if(conversaLancamentoIA===estado)conversaLancamentoIA=null;
+    const tituloConfirmado=r.title||titulo;
+    virarRespostaIA(pensando,patroes
+      ?(r.already_launched?'Essa sugestão já estava confirmada. ':'')
+        +'✅ Corte “'+tituloConfirmado+'” sugerido na '
+        +rotuloSemanaInfo(estado.semanaSel,true)
+        +' em Próximo da fila, na posição escolhida, com selo de sugerido pelo patrão e foto guardada. O gerente de produção organiza a vez.'
+      :(r.already_launched?'Esse lançamento já estava confirmado. ':'')
+        +'✅ Corte “'+tituloConfirmado+'” lançado na '
+        +rotuloSemanaInfo(estado.semanaSel,true)+' com a foto guardada.');
+    const acoes=document.createElement('div');acoes.className='chat-ia-respostas';
+    const ver=document.createElement('button');ver.type='button';ver.textContent='Ver corte';
+    ver.onclick=async()=>{await carregarTudo(true);fecharChatIA(false);
+      irParaAba('notinha');verFoto(estado.corteId);};
+    const desfazer=document.createElement('button');desfazer.type='button';
+    desfazer.className='cancelar';
+    desfazer.textContent=patroes?'Desfazer sugestão':'Desfazer lançamento';
+    desfazer.onclick=async()=>{
+      desfazer.disabled=true;
+      const {data:ok,error:e2}=await sb.rpc('undo_ai_cut_launch',{
+        p_cut_id:estado.corteId,p_launch_key:estado.launchKey});
+      if(e2||ok!==true){desfazer.disabled=false;
+        bolhaIA('Não deu para desfazer agora: '
+          +traduzErro(e2&&e2.message||'sem permissão ou corte já mexido'));return;}
+      acoes.remove();
+      bolhaIA(patroes?'Sugestão desfeita. Corte e foto saíram do sistema.'
+        :'Lançamento desfeito. Corte e foto saíram do sistema.');
+      carregarTudo(true);
+    };
+    acoes.appendChild(ver);acoes.appendChild(desfazer);
+    pensando.appendChild(acoes);rolarChatIA();
+    carregarTudo(true);
+  }catch(e){
+    estado.lancando=false;pensando.remove();
+    const texto=String(e&&e.message||e||'');
+    bolhaIA(/launch_cut_from_ai|function|schema cache/i.test(texto)
+      ?'Falta rodar o SQL v107 no Supabase para '+(patroes?'sugerir':'lançar')
+        +' pela Smart Jeans. Nada foi '+(patroes?'sugerido':'lançado')+'.'
+      :'Não consegui '+(patroes?'sugerir':'lançar')+': '+traduzErro(texto)
+        +' Nada foi '+(patroes?'sugerido':'lançado')+'; confira e toque em OK de novo.');
+    if(conversaLancamentoIA===estado)mostrarResumoConversaIA(estado);
+  }
+}
+function iniciarConversaLancamentoIA(dados,fotos,legenda){
+  if(!podeEditarCortes()||!dados||!dados.notinha)return;
+  if(conversaLancamentoIA)cancelarConversaLancamentoIA(conversaLancamentoIA,true);
   const n=dados.notinha||{};
+  const patroes=ehPatroes();
+  const opcoesSemana=(patroes?infosSemanaAtualESeguinte()
+    :proximasQuatroSemanas(semanaAtual()))
+    .map(info=>({...info,rotulo:rotuloSemanaInfo(info,true)}));
+  const pacotes=(n.pacotes||[])
+    .map(p=>({size:Number(p.tamanho),qty:Number(p.pecas),
+      selected:p.selecionado!==false}))
+    .filter(p=>TAMANHOS.includes(p.size)&&Number.isInteger(p.qty)
+      &&p.qty>=1&&p.qty<=100000)
+    .sort((a,b)=>a.size-b.size);
   const estado={
+    etapa:'modelo',campo:null,indicePacote:null,fotos,patroes,
     launchKey:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():
       'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
         const r=Math.random()*16|0,v=c==='x'?r:(r&3|8);return v.toString(16);}),
-    fotos,confirmarDuplicada:false,corteId:null
+    identificador:limparParteNomeCorte(n.identificador_notinha||n.titulo_sugerido||'').slice(0,60),
+    modelo:'',modeloLegenda:modeloDaLegendaIA(legenda),
+    pacotes,opcoesSemana,semanaSel:{...opcoesSemana[0]},
+    statusSel:patroes?'proximo':'andamento',
+    posicaoSel:null,posicaoEscolhida:false,
+    data:n.data||'',bonus:Number(bonusPadrao.valor||0),
+    bonusPessoas:Number(bonusPadrao.pessoas||6),
+    avisos:Array.isArray(n.avisos)?n.avisos:[],
+    confirmarDuplicada:false,corteId:null,lancando:false,lancado:false,
+    grupoAtual:null
   };
-  const cartao=document.createElement('div');cartao.className='chat-ia-lancar';
-  cartao.setAttribute('aria-label','Confirmar lançamento da notinha');
-  const patroes=ehPatroes();
-  const opcoesSemana=patroes?infosSemanaAtualESeguinte():proximasQuatroSemanas(semanaAtual());
-  let semanaSel={...opcoesSemana[0]},statusSel=patroes?'proximo':'andamento';
-  let posicaoSel=null,posicaoEscolhida=false;
-  cartao.setAttribute('aria-label',patroes?'Confirmar sugestão do corte':'Confirmar lançamento da notinha');
-  cartao.innerHTML=(patroes?'<h3>💡 Confirmar sugestão</h3>':'<h3>🧾 Confirmar lançamento</h3>')
-    +(patroes
-      ?'<div class="ajuda">Eu sugiro que vocês façam este corte. Confira com o papel. Nada entra no sistema até tocar em <b>Sugerir este corte</b>. Ele entra em <b>Próximo da fila</b>, com selo de sugerido pelo patrão, e o gerente de produção organiza a vez. A foto fica guardada no corte.</div>'
-      :'<div class="ajuda">Confira com o papel. Nada entra no sistema até tocar em <b>Lançar corte</b>. A foto fica guardada no corte.</div>')
-    +'<label>Identificador da notinha</label><input type="text" class="identificador" maxlength="60" placeholder="Número ou nome no topo da notinha — confira">'
-    +'<label>Nome do modelo</label><input type="text" class="modelo" maxlength="80" placeholder="Modelo novo? Escreva aqui — ex.: Calça flare">'
-    +'<div class="ajuda">Qual é o modelo deste corte? Toque num modelo já usado ou digite um novo. A Smart Jeans não escolhe o modelo sozinha.</div>'
-    +'<div class="modelos-sugeridos modelos-ia" role="group" aria-label="Modelos salvos — toque para escolher"></div>'
-    +'<p class="previa-titulo-corte previa-ia"></p>'
-    +'<div class="grade2"><div><label>Data da notinha</label><input type="date" class="data"></div>'
-    + '<div><label>Bônus por peça (R$)</label><input type="number" class="bonus" min="0" max="100" step="0.01"></div></div>'
-    +'<label>Pessoas dividindo o bônus</label><input type="number" class="bonus-pessoas" min="1" max="10" step="1">'
-    +'<label>Semana</label><div class="escolhas semanas"></div>'
-    +'<label>'+(patroes?'Como sua sugestão entra?':'Status')+'</label><div class="escolhas status"></div>'
-    +(patroes?'<div class="ajuda">Sempre em Próximo da fila. Patrões não colocam em Em andamento nem Finalizado.</div>'
-      +'<label>Posição no Próximo da fila</label>'
-      +'<div class="ajuda">Escolha onde sua sugestão fica na fila desta semana.</div>'
-      +'<div class="posicao-fila-opcoes posicao-fila"></div>'
-      :'<div class="ajuda">Finalizado só pelo botão Corte pronto, com foto do corte concluído obrigatória. A foto da notinha não conta como foto do concluído.</div>')
-    +'<label>Pacotes</label><div class="pacotes"></div>'
-    +'<div class="acoes"><button type="button" class="sec add-pacote">+ Pacote</button>'
-    +'<button type="button" class="sec cancelar">Cancelar</button></div>'
-    +'<div class="total"></div><div class="duplicada"></div><div class="msg" role="status"></div>'
-    +'<div class="acoes"><button type="button" class="lancar">'+(patroes?'Sugerir este corte':'Lançar corte')+'</button></div>';
-  cartao.querySelector('.identificador').value=n.identificador_notinha||n.titulo_sugerido||'';
-  cartao.querySelector('.modelo').value=modeloDaLegendaIA(legenda);
-  montarBotoesModelo(cartao.querySelector('.modelos-ia'),cartao.querySelector('.modelo'));
-  const previaIA=()=>{
-    const modelo=nomeModeloCanonico(cartao.querySelector('.modelo').value);
-    const seq=proximaSequenciaModelo(modelo,semanaSel);
-    const titulo=tituloCompostoCorte(cartao.querySelector('.identificador').value,modelo,seq,semanaSel);
-    cartao.querySelector('.previa-ia').textContent=titulo
-      ?('Nome do corte: '+titulo+(seq?' (número previsto; o servidor confirma ao lançar)':'')):'';
-  };
-  cartao.querySelector('.identificador').addEventListener('input',previaIA);
-  cartao.querySelector('.modelo').addEventListener('input',previaIA);
-  cartao.querySelector('.data').value=n.data||'';
-  cartao.querySelector('.bonus').value=Number(bonusPadrao.valor||0).toFixed(2);
-  cartao.querySelector('.bonus-pessoas').value=Number(bonusPadrao.pessoas||6);
-  const semanasEl=cartao.querySelector('.semanas');
-  opcoesSemana.forEach((info,i)=>{
-    const b=document.createElement('button');b.type='button';
-    b.textContent=rotuloSemanaInfo(info,true)+(i===0?' · atual':i===1?' · seguinte':'');
-    if(i===0)b.classList.add('sel');
-    b.onclick=()=>{semanaSel={...info};posicaoEscolhida=false;posicaoSel=null;
-      semanasEl.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));
-      montarPosicaoIA();previaIA();};
-    semanasEl.appendChild(b);
-  });
-  const statusEl=cartao.querySelector('.status');
-  Object.entries(ROTULO_STATUS)
-    .filter(([valor])=>valor!=='finalizado'&&(!patroes||valor==='proximo'))
-    .forEach(([valor,rotulo])=>{
-      const b=document.createElement('button');b.type='button';b.textContent=rotulo;
-      if(valor===statusSel)b.classList.add('sel');
-      b.setAttribute('aria-pressed',String(valor===statusSel));
-      b.onclick=()=>{statusSel=patroes?'proximo':(valor==='finalizado'?'andamento':valor);
-        statusEl.querySelectorAll('button').forEach(x=>{
-          const sel=x===b;x.classList.toggle('sel',sel);x.setAttribute('aria-pressed',String(sel));});};
-      statusEl.appendChild(b);
-    });
-  const montarPosicaoIA=()=>{
-    if(!patroes)return;
-    const box=cartao.querySelector('.posicao-fila');if(!box)return;
-    const fila=filaProximoSemanaInfo(semanaSel);
-    if(!posicaoEscolhida||!posicaoSel)posicaoSel=fila.length+1;
-    posicaoSel=Math.min(Math.max(1,posicaoSel),fila.length+1);
-    montarOpcoesPosicaoFila(box,fila,posicaoSel,posicao=>{
-      posicaoSel=posicao;posicaoEscolhida=true;montarPosicaoIA();
-    });
-  };
-  montarPosicaoIA();previaIA();
-  const pacotesEl=cartao.querySelector('.pacotes');
-  const atualizarTotal=()=>{
-    let sel=0,tot=0;
-    pacotesEl.querySelectorAll('.chat-ia-pacote').forEach(l=>{
-      const q=Number(l.querySelector('.qtd').value||0);tot+=q;
-      if(l.querySelector('.vai').checked)sel+=q;
-    });
-    cartao.querySelector('.total').textContent=sel.toLocaleString('pt-BR')
-      +' peças selecionadas de '+tot.toLocaleString('pt-BR')+' no total.';
-  };
-  const addPacote=(tamanho,qtd)=>{
-    const linha=document.createElement('div');linha.className='chat-ia-pacote';
-    linha.dataset.tamanho=tamanho||'';
-    const tam=document.createElement('div');tam.className='tamanhos';
-    TAMANHOS.forEach(t=>{
-      const b=document.createElement('button');b.type='button';b.textContent=t;
-      if(t===tamanho)b.classList.add('sel');
-      b.onclick=()=>{linha.dataset.tamanho=t;
-        tam.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));};
-      tam.appendChild(b);
-    });
-    const meio=document.createElement('div');
-    meio.innerHTML='<label>Peças</label><input type="number" class="qtd" min="1" max="100000" placeholder="Ex.: 120">';
-    meio.querySelector('.qtd').value=qtd||'';
-    meio.querySelector('.qtd').addEventListener('input',atualizarTotal);
-    const lado=document.createElement('div');
-    lado.innerHTML='<label><input type="checkbox" class="vai" checked> Vai fazer</label>'
-      +'<button type="button" class="sec tirar">Tirar</button>';
-    lado.querySelector('.vai').addEventListener('change',atualizarTotal);
-    lado.querySelector('.tirar').onclick=()=>{linha.remove();atualizarTotal();};
-    linha.appendChild(tam);linha.appendChild(meio);linha.appendChild(lado);
-    pacotesEl.appendChild(linha);atualizarTotal();
-  };
-  (n.pacotes||[]).forEach(p=>addPacote(p.tamanho,p.pecas));
-  if(!(n.pacotes||[]).length)addPacote(null,'');
-  cartao.querySelector('.add-pacote').onclick=()=>addPacote(null,'');
-  cartao.querySelector('.cancelar').onclick=()=>{
-    cartao.querySelectorAll('button,input').forEach(el=>el.disabled=true);
-    cartao.querySelector('.msg').textContent=patroes?'Cancelado. Nada foi sugerido nem guardado.':'Cancelado. Nada foi lançado nem guardado.';
-    if(cartaoLancarChatIA===cartao)cartaoLancarChatIA=null;
-  };
-  if((n.avisos||[]).length){
-    const aviso=document.createElement('div');aviso.className='aviso-duplicada';
-    aviso.textContent='Confira: '+n.avisos.join(' ');
-    cartao.insertBefore(aviso,cartao.querySelector('.total'));
+  conversaLancamentoIA=estado;
+  if(!pacotes.length){
+    estado.etapa='editar';
+    bolhaPerguntaConversaIA(estado,
+      'Parece notinha, mas não consegui ler nenhum pacote com segurança. '
+      +'Não vou inventar número: escreva os pacotes do seu jeito, por exemplo “pacote 42 com 180 e pacote 44 com 90”, ou mande outra foto mais perto e com luz.',
+      [opcaoCancelarConversaIA(estado)]);
+    return estado;
   }
-  cartao.querySelector('.lancar').onclick=async()=>{
-    const msg=cartao.querySelector('.msg'),btn=cartao.querySelector('.lancar');
-    const identificador=limparParteNomeCorte(cartao.querySelector('.identificador').value);
-    const modelo=nomeModeloCanonico(cartao.querySelector('.modelo').value);
-    const titulo=tituloCompostoCorte(identificador,modelo,
-      proximaSequenciaModelo(modelo,semanaSel),semanaSel);
-    const pacotes=[...pacotesEl.querySelectorAll('.chat-ia-pacote')].map(l=>({
-      size:Number(l.dataset.tamanho),qty:Number(l.querySelector('.qtd').value),
-      selected:l.querySelector('.vai').checked
-    })).filter(p=>TAMANHOS.includes(p.size)&&p.qty>0);
-    if(!modelo){msg.textContent='Qual é o nome do modelo? Toque num modelo já usado ou digite um novo.';cartao.querySelector('.modelo').focus();return;}
-    if(!pacotes.length){msg.textContent='Confira pelo menos um pacote com tamanho par e peças.';return;}
-    btn.disabled=true;msg.textContent=patroes?'Sugerindo corte e guardando a foto…':'Lançando corte e guardando a foto…';
-    try{
-      const guardadas=await prepararFotosGuardarChatIA(fotos);
-      const hash=await hashFotosChatIA(fotos);
-      const {data,error}=await sb.rpc('launch_cut_from_ai',{
-        p_launch_key:estado.launchKey,p_title:titulo,p_note_identifier:identificador||null,p_model_name:modelo,
-        p_cut_date:cartao.querySelector('.data').value||null,
-        p_week_year:semanaSel.year,p_week_month:semanaSel.month,p_week_no:semanaSel.week_no,
-        p_status:patroes?'proximo':(statusSel==='finalizado'?'andamento':statusSel),p_queue_position:patroes?(posicaoSel||null):null,p_packages:pacotes,
-        p_bonus_per_piece:Number(cartao.querySelector('.bonus').value||0),
-        p_bonus_people:Number(cartao.querySelector('.bonus-pessoas').value||6),
-        p_goal:Number(semana&&semana.goal||2000),
-        p_photo_data:guardadas[0]||null,
-        p_photos_data:guardadas.length?JSON.stringify(guardadas):null,
-        p_photo_hash:hash,p_confirm_duplicate:estado.confirmarDuplicada
-      });
-      if(error)throw error;
-      const r=Array.isArray(data)?data[0]:data;
-      if(r&&r.needs_duplicate_confirmation){
-        msg.textContent='';
-        const caixa=cartao.querySelector('.duplicada');caixa.innerHTML='';
-        const aviso=document.createElement('div');aviso.className='aviso-duplicada';
-        aviso.textContent='⚠ Essa foto parece já lançada no corte “'
-          +(r.existing_title||'sem nome')+'”'
-          +(r.existing_week_label?' · '+r.existing_week_label:'')
-          +'. Confira para não duplicar.';
-        const acoes=document.createElement('div');acoes.className='acoes';
-        const mesmo=document.createElement('button');mesmo.type='button';
-        mesmo.textContent=patroes?'Sugerir mesmo assim':'Lançar mesmo assim';
-        mesmo.onclick=()=>{estado.confirmarDuplicada=true;caixa.innerHTML='';btn.disabled=false;btn.click();};
-        const ver=document.createElement('button');ver.type='button';ver.className='sec';
-        ver.textContent=patroes?'Ver corte já existente':'Ver corte já lançado';
-        ver.onclick=async()=>{await carregarTudo(true);fecharChatIA(false);irParaAba('notinha');
-          if(r.existing_cut_id)verFoto(r.existing_cut_id);};
-        acoes.appendChild(mesmo);acoes.appendChild(ver);
-        caixa.appendChild(aviso);caixa.appendChild(acoes);
-        btn.disabled=false;rolarChatIA();return;
-      }
-      if(!r||!r.cut_id)throw new Error(patroes?'O servidor não confirmou a sugestão.':'O servidor não confirmou o lançamento.');
-      estado.corteId=r.cut_id;cartao.dataset.lancado='1';
-      const tituloConfirmado=r.title||titulo;
-      cartao.querySelectorAll('button,input').forEach(el=>el.disabled=true);
-      msg.textContent=patroes
-        ?(r.already_launched?'Essa sugestão já estava confirmada. ':'')
-          +'✅ Corte “'+tituloConfirmado+'” sugerido na '+rotuloSemanaInfo(semanaSel,true)
-          +' em Próximo da fila, na posição escolhida, com selo de sugerido pelo patrão e foto guardada. O gerente de produção organiza a vez.'
-        :(r.already_launched?'Esse lançamento já estava confirmado. ':'')
-          +'✅ Corte “'+tituloConfirmado+'” lançado na '+rotuloSemanaInfo(semanaSel,true)
-          +' com a foto guardada.';
-      const acoes=document.createElement('div');acoes.className='acoes';
-      const ver=document.createElement('button');ver.type='button';ver.textContent='Ver corte';
-      ver.onclick=async()=>{await carregarTudo(true);fecharChatIA(false);irParaAba('notinha');verFoto(estado.corteId);};
-      const desfazer=document.createElement('button');desfazer.type='button';desfazer.className='sec';
-      desfazer.textContent=patroes?'Desfazer sugestão':'Desfazer lançamento';
-      desfazer.onclick=async()=>{
-        desfazer.disabled=true;
-        const {data:ok,error:e2}=await sb.rpc('undo_ai_cut_launch',{
-          p_cut_id:estado.corteId,p_launch_key:estado.launchKey});
-        if(e2||ok!==true){desfazer.disabled=false;
-          msg.textContent='Não deu para desfazer agora: '+traduzErro(e2&&e2.message||'sem permissão ou corte já mexido');return;}
-        acoes.remove();msg.textContent=patroes?'Sugestão desfeita. Corte e foto saíram do sistema.':'Lançamento desfeito. Corte e foto saíram do sistema.';
-        carregarTudo(true);
-      };
-      acoes.appendChild(ver);acoes.appendChild(desfazer);cartao.appendChild(acoes);
-      carregarTudo(true);rolarChatIA();
-    }catch(e){
-      btn.disabled=false;
-      const texto=String(e&&e.message||e||'');
-      msg.textContent=/launch_cut_from_ai|function|schema cache/i.test(texto)
-        ?'Falta rodar o SQL v107 no Supabase para '+(patroes?'sugerir':'lançar')+' pela Smart Jeans. Nada foi '+(patroes?'sugerido':'lançado')+'.'
-        :'Não consegui '+(patroes?'sugerir':'lançar')+': '+traduzErro(texto);
-    }
-  };
-  bolha.appendChild(cartao);cartaoLancarChatIA=cartao;rolarChatIA();
-  return cartao;
+  perguntarModeloConversaIA(estado);
+  return estado;
+}
+function mostrarOfertaLancarNotinhaIA(bolha,dados,fotos,legenda){
+  if(!podeEditarCortes()||!dados||!dados.parece_notinha||!dados.notinha)return;
+  const acoes=document.createElement('div');acoes.className='chat-ia-respostas';
+  const lancar=document.createElement('button');lancar.type='button';
+  lancar.textContent=ehPatroes()?'💡 Sugerir esse corte':'🧾 Lançar essa notinha';
+  lancar.onclick=()=>{acoes.remove();
+    bolhaIA(ehPatroes()?'Sugerir esse corte':'Lançar essa notinha',true);
+    iniciarConversaLancamentoIA(dados,fotos,legenda);};
+  const analisar=document.createElement('button');analisar.type='button';
+  analisar.textContent='Só analisar';
+  analisar.onclick=()=>{acoes.remove();bolhaIA(ehPatroes()
+    ?'Certo, só analisei. Nada foi sugerido nem guardado.'
+    :'Certo, só analisei. Nada foi lançado nem guardado.');};
+  acoes.appendChild(lancar);acoes.appendChild(analisar);
+  bolha.appendChild(acoes);rolarChatIA();
 }
 
 async function enviarChatIA(){
@@ -10138,6 +10685,7 @@ async function enviarChatIA(){
   if(btnFoto)btnFoto.disabled=true;
   if(btnGaleria)btnGaleria.disabled=true;
   try{
+    if(!fotos.length&&pergunta&&tratarTextoConversaLancamentoIA(pergunta))return;
     if(fotos.length||analisarMostrada){
       const imagens=(fotos.length?fotos:ultimaNotinhaChat.fotos.slice(0,3))
         .map(f=>imagemDataUrlParaIA(f.dataUrl)).filter(Boolean);
@@ -10149,7 +10697,7 @@ async function enviarChatIA(){
         virarRespostaIA(pensando,r.resposta||'Não consegui analisar essa foto agora. Tente outra foto, mais perto e com luz.');
         if(fotos.length&&r.parece_notinha&&r.notinha){
           if(podeEditarCortes()){
-            if(intencaoLancarNotinhaIA(pergunta))mostrarCartaoLancarNotinhaIA(pensando,r,fotos,pergunta);
+            if(intencaoLancarNotinhaIA(pergunta))iniciarConversaLancamentoIA(r,fotos,pergunta);
             else mostrarOfertaLancarNotinhaIA(pensando,r,fotos,pergunta);
           }else if(intencaoLancarNotinhaIA(pergunta)){
             bolhaIA(ehAuxiliar()
@@ -10157,7 +10705,7 @@ async function enviarChatIA(){
               :'Analisei a notinha para você. Costureiro não lança corte pela Smart Jeans; peça ao gerente de produção lançar ou aos Patrões sugerirem.');
           }
         }else if(fotos.length&&intencaoLancarNotinhaIA(pergunta)&&podeEditarCortes()){
-          bolhaIA(ehPatroes()?'Não consegui identificar pacotes de notinha nessa foto para sugerir. Mande outra foto, mais perto e com luz, ou sugira pela aba Notinha.':'Não consegui identificar pacotes de notinha nessa foto para lançar. Mande outra foto, mais perto e com luz, ou lance pela aba Notinha.');
+          bolhaIA(ehPatroes()?'Não consegui identificar pacotes de notinha nessa foto para sugerir. Não vou inventar número: mande outra foto, mais perto e com luz.':'Não consegui identificar pacotes de notinha nessa foto para lançar. Não vou inventar número: mande outra foto, mais perto e com luz.');
         }
       }catch(e){
         virarRespostaIA(pensando,'Não consegui analisar essa foto agora. '
@@ -10203,7 +10751,7 @@ function textoPrivacidadeHTML(){
   <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho dentro do aplicativo, sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, para funcionário aprovado (costureiro, gerente de produção ou auxiliar), sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Quem precisa cadastrar Pix CNPJ no perfil é funcionário aprovado: costureiro, gerente de produção ou auxiliar, incluindo o administrador, que também é funcionário e cujo Pix os Patrões veem e copiam em Funcionários/ficha. Patrões não colocam Pix CNPJ no próprio perfil; eles só veem e copiam o Pix dos funcionários para pagar. O pagamento é por funcionário separado (pessoa e corte, diária/semana separada): cada funcionário vê só o próprio recebido, falta e cortes pagos; gerente não vê salário nem pagamento individual dos outros; Patrões e o administrador veem e editam. Seu Pix CNPJ só você, os Patrões e o administrador veem; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Funcionário: coloque o Pix CNPJ antes do dia 4 de janeiro de 2027; depois disso o pagamento não será feito por CPF e o cadastro passa a ser obrigatório para continuar usando o aplicativo.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
-  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ela reconhece seu nome e cargo e busca no servidor, com seu login, só os dados que você já pode ver: produção, meta, seu ganho e seu pagamento individual; Patrões e o administrador também veem salários e devendo/faltando da equipe, sem auditoria para Patrões; auxiliar nunca recebe bônus nem salário de costureiro. Ao ler notinha/quadro, perguntar ou mandar foto no chat (máquina, notinha, tecido ou defeito), a foto, a pergunta e esse resumo são enviados ao Google (Gemini) para ler e responder. Foto do chat é analisada na hora e não fica guardada, exceto se João ou gerente confirmarem no cartão único lançar a notinha, ou Patrões confirmarem sugerir o corte: aí a foto fica guardada no corte, visível para a equipe aprovada atrás de Ver foto e no chat, inclusive auxiliar. Costureiro e auxiliar só analisam foto no chat, não lançam corte por ela; auxiliar não vê bônus no cartão nem na análise. Email, senha, foto do perfil e número do Pix nunca são enviados; a Smart Jeans só sabe se seu Pix está cadastrado e orienta ver/copiar na Conta ou em Funcionários/ficha. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar ou sugerir. Corte sugerido pelos Patrões entra em Próximo da fila na posição escolhida, com selo “Sugerido pelo patrão” e nome de quem sugeriu; o gerente de produção organiza quando vai para Em andamento. A foto do botão Corte pronto é obrigatória para concluir, não é enviada à Smart Jeans/Gemini e fica salva no histórico para a equipe aprovada; ao concluir, Patrões e equipe recebem aviso no sininho interno com foto e pacotes detalhados, sem salário, Pix ou ganho individual.</p>
+  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ela reconhece seu nome e cargo e busca no servidor, com seu login, só os dados que você já pode ver: produção, meta, seu ganho e seu pagamento individual; Patrões e o administrador também veem salários e devendo/faltando da equipe, sem auditoria para Patrões; auxiliar nunca recebe bônus nem salário de costureiro. Ao ler notinha/quadro, perguntar ou mandar foto no chat (máquina, notinha, tecido ou defeito), a foto, a pergunta e esse resumo são enviados ao Google (Gemini) para ler e responder. Foto do chat é analisada na hora e não fica guardada, exceto se João ou gerente confirmarem com OK na conversa lançar a notinha, ou Patrões confirmarem com OK sugerir o corte: aí a foto fica guardada no corte, visível para a equipe aprovada atrás de Ver foto e no chat, inclusive auxiliar. Costureiro e auxiliar só analisam foto no chat, não lançam corte por ela; auxiliar não vê bônus no resumo nem na análise. Email, senha, foto do perfil e número do Pix nunca são enviados; a Smart Jeans só sabe se seu Pix está cadastrado e orienta ver/copiar na Conta ou em Funcionários/ficha. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar ou sugerir. Corte sugerido pelos Patrões entra em Próximo da fila na posição escolhida, com selo “Sugerido pelo patrão” e nome de quem sugeriu; o gerente de produção organiza quando vai para Em andamento. A foto do botão Corte pronto é obrigatória para concluir, não é enviada à Smart Jeans/Gemini e fica salva no histórico para a equipe aprovada; ao concluir, Patrões e equipe recebem aviso no sininho interno com foto e pacotes detalhados, sem salário, Pix ou ganho individual.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; os avisos ficam no sininho dentro do aplicativo, sem notificação na barra do celular nem contador no ícone; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao administrador; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
   <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta e todos os cortes lançados da semana atual e da seguinte; podem lançar/adicionar notinha como sugestão, sempre em Próximo da fila na posição escolhida e com selo “Sugerido pelo patrão”, sem colocar em Em andamento nem Finalizado e sem confirmar corte pronto — quem organiza o status é o gerente de produção ou o administrador; concluir corte exige foto obrigatória do corte concluído pelo botão Corte pronto, sem análise de IA, e os Patrões recebem aviso no sininho com foto e pacotes detalhados. Patrões editam corte permitido na Notinha (semana travada só o administrador; corte pago travado precisa desbloquear), mandam recado com prioridade, sugerem pacotes escolhendo qual gerente ou quais gerentes recebem e decidem (só os escolhidos veem e recebem aviso; o administrador recebe cópia), confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>

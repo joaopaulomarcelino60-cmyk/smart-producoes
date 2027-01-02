@@ -18,6 +18,8 @@
  *   João/gerente/Patrões confirmarem lançar a notinha no cartão do chat.
  * - v103: corte de Patrões é sugestão em Próximo da fila, com origem
  *   protegida no servidor; Smart Jeans reconhece o selo sem Pix/salário.
+ * - v104: não existe mais modo de conferir corte pronto. A foto obrigatória do corte
+ *   concluído é confirmação humana no aplicativo e não vai ao Gemini.
  */
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.supabase.co';
@@ -339,18 +341,6 @@ const SCHEMA_QUADRO = {
     avisos: { type: 'array', items: { type: 'string' } }
   },
   required: ['linhas', 'resumo', 'avisos']
-};
-
-const SCHEMA_CORTE_PRONTO = {
-  type: 'object',
-  properties: {
-    parece_pronto: { type: ['boolean', 'null'] },
-    confianca: { type: 'string', enum: ['alta', 'media', 'baixa'] },
-    resumo: { type: 'string' },
-    sinais: { type: 'array', items: { type: 'string' } },
-    avisos: { type: 'array', items: { type: 'string' } }
-  },
-  required: ['parece_pronto', 'confianca', 'resumo', 'sinais', 'avisos']
 };
 
 const SCHEMA_AJUDA = {
@@ -694,10 +684,6 @@ function montarContextoServidor(dados) {
     };
   }
 
-  if (d.corteConferido) {
-    const c = cortes.find(x => x.id === d.corteConferido);
-    if (c) ctx.corte_conferido = descreverCorte(c, null);
-  }
   const conversa = Array.isArray(d.conversa) ? d.conversa : [];
   ctx.conversa_recente = conversa.slice(-6).map(x => ({
     quem: x && x.quem === 'pessoa' ? 'pessoa' : 'smart_jeans',
@@ -734,9 +720,6 @@ async function buscarContextoServidor(req, sessao, corpo) {
   const ehAuxiliar = categoria === 'auxiliar' && !ehDono;
   const conversa = corpo && corpo.contexto && Array.isArray(corpo.contexto.conversa_recente)
     ? corpo.contexto.conversa_recente : [];
-  const corteConferido = corpo && corpo.contexto
-    && /^[0-9a-f-]{36}$/i.test(String(corpo.contexto.corte_id || ''))
-    ? String(corpo.contexto.corte_id) : null;
   const [atual, proxima, weeks, settingsLinhas, pixCadastrado] = await Promise.all([
     pedirSupabase(req, '/rest/v1/rpc/semana_atual', { method: 'POST', body: '{}' }),
     pedirSupabase(req, '/rest/v1/rpc/proxima_semana_info', { method: 'POST', body: '{}' }),
@@ -778,10 +761,6 @@ async function buscarContextoServidor(req, sessao, corpo) {
                    ...(Array.isArray(cortesRecentes) ? cortesRecentes : [])]) {
     if (c && c.id && !mapaCortes.has(c.id)) mapaCortes.set(c.id, c);
   }
-  if (corteConferido && !mapaCortes.has(corteConferido)) {
-    const um = await buscarCortesIA('&id=eq.' + encodeURIComponent(corteConferido) + '&limit=1');
-    if (Array.isArray(um) && um[0]) mapaCortes.set(um[0].id, um[0]);
-  }
   const cuts = [...mapaCortes.values()];
   const idsCortes = cuts.map(c => c.id);
   const [packages, bonus, ausencias, meuPagamento, folha] = await Promise.all([
@@ -812,7 +791,7 @@ async function buscarContextoServidor(req, sessao, corpo) {
     bonus: Array.isArray(bonus) ? bonus : [],
     ausencias: Array.isArray(ausencias) ? ausencias : [],
     pagamentosEquipe: Array.isArray(pagamentosEquipe) ? pagamentosEquipe : [],
-    meuPagamento, folha, conversa, corteConferido
+    meuPagamento, folha, conversa
   });
 }
 
@@ -983,19 +962,6 @@ function montarPedido(acao, corpo, perfil, extra) {
         'Dados atuais buscados no servidor com o login desta pessoa: ' + contextoTxt
     };
   }
-  if (acao === 'corte_pronto') {
-    return {
-      schema: SCHEMA_CORTE_PRONTO,
-      prompt:
-        identidade + 'Você confere foto de corte de confecção de jeans que a pessoa diz estar pronto. ' +
-        'Olhe se as peças/pacotes parecem costurados, organizados e terminados, ou se parece faltar costura, ' +
-        'acabamento, peça solta/inacabada ou pacote misturado. Compare só de forma visual com os pacotes ' +
-        'selecionados abaixo: foto não prova quantidade exata, então não certifique contagem que não dá para contar. ' +
-        'parece_pronto true só se visualmente parecer tudo feito; false se parecer faltar algo; null se a foto ' +
-        'não mostrar o suficiente. resumo curto em português, sinais do que viu e avisos do que conferir na mão. ' +
-        'Você NÃO conclui o corte: a pessoa confirma depois. Use corte_conferido dos dados do servidor, sem ganho/valor privado. Dados do servidor: ' + contextoTxt
-    };
-  }
   if (acao === 'organizacao') {
     return {
       schema: SCHEMA_ORGANIZACAO,
@@ -1096,15 +1062,6 @@ function sanearResultado(acao, dados) {
       avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 12)
     };
   }
-  if (acao === 'corte_pronto') {
-    return {
-      parece_pronto: typeof dados.parece_pronto === 'boolean' ? dados.parece_pronto : null,
-      confianca: ['alta', 'media', 'baixa'].includes(dados.confianca) ? dados.confianca : 'baixa',
-      resumo: String(dados.resumo || '').slice(0, 1000),
-      sinais: (Array.isArray(dados.sinais) ? dados.sinais : []).map(a => String(a).slice(0, 300)).slice(0, 10),
-      avisos: (Array.isArray(dados.avisos) ? dados.avisos : []).map(a => String(a).slice(0, 300)).slice(0, 10)
-    };
-  }
   if (acao === 'organizacao') {
     return {
       resumo: String(dados.resumo || '').slice(0, 1500),
@@ -1163,7 +1120,7 @@ function detalheGemini(status, texto) {
 async function chamarGemini(chave, acao, corpo, perfil, extra) {
   const { schema, prompt } = montarPedido(acao, corpo, perfil, extra);
   const partes = [{ text: prompt }];
-  if (acao === 'notinha' || acao === 'quadro' || acao === 'corte_pronto' || acao === 'ajuda') {
+  if (acao === 'notinha' || acao === 'quadro' || acao === 'ajuda') {
     const lista = Array.isArray(corpo.imagens) && corpo.imagens.length
       ? corpo.imagens : (corpo.imagem ? [corpo.imagem] : []);
     const maximo = acao === 'ajuda' ? MAX_IMAGENS_AJUDA : MAX_IMAGENS;
@@ -1254,7 +1211,7 @@ const handler = async (req, res) => {
   }
 
   const acao = String(corpo.acao || '');
-  if (!['notinha', 'quadro', 'ajuda', 'organizacao', 'corte_pronto'].includes(acao)) {
+  if (!['notinha', 'quadro', 'ajuda', 'organizacao'].includes(acao)) {
     return erro(res, 400, 'ACAO_INVALIDA', 'Pedido de IA não reconhecido.');
   }
   if (String(corpo.pergunta || '').length > 2000) {

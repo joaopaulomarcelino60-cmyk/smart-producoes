@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-108">
+<meta name="app-version" content="2026-12-30-109">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-108">
+<link rel="manifest" href="manifest.json?v=2026-12-30-109">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1897,6 +1897,52 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
 @media(prefers-reduced-motion:reduce){
  #btnMenuPopup,body.chat-ia-aberto #btnMenuPopup,body.chat-ia-aberto #btnIAFlutuante{transition:none!important}
 }
+/* v109: Auxiliar — subaba Hora extra, alavancas elásticas, cortes rápidos,
+   ícones de status no Quadro. Tudo no tema, letra de forma. */
+.menu-grupo-auxiliar{z-index:1}
+.menu-auxiliar-linha{display:flex;align-items:stretch;gap:2px}
+#menuLateral nav#abas .menu-auxiliar-linha #abaCostureiro{flex:1 1 auto;min-width:0;width:auto}
+#menuLateral nav#abas button.btn-expandir-auxiliar{flex:none;width:48px;min-height:57px;padding:0;justify-content:center;font-size:25px;line-height:1}
+#menuLateral nav#abas button.btn-expandir-auxiliar.oculto{display:none}
+#menuLateral nav#abas button.btn-expandir-auxiliar span{display:block;transition:transform .26s var(--entra)}
+#menuLateral nav#abas button.btn-expandir-auxiliar[aria-expanded="true"] span{transform:rotate(180deg)}
+.subabas-auxiliar{margin:0 0 5px 31px;padding:2px 0 2px 17px;border-left:2px solid rgba(255,217,173,.55)}
+.subabas-auxiliar[hidden]{display:none}
+.aux-cortes-rapidos{display:grid;gap:12px;margin-bottom:14px}
+.aux-corte-rapido{background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(255,244,230,.92));border:2px dashed #e8821e;border-radius:20px;padding:14px;box-shadow:0 10px 24px rgba(20,40,70,.22)}
+.aux-corte-rapido.proximo{border-color:#17806f}
+.aux-corte-rotulo{font-size:14px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#a64b00}
+.aux-corte-rapido.proximo .aux-corte-rotulo{color:#0d574c}
+.aux-corte-nome{font-size:24px;font-weight:900;color:#2c3542;line-height:1.2;margin:4px 0}
+.aux-pacotes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.aux-pacote{background:#274d3d;color:#fff;border-radius:14px;padding:9px 12px;font-weight:900;font-size:18px;box-shadow:inset 0 0 0 2px rgba(255,217,173,.5)}
+.aux-pacote small{display:block;font-size:12px;font-weight:700;color:#ffd9ad}
+.btn-notinha-aux{width:100%;min-height:54px;border-radius:16px;border:2px solid #e0a05c;background:linear-gradient(145deg,#fff8ec,#ffe2bd);color:#6b3410;font:inherit;font-weight:900;font-size:18px;cursor:pointer}
+.btn-notinha-aux:active{transform:scale(.98)}
+.hora-extra-dia{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:13px 2px;border-bottom:1px dashed rgba(122,61,5,.35)}
+.hora-extra-dia:last-of-type{border-bottom:0}
+.hora-extra-dia .dia-nome{font-size:19px;font-weight:900;color:#2c3542}
+.hora-extra-dia .dia-sub{font-size:14px;color:#5a6a7a;font-weight:700}
+.alavanca-elastica{position:relative;flex:none;width:76px;height:42px;border-radius:999px;border:2px solid #b9c6d4;background:linear-gradient(180deg,#e8eef4,#cfdbe8);cursor:pointer;padding:0;transition:background .3s ease,border-color .3s ease;touch-action:manipulation}
+.alavanca-elastica .bolinha{position:absolute;top:3px;left:4px;width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#fff,#e6edf5);box-shadow:0 4px 10px rgba(20,40,70,.35);transition:transform .42s cubic-bezier(.34,1.8,.5,1),width .25s ease}
+.alavanca-elastica:active .bolinha{width:42px}
+.alavanca-elastica[aria-checked="true"]{background:linear-gradient(135deg,#1e9e6a,#147d6b);border-color:#0d574c}
+.alavanca-elastica[aria-checked="true"] .bolinha{transform:translateX(34px)}
+.alavanca-elastica[aria-checked="true"]:active .bolinha{transform:translateX(24px)}
+.hora-extra-campos{grid-column:1/-1;display:none;gap:10px;align-items:end;flex-wrap:wrap}
+.hora-extra-dia.ligado .hora-extra-campos{display:flex}
+.hora-extra-campos label{flex:1;min-width:118px}
+.hora-extra-campos input[type="time"]{width:100%;min-height:54px;font-size:21px;font-weight:900;text-align:center;border-radius:16px;border:2px solid #e0a05c;background:#fff8ec;color:#2c3542;font-family:inherit}
+.hora-extra-duracao{font-size:18px;font-weight:900;color:#0d574c;padding-bottom:14px}
+.sabado-periodo{grid-column:1/-1;display:none;gap:8px}
+.hora-extra-dia.ligado .sabado-periodo{display:flex}
+.sabado-periodo button{flex:1;min-height:52px;border-radius:16px;border:2px solid #17806f;background:#e6f6f3;color:#0d574c;font:inherit;font-weight:900;font-size:17px;cursor:pointer}
+.sabado-periodo button.sel{background:linear-gradient(135deg,#147d6b,#0d574c);color:#fff}
+.selo-verificado-gerente{background:#e6f6f3;border:2px solid #17806f;color:#0d574c;border-radius:14px;padding:10px 12px;font-weight:800;margin-top:10px}
+.selo-aguardando-verificacao{background:#fff1e2;border:2px dashed #e8821e;color:#7a3d05;border-radius:14px;padding:10px 12px;font-weight:800;margin-top:10px}
+.q-status-icone{display:inline-block;font-size:19px;margin-right:5px;vertical-align:-2px}
+.q-parte{font-weight:900;opacity:.92}
+@media(prefers-reduced-motion:reduce){.alavanca-elastica,.alavanca-elastica .bolinha,#menuLateral nav#abas button.btn-expandir-auxiliar span{transition:none}}
 /* v108: Smart Jeans bonita no tema — fundo azul jeans com vidro,
    costura laranja, balões de vidro e caixinhas de resposta pronta.
    Letra de forma, tudo em tema, nenhuma lista nativa. */
@@ -2336,7 +2382,15 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
   <button data-pag="grafico" aria-label="Gráfico" title="Gráfico"><span class="ic">📊</span><span class="rotulo-aba">Gráfico</span></button>
   <button data-pag="notinha" aria-label="Notinha" title="Notinha"><span class="ic">🗒️</span><span class="rotulo-aba">Notinha</span></button>
   <button data-pag="recado" aria-label="Recado" title="Recado"><span class="ic">📣</span><span class="rotulo-aba">Recado</span></button>
-  <button data-pag="costureiro" aria-label="Costureiro" title="Costureiro"><span class="ic">✂</span><span class="rotulo-aba">Costureiro</span></button>
+  <div class="menu-grupo-auxiliar" id="grupoMenuAuxiliar">
+    <div class="menu-auxiliar-linha">
+      <button data-pag="costureiro" id="abaCostureiro" aria-label="Costureiro" title="Costureiro"><span class="ic">✂</span><span class="rotulo-aba" id="rotuloAbaCostureiro">Costureiro</span></button>
+      <button id="btnExpandirAuxiliar" class="btn-expandir-auxiliar oculto" type="button" aria-expanded="false" aria-controls="subabasAuxiliar" aria-label="Mostrar subaba Hora extra" title="Mostrar subaba Hora extra" onclick="alternarSubabaAuxiliar()"><span aria-hidden="true">⌄</span></button>
+    </div>
+    <div class="subabas-auxiliar" id="subabasAuxiliar" hidden>
+      <button id="subabaHoraExtra" class="subaba-menu" type="button" data-subaba="hora-extra" aria-label="Hora extra" title="Hora extra" onclick="abrirHoraExtraMenu()"><span class="ic">🕐</span><span class="rotulo-aba">Hora extra</span></button>
+    </div>
+  </div>
   <button data-pag="sugestao" aria-label="Sugestão" title="Sugestão"><span class="ic">💡</span><span class="rotulo-aba">Sugestão</span></button>
   <button data-pag="conta" aria-label="Conta" title="Conta"><img decoding="async" class="foto-aba-conta" id="fotoAbaConta" alt=""><span class="rotulo-aba">Conta</span></button>
   <div class="menu-grupo-patrao oculto" id="grupoMenuPatrao">
@@ -2541,6 +2595,39 @@ function sincronizarSelecaoSubabaFuncionarios(){
     if(pai&&pag&&pag.classList.contains('ativa')){
       pai.classList.add('sel');pai.setAttribute('aria-current','page');}}
 }
+let horasExtrasAuxiliar=null; // v109: RPC auxiliar_overtime (RLS decide quem vê)
+let subabaAuxiliarAberta=false;
+function definirSubabaAuxiliarAberta(aberta){
+  subabaAuxiliarAberta=!!aberta;
+  const sub=$('subabasAuxiliar'),btn=$('btnExpandirAuxiliar');
+  if(sub)sub.hidden=!subabaAuxiliarAberta;
+  if(btn){btn.setAttribute('aria-expanded',subabaAuxiliarAberta?'true':'false');
+    btn.setAttribute('aria-label',subabaAuxiliarAberta?'Esconder subaba Hora extra':'Mostrar subaba Hora extra');
+    btn.title=subabaAuxiliarAberta?'Esconder subaba Hora extra':'Mostrar subaba Hora extra';}
+  requestAnimationFrame(()=>{if(window.moverPilulaAbas)window.moverPilulaAbas();});
+}
+window.alternarSubabaAuxiliar=()=>{
+  if(!ehAuxiliar())return;
+  definirSubabaAuxiliarAberta(!subabaAuxiliarAberta);
+};
+// v109: cargo auxiliar troca a interface na hora — aba Costureiro vira
+// Auxiliar (mesma tesoura) com setinha e subaba Hora extra no menu.
+function sincronizarMenuAuxiliar(){
+  const aux=ehAuxiliar();
+  const rot=$('rotuloAbaCostureiro'),aba=$('abaCostureiro'),btn=$('btnExpandirAuxiliar');
+  if(rot)rot.textContent=aux?'Auxiliar':'Costureiro';
+  if(aba){aba.setAttribute('aria-label',aux?'Auxiliar':'Costureiro');
+    aba.title=aux?'Auxiliar':'Costureiro';}
+  if(btn)btn.classList.toggle('oculto',!aux);
+  if(!aux)definirSubabaAuxiliarAberta(false);
+}
+window.abrirHoraExtraMenu=async()=>{
+  if(!ehAuxiliar())return;
+  fecharMenuLateral(false);
+  irParaAba('costureiro');
+  setTimeout(()=>{const el=$('cardHoraExtraAuxiliar');
+    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},350);
+};
 let meuPixCnpj=null, meuPixConhecido=false, _avisoPixUltimoMostradoEm=0;
 let notificacoes=[], notificacoesDisponiveis=true; const _notifMetaPedidas=new Set(); let _notifSemanaPedida='';
 let filtroQuadro='semana';
@@ -3720,7 +3807,7 @@ async function registrarSemanaEncerrando(){
 
 // v87: pilha interna de navegação. Voltar muda tela/modal; nunca desfaz
 // dado, pagamento ou edição. Login/splash não entram na pilha.
-const NOMES_ABAS={quadro:'Quadro',grafico:'Gráfico',notinha:'Notinha',recado:'Recado',costureiro:'Costureiro',sugestao:'Sugestão',conta:'Conta',patrao:'Funções do patrão',usuarios:'Usuários'};
+const NOMES_ABAS={quadro:'Quadro',grafico:'Gráfico',notinha:'Notinha',recado:'Recado',costureiro:'Costureiro',auxiliar:'Auxiliar',sugestao:'Sugestão',conta:'Conta',patrao:'Funções do patrão',usuarios:'Usuários'};
 let pilhaNavegacao=[], _navegandoVoltar=false, _historicoNavegacaoPronto=false, _ignorarPopstateNavegacao=0;
 function appVisivelNavegacao(){const a=$('app');return !!(a&&!a.classList.contains('oculto')&&eu&&perfil&&(perfil.status==='approved'||ehDono()));}
 function modalAbertoNavegacao(){const m=$('modalFundo');return !!(m&&m.style.display==='flex');}
@@ -3735,7 +3822,7 @@ function atualizarBotaoVoltar(){
   if(mostrar&&anterior){
     const destino=anterior.tipo==='modal'?(NOMES_ABAS[anterior.aba]||'tela anterior')
       :anterior.tipo==='subtela'?(anterior.rotulo||'tela anterior')
-      :(NOMES_ABAS[anterior.nome]||'tela anterior');
+      :(anterior.nome==='costureiro'&&ehAuxiliar()?'Auxiliar':NOMES_ABAS[anterior.nome]||'tela anterior');
     $('voltarDestino').textContent='· '+destino;
     btn.setAttribute('aria-label','Voltar para '+destino);
   }
@@ -4977,7 +5064,7 @@ async function iniciar(){
     if(abaUrl&&['quadro','grafico','notinha','recado','costureiro','sugestao','conta','patrao'].includes(abaUrl))
       setTimeout(()=>irParaAba(abaUrl),350);}catch(e){}
   $('abaUsuarios').classList.remove('oculto');
-  sincronizarMenuPatrao(); // v81/v96: João ou cargo Patrões; subaba Funcionários dentro do menu
+  sincronizarMenuPatrao();sincronizarMenuAuxiliar(); // v81/v96/v109: João ou cargo Patrões; subaba Funcionários dentro do menu
   $('recadoForm').classList.toggle('oculto',!podeMandarRecado());
   $('btnCorteCaminho').classList.add('oculto'); // v81: João e Patrões usam na aba Funções do patrão
   $('cardLancar').classList.toggle('oculto',!podeEditarCortes()); // v88 Patrões na Notinha
@@ -5118,7 +5205,7 @@ async function carregarTudo(silencioso){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
     }else semana=await garantirSemana();
     const consultar=async()=>{
-      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl]=await Promise.all([
+      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl,he]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
@@ -5160,7 +5247,13 @@ async function carregarTudo(silencioso){
           :Promise.resolve({data:[]}),
         // v107: catálogo salvo de modelos; sem SQL ainda, usa os cortes.
         sb.from('cut_models').select('name,name_key,uses,last_used_at,created_at')
-          .order('uses',{ascending:false}).limit(200)
+          .order('uses',{ascending:false}).limit(200),
+        // v109: diária/hora extra do auxiliar; servidor decide quem vê
+        // (próprio auxiliar, gerente, Patrões, administrador). Sem SQL
+        // v109 a consulta erra e a tela mostra aviso, sem quebrar.
+        (ehAuxiliar()||ehGerente()||podePatroes())
+          ?sb.rpc('auxiliar_overtime',{p_week_id:semana.id})
+          :Promise.resolve({data:null})
       ]);
       if(c.error){ // sem SQL v103 (ou banco antigo): tenta sem origem, depois lista básica
         c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date,finished_photo_at,finished_by')
@@ -5177,9 +5270,9 @@ async function carregarTudo(silencioso){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
           .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}).limit(160);
       }
-      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl];
+      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl,he];
     };
-    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl]=await consultar();
+    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl,he]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
     const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
@@ -5187,7 +5280,7 @@ async function carregarTudo(silencioso){
       // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
       semana=semanaReal;
       try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
-      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl]=await consultar();
+      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl,he]=await consultar();
       semanasTodas=sw.data||[];
     }else if(semanaReal)semana=semanaReal;
     else if(!semana.goal)semana=await garantirSemana();
@@ -5235,6 +5328,8 @@ async function carregarTudo(silencioso){
     pagamentosSemanaPessoas={};((pw&&!pw.error&&pw.data)||[])
       .forEach(x=>pagamentosSemanaPessoas[x.week_id+'|'+x.user_id]=x);
     decisoesVirada=(dv&&!dv.error&&dv.data)||[];
+    horasExtrasAuxiliar=(he&&!he.error&&he.data&&Array.isArray(he.data.people))
+      ?he.data:null; // v109
     avisosValor=(av&&av.data)||[];
     if(podePatroes()){
       if(fo&&fo.error){folhaPatroes=null;folhaPatroesErro=fo.error;}
@@ -5347,11 +5442,31 @@ function ligarRealtime(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'notifications'},()=>carregarNotificacoes())
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'notifications'},()=>carregarNotificacoes())
     .on('postgres_changes',{event:'*',schema:'public',table:'package_suggestions'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'auxiliar_overtime_entries'},()=>agendarCarregarRealtime())
+    .on('postgres_changes',{event:'*',schema:'public',table:'auxiliar_overtime_weeks'},()=>agendarCarregarRealtime())
     .subscribe();
 }
 const ROTULO_STATUS={andamento:'Em andamento',proximo:'Próximo da fila',finalizado:'Finalizado'};
 const statusDoCorte=c=>ROTULO_STATUS[c&&c.status]?c.status:'andamento';
 const seloStatus=c=>`<span class="etiqueta ${statusDoCorte(c)}">${ROTULO_STATUS[statusDoCorte(c)]}</span>`;
+// v109: ícones do Quadro para todo mundo — concluído ✓, em andamento ⏳
+// (mesmo Parte 2) e corte dividido (1/2)/(2/2) ao lado do ícone.
+function iconeStatusQuadro(c){
+  const st=statusDoCorte(c);
+  const icone=st==='finalizado'?'✓':st==='andamento'?'⏳':'⏭️';
+  const info=analisarTituloParte(c&&c.title);
+  let parte='';
+  if(info)parte=' <span class="q-parte">('+info.parte+'/2)</span>';
+  else if(c&&c.part_group_id){
+    const grupo=cortesTodas.filter(x=>x.part_group_id===c.part_group_id);
+    if(grupo.length>1){
+      const ordenado=[...grupo].sort((a,b)=>String(a.created_at||'')
+        .localeCompare(String(b.created_at||'')));
+      parte=' <span class="q-parte">('+(ordenado.findIndex(x=>x.id===c.id)+1)+'/2)</span>';
+    }
+  }
+  return '<span class="q-status-icone" aria-label="'+ROTULO_STATUS[st]+'">'+icone+'</span>'+parte;
+}
 // v103: Patrões não veem botão para Em andamento/Finalizado. Podem voltar
 // um corte para Próximo da fila; promover/concluir é gerente/João.
 function htmlBotoesStatusCorte(c,funcao,weekId){
@@ -7402,7 +7517,7 @@ function desenharQuadroLimpo(){
     const c=lista[0],pecas=pecasSelecionadas(c.id);
     const mais=lista.length>1?` · mais ${lista.length-1} corte${lista.length===2?'':'s'}`:'';
     return `<div class="quadro-limpo-card"><div class="quadro-limpo-rotulo">${rotulo}</div>
-      <div class="quadro-limpo-nome">${htmlNomeCorte(c)} ${seloSugeridoPatrao(c)}</div>
+      <div class="quadro-limpo-nome">${iconeStatusQuadro(c)} ${htmlNomeCorte(c)} ${seloSugeridoPatrao(c)}</div>
       <div class="quadro-limpo-sub">${pecas.toLocaleString('pt-BR')} peças selecionadas${mais}</div></div>`;
   };
   el.innerHTML=`<div class="quadro-limpo">
@@ -7437,7 +7552,7 @@ function desenharQuadro(){
   }else if(cortes.length===1){
     const c=cortes[0],sel=pecasSelecionadas(c.id);
     centro=`<div class="q-centro"><span class="q-coracao">♡</span>
-      <div class="q-nome q-nome-com-capa">${htmlCapaCorte(c)}<span>${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?'<span class="q-status">💡 '+esc(textoSugeridoPatrao(c))+'</span>':''}</span></div>
+      <div class="q-nome q-nome-com-capa">${htmlCapaCorte(c)}<span>${iconeStatusQuadro(c)} ${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?'<span class="q-status">💡 '+esc(textoSugeridoPatrao(c))+'</span>':''}</span></div>
       <div class="q-total-num">${sel.toLocaleString('pt-BR')}</div>
       <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${sel.toLocaleString('pt-BR')} peças</span></div>
@@ -7450,7 +7565,7 @@ function desenharQuadro(){
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${total.toLocaleString('pt-BR')} peças</span></div>
       <div class="q-pre-sub">pré-total</div></div>`;
     linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
-      <span class="q-corte-nome">${htmlCapaCorte(c)}<span>${i+1}º · ${htmlNomeCorte(c)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}${corteSugeridoPatrao(c)?' · 💡 '+esc(textoSugeridoPatrao(c)):''}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
+      <span class="q-corte-nome">${htmlCapaCorte(c)}<span>${iconeStatusQuadro(c)} ${i+1}º · ${htmlNomeCorte(c)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}${corteSugeridoPatrao(c)?' · 💡 '+esc(textoSugeridoPatrao(c)):''}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
       ||'<div class="q-linha">Sem cortes ainda</div>';
   }
   const pt=(ehAuxiliar()||ehPatroes())?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
@@ -7462,7 +7577,7 @@ function desenharQuadro(){
   const pagoEquipeSemana=podePatroes()?cortes.filter(cortePago)
     .reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0):0;
   $('resumoSemana').innerHTML=`<p class="resumo-txt">${total.toLocaleString('pt-BR')} peças em ${cortes.length} corte${cortes.length===1?'':'s'} nesta semana. Mande o resumo para quem você quiser no WhatsApp.</p>`
-    +cortes.map((c,i)=>`<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${i+1}º · ${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
+    +cortes.map((c,i)=>`<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${iconeStatusQuadro(c)} ${i+1}º · ${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
     +`<div class="linha total"><span>Total</span><span>${total.toLocaleString('pt-BR')} peças</span></div>`
     +(resumoPag.porCorte?`<div class="linha"><span>Meu recebido dos cortes</span><b>${dinheiro(resumoPag.recebido)}</b></div>
       <div class="linha"><span>Meu falta receber dos cortes</span><b>${dinheiro(resumoPag.falta)}</b></div>`:'')
@@ -8022,6 +8137,7 @@ window.abrirFichaSalario=userId=>{
   registrarNavegacao({tipo:'subtela',nome:'funcionarios',rotulo:'Funcionários'});
   salarioPessoaAberta=userId;
   mostrarTelaPatrao('ficha');
+  talvezPopupValorHoraExtra(userId); // v109: pop-up na 1ª vez
 };
 window.voltarListaSalarios=async()=>{
   const anterior=pilhaNavegacao[pilhaNavegacao.length-1];
@@ -8101,7 +8217,7 @@ function htmlCaixinhasPessoa(p){
         ${e.diariaPaga?'checked':''}
         onchange="alternarDiariaPessoa('${p.user_id}',this)"
         aria-label="Diária/semana paga: ${esc(p.full_name)}">
-      <span>Diária/semana paga<span class="sub">${dinheiro(e.diariaValor)} separada dos cortes · ${e.diariaPaga?'paga ✓':'falta pagar'}</span></span></label>`);
+      <span>Diária/semana paga<span class="sub">${dinheiro(e.diariaValor)}${p.category==='auxiliar'?' (diária + hora extra)':''} separada dos cortes · ${e.diariaPaga?'paga ✓':'falta pagar'}</span></span></label>`);
   }
   return caixas.length?`<div class="caixinhas-pessoa">${caixas.join('')}</div>`:'';
 }
@@ -8183,10 +8299,17 @@ window.alternarDiariaPessoa=async(userId,caixa)=>{
   if(!p){redesenharTelaPatroes();return toast('Não achei esta pessoa na folha agora. Atualize a página.');}
   const e=estadoPagamentoPessoa(p);
   if(caixa&&caixa.checked){
+    if(p.category==='auxiliar'){
+      const dadosHE=dadosHoraExtra(userId);
+      if(dadosHE&&(dadosHE.overtime_hour_value===null
+        ||dadosHE.overtime_hour_value===undefined)){
+        redesenharTelaPatroes();popupValorHoraExtra(userId);return;}
+    }
     if(e.diariaPaga){redesenharTelaPatroes();return toast('Diária/semana de '+p.full_name+' já está paga ✓');}
     modal(`<h2>🔎 Conferência antes de pagar</h2>
       <p style="margin-top:8px">Pagar a <b>diária/semana separada</b> de <b>${esc(p.full_name)}</b> na <b>${esc(rotuloSemanaInfo(semana))}</b>. Não marca corte nenhum nem outra pessoa.</p>
-      <div class="linha total"><span>Diária/semana</span><span>${dinheiro(e.diariaValor)}</span></div>
+      ${p.category==='auxiliar'?htmlDetalheHoraExtra(dadosHoraExtra(userId)):''}
+      <div class="linha total"><span>Diária/semana${p.category==='auxiliar'?' + hora extra':''}</span><span>${dinheiro(e.diariaValor)}</span></div>
       <p class="pequeno-txt">Pix CNPJ: ${p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou na Conta</b>'}. Ao confirmar, fica registrado, a pessoa recebe aviso no sininho e entra no histórico.</p>
       <div class="acoes"><button class="btn sec" onclick="fecharModal();redesenharTelaPatroes()">Voltar sem pagar</button>
       <button class="btn verde" id="mConfirmarDiariaPessoa">Confirmar diária/semana paga ✓</button></div>`);
@@ -8230,6 +8353,7 @@ function htmlFichaSalario(p){
         +'<br>Cortes faltando: <b>'+(estadoPessoa.faltando.length?estadoPessoa.faltando.map(d=>esc(d.title)).join(', '):'nenhum pagável')+'</b>'
         +(estadoPessoa.fila.length?'<br>Próximo da fila, ainda não pagável: <b>'+estadoPessoa.fila.map(d=>esc(d.title)).join(', ')+'</b>':''):''}</div>
     ${htmlCaixinhasPessoa(p)}
+    ${htmlHoraExtraFicha(p)}
     ${estadoPessoa.pagos.length?`<button class="btn pequeno sec" type="button" onclick="desfazerPagoSemanaPessoa('${p.user_id}')">Desfazer pagamento desta pessoa</button>`:''}
     ${htmlContasSalario(p)}
     <div class="detalhe" style="margin-top:8px">Pix CNPJ: ${p.pix_cnpj?'<b>'+esc(formatarCNPJ(p.pix_cnpj))+'</b>':'<b>ainda não colocou</b> (precisa colocar na Conta antes do dia do pagamento)'}</div>
@@ -8473,7 +8597,259 @@ function desenharPatrao(){
   // sem card/botão duplicado nesta página. A tela/ficha/Voltar continuam.
 }
 
-// ---------- Costureiro (tesoura) ----------
+// ---------- v109: Auxiliar, diária e hora extra ----------
+// Diária/hora extra veem: próprio auxiliar, gerente de produção (exceção
+// nova), Patrões e João Administrador. Servidor (RLS/RPC) decide; aqui só
+// desenha o que veio. Gerente não vê salário/bônus de costureiro.
+const DIAS_HORA_EXTRA=['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+function dadosHoraExtra(userId){
+  const lista=horasExtrasAuxiliar&&Array.isArray(horasExtrasAuxiliar.people)
+    ?horasExtrasAuxiliar.people:[];
+  return lista.find(x=>x.user_id===userId)||null;
+}
+function entradaHoraExtra(pessoa,dia){
+  const e=pessoa&&Array.isArray(pessoa.entries)
+    ?pessoa.entries.find(x=>Number(x.weekday)===dia):null;
+  return e||{weekday:dia,enabled:false,start_time:'17:30',end_time:null,
+    saturday_period:null};
+}
+function minutosHoraExtra(inicio,fim){
+  const conv=v=>{const m=String(v||'').match(/^(\d{1,2}):(\d{2})/);
+    return m?Number(m[1])*60+Number(m[2]):null;};
+  const a=conv(inicio),b=conv(fim);
+  return a===null||b===null||b<=a?0:b-a;
+}
+function textoDuracaoHoraExtra(min){
+  min=Math.max(0,Math.round(Number(min)||0));
+  const h=Math.floor(min/60),m=min%60;
+  if(!h&&!m)return '0 min';
+  return (h?h+'h':'')+(h&&m?' ':'')+(m?m+'min':'');
+}
+function seloVerificacaoHoraExtra(pessoa){
+  if(!pessoa)return '';
+  if(pessoa.verified_at)return `<div class="selo-verificado-gerente">✓ Verificadas pelo gerente de produção${pessoa.verified_by_name?' — '+esc(pessoa.verified_by_name):''} em ${esc(dataHoraBR(pessoa.verified_at))}</div>`;
+  const tem=Number(pessoa.overtime_minutes||0)>0
+    ||(pessoa.entries||[]).some(e=>e.enabled||e.saturday_period);
+  return tem?'<div class="selo-aguardando-verificacao">⏳ Aguardando o gerente de produção verificar as horas extras (✓).</div>':'';
+}
+function htmlDetalheHoraExtra(pessoa){
+  if(!pessoa)return '<p class="pequeno-txt">Hora extra ainda não carregou. Atualize a página.</p>';
+  const linhas=[];
+  for(let dia=1;dia<=6;dia++){
+    const e=entradaHoraExtra(pessoa,dia);
+    const min=e.enabled?minutosHoraExtra(e.start_time,e.end_time):0;
+    const sabado=dia===6&&e.saturday_period
+      ?' · '+(e.saturday_period==='meio'?'meio período (metade da diária)'
+        :e.saturday_period==='nao'?'não trabalhou no sábado':'dia inteiro'):'';
+    if(e.enabled||sabado)linhas.push(`<div class="linha"><span>🕐 ${DIAS_HORA_EXTRA[dia]}${e.enabled?' · '+esc(e.start_time||'17:30')+'–'+esc(e.end_time||'—'):''}${sabado}</span><b>${min?textoDuracaoHoraExtra(min):'—'}</b></div>`);
+  }
+  const valor=pessoa.overtime_hour_value;
+  return (linhas.length?linhas.join('')
+      :'<p class="pequeno-txt">Nenhuma hora extra lançada nesta semana.</p>')
+    +`<div class="linha"><span>Total de hora extra</span><b>${textoDuracaoHoraExtra(pessoa.overtime_minutes)}${valor!==null&&valor!==undefined?' × '+dinheiro(valor)+'/h = '+dinheiro(pessoa.overtime_amount||0):' · valor da hora ainda não colocado pelos Patrões'}</b></div>`
+    +(Number(pessoa.saturday_adjustment||0)!==0
+      ?`<div class="linha"><span>Ajuste do sábado na diária</span><b>${dinheiro(pessoa.saturday_adjustment)}</b></div>`:'')
+    +seloVerificacaoHoraExtra(pessoa);
+}
+function htmlCorteRapidoAuxiliar(c,rotulo,classe){
+  if(!c)return `<div class="aux-corte-rapido ${classe}"><div class="aux-corte-rotulo">${rotulo}</div>
+    <div class="aux-corte-nome">Nenhum corte ${classe==='proximo'?'na fila':'em andamento'}</div></div>`;
+  const pacs=pacotesDoCorte(c.id).filter(p=>p.selected)
+    .sort((a,b)=>a.size-b.size);
+  return `<div class="aux-corte-rapido ${classe}">
+    <div class="aux-corte-rotulo">${iconeStatusQuadro(c)} ${rotulo} · ${esc(posicaoFilaCorte(c))}</div>
+    <div class="aux-corte-nome">${htmlNomeCorte(c)}</div>
+    <div class="aux-pacotes">${pacs.length?pacs.map(p=>`<span class="aux-pacote"><small>Tam. ${p.size}</small>${Number(p.qty).toLocaleString('pt-BR')} peças</span>`).join('')
+      :'<span class="aux-pacote">Sem pacotes selecionados</span>'}</div>
+    <div class="linha"><span>Total que está fazendo</span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>
+    ${c.tem_foto?`<button class="btn-notinha-aux" type="button" onclick="verFoto('${c.id}')">🧾 Ver foto da notinha</button>`
+      :'<p class="pequeno-txt">Este corte não tem foto da notinha guardada.</p>'}
+  </div>`;
+}
+function htmlCardHoraExtraAuxiliar(){
+  const pessoa=dadosHoraExtra(eu.id);
+  let dias='';
+  for(let dia=1;dia<=6;dia++){
+    const e=entradaHoraExtra(pessoa,dia);
+    const min=e.enabled?minutosHoraExtra(e.start_time,e.end_time):0;
+    dias+=`<div class="hora-extra-dia ${e.enabled?'ligado':''}" data-dia-hora-extra="${dia}">
+      <div><div class="dia-nome">${dia===6?'🕐 ':''}${DIAS_HORA_EXTRA[dia]}</div>
+      <div class="dia-sub">${dia===6?'Meio período, dia inteiro e hora extra se ficar mais':'Hora extra depois das 17:30'}</div></div>
+      <button type="button" class="alavanca-elastica" role="switch"
+        aria-checked="${e.enabled?'true':'false'}"
+        aria-label="Hora extra de ${DIAS_HORA_EXTRA[dia]}"
+        onclick="alternarDiaHoraExtra(this)"><span class="bolinha"></span></button>
+      ${dia===6?`<div class="sabado-periodo" role="group" aria-label="Sábado: meio período ou dia inteiro">
+        <button type="button" data-periodo="" class="${!e.saturday_period?'sel':''}" onclick="escolherSabadoAuxiliar(this)">Não marquei</button>
+        <button type="button" data-periodo="meio" class="${e.saturday_period==='meio'?'sel':''}" onclick="escolherSabadoAuxiliar(this)">Meio período</button>
+        <button type="button" data-periodo="inteiro" class="${e.saturday_period==='inteiro'?'sel':''}" onclick="escolherSabadoAuxiliar(this)">Dia inteiro</button>
+        <button type="button" data-periodo="nao" class="${e.saturday_period==='nao'?'sel':''}" onclick="escolherSabadoAuxiliar(this)">Não fui</button>
+      </div>`:''}
+      <div class="hora-extra-campos">
+        <label>De que horas<input type="time" data-inicio value="${esc(e.start_time||'17:30')}" onchange="atualizarDuracaoHoraExtra(this)"></label>
+        <label>Até que horas<input type="time" data-fim value="${esc(e.end_time||'')}" onchange="atualizarDuracaoHoraExtra(this)"></label>
+        <div class="hora-extra-duracao" data-duracao>${min?'= '+textoDuracaoHoraExtra(min):''}</div>
+      </div>
+    </div>`;
+  }
+  return `<div class="card" id="cardHoraExtraAuxiliar"><h2>🕐 Hora extra</h2>
+    <p class="pequeno-txt">Ligue a alavanca do dia que você ficou além do horário. O início já vem <b>17:30</b>; é só colocar até que horas ficou. Pode lançar dia a dia ou a semana toda depois. O gerente de produção confere e toca no ✓.</p>
+    ${horasExtrasAuxiliar?'':'<div class="aviso">Hora extra ainda não liberada no banco. Avise o Arthur para rodar o SQL da versão 109.</div>'}
+    ${dias}
+    <button class="btn bloco" type="button" style="margin-top:14px" onclick="salvarHoraExtraAuxiliar(this)">Salvar minhas horas extras</button>
+    ${pessoa?htmlDetalheHoraExtra(pessoa):''}
+  </div>`;
+}
+window.alternarDiaHoraExtra=btn=>{window._horaExtraSuja=true;
+  const ligado=btn.getAttribute('aria-checked')!=='true';
+  btn.setAttribute('aria-checked',ligado?'true':'false');
+  const linha=btn.closest('[data-dia-hora-extra]');
+  if(linha){linha.classList.toggle('ligado',ligado);
+    const fim=linha.querySelector('[data-fim]');
+    if(ligado&&fim&&!fim.value)fim.focus();}
+};
+window.escolherSabadoAuxiliar=btn=>{window._horaExtraSuja=true;
+  btn.parentElement.querySelectorAll('button')
+    .forEach(x=>x.classList.toggle('sel',x===btn));
+};
+window.atualizarDuracaoHoraExtra=input=>{window._horaExtraSuja=true;
+  const linha=input.closest('[data-dia-hora-extra]');if(!linha)return;
+  const min=minutosHoraExtra(linha.querySelector('[data-inicio]').value,
+    linha.querySelector('[data-fim]').value);
+  const el=linha.querySelector('[data-duracao]');
+  if(el)el.textContent=min?'= '+textoDuracaoHoraExtra(min):'';
+};
+window.salvarHoraExtraAuxiliar=async btn=>{
+  if(!ehAuxiliar())return bloqueioPop('Só o próprio auxiliar lança as horas extras dele. Obrigado.');
+  const entries=[];
+  document.querySelectorAll('[data-dia-hora-extra]').forEach(linha=>{
+    const dia=Number(linha.dataset.diaHoraExtra);
+    const ligado=linha.querySelector('.alavanca-elastica')
+      .getAttribute('aria-checked')==='true';
+    const periodoBtn=linha.querySelector('.sabado-periodo button.sel');
+    entries.push({weekday:dia,enabled:ligado,
+      start_time:linha.querySelector('[data-inicio]').value||'17:30',
+      end_time:linha.querySelector('[data-fim]').value||null,
+      saturday_period:dia===6&&periodoBtn&&periodoBtn.dataset.periodo
+        ?periodoBtn.dataset.periodo:null});
+  });
+  const invalido=entries.find(e=>e.enabled&&(!e.end_time
+    ||minutosHoraExtra(e.start_time,e.end_time)<=0));
+  if(invalido)return toast('Confira '+DIAS_HORA_EXTRA[invalido.weekday]
+    +': o horário final precisa ser depois do inicial. Ex.: 17:30 até 18:30 = 1h.');
+  btn.disabled=true;btn.textContent='Salvando…';
+  const {data,error}=await sb.rpc('save_my_overtime',
+    {p_week_id:semana.id,p_entries:entries});
+  btn.disabled=false;btn.textContent='Salvar minhas horas extras';
+  if(error)return toast(/save_my_overtime|function|schema cache/i.test(error.message||'')
+    ?'Hora extra ainda não liberada no banco. Avise o Arthur para rodar o SQL da versão 109.'
+    :traduzErro(error.message));
+  if(data&&Array.isArray(data.people))horasExtrasAuxiliar=data;
+  window._horaExtraSuja=false;
+  toast('Horas extras salvas ✓ O gerente de produção foi avisado no sininho para verificar.');
+  carregarTudo(true);
+};
+// Gerente: vê diária/hora extra dos auxiliares e verifica com ✓.
+// Não edita horas nem vê salário/bônus de costureiro.
+function htmlAuxiliaresGerente(){
+  if(!ehGerente()||ehAuxiliar())return '';
+  const lista=horasExtrasAuxiliar&&Array.isArray(horasExtrasAuxiliar.people)
+    ?horasExtrasAuxiliar.people:[];
+  return `<div class="card" id="cardAuxiliaresGerente"><h2>🕐 Auxiliares · diária e hora extra</h2>
+    <p class="pequeno-txt">Você cuida dos auxiliares: aqui vê a diária e as horas extras deles e toca no ✓ para confirmar que estão certas. Os Patrões veem essa verificação na hora de pagar. Salário de costureiro continua privado.</p>
+    ${horasExtrasAuxiliar?(lista.length?lista.map(p=>`<div class="salario-pessoa">
+      <div class="nome">${esc(p.full_name)} ${seloCargoHTML('auxiliar',false)}</div>
+      <div class="linha"><span>Diária</span><b>${dinheiro(p.daily_value||0)}${p.pay_type==='semana'?' · semana '+dinheiro(p.weekly_value||0):''}</b></div>
+      <div class="linha"><span>Total da semana (diária + hora extra)</span><b>${dinheiro(p.week_amount||0)}</b></div>
+      ${htmlDetalheHoraExtra(p)}
+      ${!p.verified_at&&(Number(p.overtime_minutes||0)>0||(p.entries||[]).some(e=>e.enabled||e.saturday_period))?`<button class="btn bloco verde" type="button" style="margin-top:10px" onclick="verificarHoraExtraAuxiliar('${p.user_id}',this)">✓ Verificar horas extras de ${esc(p.full_name)}</button>`:''}
+    </div>`).join(''):'<p class="pequeno-txt">Nenhum auxiliar aprovado ainda.</p>')
+    :'<div class="aviso">Hora extra ainda não liberada no banco. Avise o Arthur para rodar o SQL da versão 109.</div>'}
+  </div>`;
+}
+window.verificarHoraExtraAuxiliar=async(userId,btn)=>{
+  if(!ehGerente())return bloqueioPop('Só o gerente de produção verifica as horas extras do auxiliar. Obrigado.');
+  btn.disabled=true;btn.textContent='Verificando…';
+  const {data,error}=await sb.rpc('verify_overtime',
+    {p_week_id:semana.id,p_user_id:userId});
+  btn.disabled=false;
+  if(error)return toast(/verify_overtime|function|schema cache/i.test(error.message||'')
+    ?'Verificação ainda não liberada no banco. Avise o Arthur para rodar o SQL da versão 109.'
+    :traduzErro(error.message));
+  if(data&&Array.isArray(data.people))horasExtrasAuxiliar=data;
+  toast('✓ Horas extras verificadas. Os Patrões veem seu nome, dia e hora no pagamento.');
+  carregarTudo(true);
+};
+// Patrões/João: item Hora extra na ficha + pop-up do valor na 1ª vez.
+function htmlHoraExtraFicha(p){
+  if(!p||p.category!=='auxiliar')return '';
+  const pessoa=dadosHoraExtra(p.user_id);
+  const valor=pessoa?pessoa.overtime_hour_value:null;
+  return `<div class="salario-pessoa" id="fichaHoraExtra">
+    <div class="nome">🕐 Hora extra</div>
+    ${pessoa?htmlDetalheHoraExtra(pessoa)
+      :'<p class="pequeno-txt">Hora extra ainda não carregou. Atualize a página.</p>'}
+    <div class="linha"><span>Valor da hora extra</span><b>${valor!==null&&valor!==undefined
+      ?dinheiro(valor)+' por hora'+(pessoa&&pessoa.overtime_value_is_default?' (padrão de todos os auxiliares)':'')
+      :'ainda não colocado'}</b></div>
+    <button class="btn bloco sec" type="button" style="margin-top:10px"
+      onclick="popupValorHoraExtra('${p.user_id}')">${valor!==null&&valor!==undefined
+        ?'Editar valor da hora extra':'Colocar valor da hora extra'}</button>
+    <p class="pequeno-txt">A hora extra entra somada à diária na caixinha Diária/semana paga, com o detalhe dia a dia aqui. Minutos contam proporcionais.</p>
+  </div>`;
+}
+window.popupValorHoraExtra=userId=>{
+  if(!podePatroes())return bloqueioPop('Só Patrões e o administrador colocam o valor da hora extra. Obrigado.');
+  const p=pessoaFolha(userId);
+  const pessoa=dadosHoraExtra(userId);
+  const atual=pessoa&&pessoa.overtime_hour_value!==null
+    &&pessoa.overtime_hour_value!==undefined
+    ?Number(pessoa.overtime_hour_value).toFixed(2):'';
+  modal(`<h2>🕐 Qual o valor da hora extra desse auxiliar?</h2>
+    <p style="margin-top:8px">${p?esc(p.full_name):'Auxiliar'} · valor por hora, minutos proporcionais. Quem negocia são os Patrões.</p>
+    <label>Valor da hora extra (R$ por hora)</label>
+    <input type="number" step="0.01" min="0" inputmode="decimal" id="valorHoraExtraPop" value="${atual}" placeholder="Ex.: 15,00">
+    <div class="acoes">
+      <button class="btn sec" type="button" onclick="fecharModal()">Agora não</button>
+      <button class="btn verde" type="button" id="btnValorHoraExtraPop">Colocar valor</button>
+    </div>`);
+  $('btnValorHoraExtraPop').onclick=()=>{
+    const bruto=String($('valorHoraExtraPop').value||'').trim().replace(',','.');
+    const valor=Number(bruto);
+    if(!bruto||!Number.isFinite(valor)||valor<0)
+      return toast('Coloque o valor da hora extra. Ex.: 15,00');
+    modal(`<h2>🕐 Esse valor é padrão para todos os auxiliares?</h2>
+      <p style="margin-top:8px">${dinheiro(valor)} por hora. Se for padrão, vale para todos os auxiliares e esta pergunta nunca mais aparece. Se não, fica só ${p?'de '+esc(p.full_name):'desse auxiliar'} e pergunta de novo no próximo sem valor.</p>
+      <div class="acoes">
+        <button class="btn sec" type="button" id="btnHoraExtraSoDele">Não, só desse auxiliar</button>
+        <button class="btn verde" type="button" id="btnHoraExtraPadrao">Sim, padrão para todos</button>
+      </div>`);
+    const salvar=async padrao=>{
+      const {error}=await sb.rpc('set_overtime_value',
+        {p_user_id:userId,p_value:Math.round(valor*100)/100,p_padrao:padrao});
+      if(error)return toast(/set_overtime_value|function|schema cache/i.test(error.message||'')
+        ?'Valor da hora extra ainda não liberado no banco. Avise o Arthur para rodar o SQL da versão 109.'
+        :traduzErro(error.message));
+      fecharModal();
+      toast(padrao
+        ?'Valor padrão salvo para todos os auxiliares ✓ Não pergunta mais.'
+        :'Valor salvo só para esse auxiliar ✓');
+      carregarTudo(true);
+    };
+    $('btnHoraExtraPadrao').onclick=()=>salvar(true);
+    $('btnHoraExtraSoDele').onclick=()=>salvar(false);
+  };
+};
+function talvezPopupValorHoraExtra(userId){
+  const p=pessoaFolha(userId);
+  if(!p||p.category!=='auxiliar'||!podePatroes())return;
+  const pessoa=dadosHoraExtra(userId);
+  if(pessoa&&(pessoa.overtime_hour_value===null
+    ||pessoa.overtime_hour_value===undefined))
+    setTimeout(()=>popupValorHoraExtra(userId),350);
+}
+
+// ---------- Costureiro (tesoura) / Auxiliar (v109) ----------
 function desenharCostureiro(){
   const el=$('costureiroArea');
   if(ehPatroes()){
@@ -8502,24 +8878,38 @@ function desenharCostureiro(){
     return;
   }
   if(ehAuxiliar()){
-    el.innerHTML=`<h2 class="titulo-pagina">Quanto vou receber</h2>${avisoValorEditadoHTML()}<div class="card"><h2>Costureiro</h2>
-      <div class="borrado-wrap"><div class="borrado-fundo" aria-hidden="true"></div><div class="borrado-msg">Você não é costureiro e nem gerente de produção. Essa parte está restrita somente a esses cargos. Obrigado.</div></div></div>
-      <div class="card"><h2>Meu ganho</h2>
-      <label>Como você recebe?</label>
-      <div class="escolha" id="auxTipo">
-        <button data-t="diaria" class="${ajustes.pay_type==='diaria'?'sel':''}">Por diária</button>
-        <button data-t="semana" class="${ajustes.pay_type==='semana'?'sel':''}">Por semana</button></div>
-      <label>Valor da diária</label><input type="number" step="0.01" min="0" id="auxDiaria" value="${ajustes.daily_value||''}">
-      <label>Valor da semana</label><input type="number" step="0.01" min="0" id="auxSemana" value="${ajustes.weekly_value||''}">
-      <button class="btn bloco" id="btnAuxSalvar">Salvar</button>
-      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(valorMinhaDiariaSemana())}</span></div>
-      <div class="linha"><span>Diária/semana</span><b>${minhaDiariaSemana()&&minhaDiariaSemana().paid?'Paga ✓ recebido '+dinheiro(valorMinhaDiariaSemana()):'Falta receber '+dinheiro(valorMinhaDiariaSemana())}</b></div>
-      <p class="pequeno-txt">Só você vê esse valor. Os Patrões e o administrador veem e podem editar valores da equipe; se editarem o seu, o aviso aparece aqui e no sininho.</p></div>
-      <div class="card"><h2>Pagamento dos cortes</h2>
-      ${cortes.length?cortes.map(c=>`<div class="linha"><span>${htmlNomeCorte(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
+    // Não apaga lançamento de hora extra ainda não salvo no polling.
+    if(window._horaExtraSuja&&document.getElementById('cardHoraExtraAuxiliar'))return;
+    // v109: olhar rápido — no máximo dois cortes no topo (em andamento e
+    // próximo da fila, que ele já marca antes de o atual acabar), com
+    // pacotes e foto da notinha. Quadro fica embaixo, sem dinheiro.
+    const andamento=cortes.filter(c=>statusDoCorte(c)==='andamento');
+    const proximos=cortes.filter(c=>statusDoCorte(c)==='proximo');
+    const pessoa=dadosHoraExtra(eu.id);
+    const totalSemanaAux=pessoa&&pessoa.week_amount!==undefined
+      ?Number(pessoa.week_amount||0):valorMinhaDiariaSemana();
+    el.innerHTML=`<h2 class="titulo-pagina">✂ Auxiliar</h2>${avisoValorEditadoHTML()}
+      <div class="aux-cortes-rapidos">
+        ${htmlCorteRapidoAuxiliar(andamento[0],'▶️ Em andamento agora','andamento')}
+        ${htmlCorteRapidoAuxiliar(proximos[0],'⏭️ Próximo da fila','proximo')}
+      </div>
+      <div class="card"><h2>💰 Minha diária</h2>
+      <div class="linha"><span>Valor da diária</span><b>${ajustes.pay_type==='semana'
+        ?dinheiro(ajustes.weekly_value||0)+' por semana'
+        :dinheiro(ajustes.daily_value||0)+' por dia'}</b></div>
+      <div class="linha"><span>Hora extra da semana</span><b>${pessoa
+        ?textoDuracaoHoraExtra(pessoa.overtime_minutes)+' · '+dinheiro(pessoa.overtime_amount||0)
+        :'—'}</b></div>
+      <div class="linha total"><span>Vou ganhar na semana</span><span>${dinheiro(totalSemanaAux)}</span></div>
+      <div class="linha"><span>Diária/semana</span><b>${minhaDiariaSemana()&&minhaDiariaSemana().paid?'Paga ✓':'Falta receber '+dinheiro(totalSemanaAux)}</b></div>
+      <p class="pequeno-txt">Quem define o valor da diária e da hora extra são os Patrões e o administrador. Você lança suas horas extras aqui embaixo; o gerente de produção verifica com ✓. Salário e bônus de costureiro não aparecem para auxiliar.</p></div>
+      ${htmlCardHoraExtraAuxiliar()}
+      <div class="card"><h2>📋 Produção da semana</h2>
+      <div class="linha total"><span>Total de peças que está fazendo</span><span>${totalSemana().toLocaleString('pt-BR')} peças</span></div>
+      ${cortes.length?cortes.map(c=>`<div class="linha"><span>${iconeStatusQuadro(c)} ${htmlNomeCorte(c)}<br><span class="sub">${ROTULO_STATUS[statusDoCorte(c)]} · ${esc(posicaoFilaCorte(c))}</span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
         :'<p>Nenhum corte nesta semana ainda.</p>'}
-      <p class="pequeno-txt">Sua diária/semana é separada do pagamento por corte e tem caixinha própria para os Patrões pagarem você.</p></div>`;
-    ligarTipoPagamento('auxTipo');$('btnAuxSalvar').onclick=salvarDiario;return;
+      <p class="pequeno-txt">O Quadro completo fica na aba Quadro, só com peças, sem valor em dinheiro.</p></div>`;
+    return;
   }
   const porPeca=ajustes.pay_type==='peca';
   let html=`<h2 class="titulo-pagina">Quanto vou receber</h2>
@@ -8548,6 +8938,7 @@ function desenharCostureiro(){
       <div class="linha"><span>Diária/semana</span><b>${minhaDiariaSemana()&&minhaDiariaSemana().paid?'Paga ✓ recebido '+dinheiro(valorMinhaDiariaSemana()):'Falta receber '+dinheiro(valorMinhaDiariaSemana())}</b></div>`;
   }
   html+='</div>';
+  if(ehGerente()&&!ehAuxiliar())html+=htmlAuxiliaresGerente(); // v109
   if(porPeca||ehGerente()){
     const cardBonusPadrao=(ehGerente()&&!ehDono())?`<div class="card"><h2>Bônus padrão</h2>
       <p class="pequeno-txt">Valor que todo corte novo já recebe. Gerente de produção e administrador mudam aqui, na aba Costureiro.</p>

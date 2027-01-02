@@ -933,7 +933,7 @@ async function buscarDadosDono(req) {
     })),
     usuarios_configuracao: (Array.isArray(usuarios) ? usuarios : []).slice(0, 80).map(u => ({
       nome: String(u.full_name || '').slice(0, 80), status: u.status,
-      categoria: String(u.email || '').toLowerCase() === OWNER_EMAIL ? 'Administrador' : (u.category || 'sem categoria'), termos_aceitos: !!u.termos_aceitos
+      categoria: String(u.email || '').toLowerCase() === OWNER_EMAIL ? 'Administrador' : (u.category || 'sem categoria'), termos_aceitos: !!u.termos_aceitos, conta_teste: !!u.is_test // v110: só contexto do João
     })),
     resumo_usuarios: (() => {
       const lista = Array.isArray(usuarios) ? usuarios : [];

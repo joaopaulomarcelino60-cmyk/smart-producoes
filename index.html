@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-112">
+<meta name="app-version" content="2026-12-30-113">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-112">
+<link rel="manifest" href="manifest.json?v=2026-12-30-113">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -871,6 +871,11 @@ details.corte-card[open ] .corte-detalhe{animation:menuNasce .24s ease both;tran
 .codigo-corte{opacity:.58;font-size:.72em;font-weight:600;letter-spacing:.02em;white-space:nowrap}
 .quadro .codigo-corte{opacity:.66}
 .quadro-limpo-aguardando{grid-column:1/-1;width:100%;text-align:left;cursor:pointer;font:inherit}
+/* v113: AGORA/PRÓXIMO são botões inteiros para o corte. */
+button.quadro-limpo-corte{width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;appearance:none;-webkit-appearance:none;transition:transform .16s ease,box-shadow .16s ease}
+button.quadro-limpo-corte:active{transform:scale(.98)}
+button.quadro-limpo-corte:focus-visible{outline:3px solid #b35c14;outline-offset:2px}
+.quadro-limpo-abrir{margin-top:8px;color:#a64b00;font-size:14px;font-weight:900}
 .aguardando-item{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fffaf2;
  border:1px solid #e8c9a8;border-radius:16px;padding:12px;margin-top:12px}
 .aguardando-item .capa-corte{width:64px;height:64px;border-radius:14px}
@@ -7712,6 +7717,21 @@ window.apagarCorteOutraSemana=async id=>{
 };
 
 // ---------- Quadro ----------
+// v113: AGORA/PRÓXIMO levam direto ao corte pelo id (Parte 1/2 e posição
+// da fila corretas). Quem edita (administrador/gerente/Patrões, regra
+// podeEditarCortes) cai na configuração completa na Notinha, card aberto;
+// costureiro/auxiliar veem o detalhe permitido, sem editar.
+window.abrirCorteDoCardQuadro=id=>{
+  const c=cortes.find(x=>x.id===id);
+  if(!c)return toast('Não achei esse corte agora. Atualize a página.');
+  if(!podeEditarCortes())return abrirDetalheCorteNovo(id);
+  irParaAba('notinha');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const card=document.querySelector(`details.corte-card[data-corte-id="${CSS.escape(id)}"]`);
+    if(card){card.open=true;card.scrollIntoView({behavior:'smooth',block:'start'});}
+    else abrirDetalheCorteNovo(id);
+  }));
+};
 function desenharQuadroLimpo(){
   const el=$('quadroLimpo');if(!el)return;
   const d=dadosMetaSemana(),meta=d.meta,total=d.total;
@@ -7723,9 +7743,12 @@ function desenharQuadroLimpo(){
       <div class="quadro-limpo-nome">${vazio}</div></div>`;
     const c=lista[0],pecas=pecasSelecionadas(c.id);
     const mais=lista.length>1?` · mais ${lista.length-1} corte${lista.length===2?'':'s'}`:'';
-    return `<div class="quadro-limpo-card"><div class="quadro-limpo-rotulo">${rotulo}</div>
+    // v113 (João): card inteiro clicável, direto para configuração/detalhe
+    // daquele corte (Parte/fila pelo id), sem procurar no Quadro.
+    return `<button type="button" class="quadro-limpo-card quadro-limpo-corte" onclick="abrirCorteDoCardQuadro('${c.id}')" aria-label="Abrir ${esc(c.title||'corte')}"><div class="quadro-limpo-rotulo">${rotulo}</div>
       <div class="quadro-limpo-nome">${iconeStatusQuadro(c)} ${htmlNomeCorte(c)} ${seloSugeridoPatrao(c)}</div>
-      <div class="quadro-limpo-sub">${pecas.toLocaleString('pt-BR')} peças selecionadas${mais}</div></div>`;
+      <div class="quadro-limpo-sub">${pecas.toLocaleString('pt-BR')} peças selecionadas${mais}</div>
+      <div class="quadro-limpo-abrir">Toque para abrir o corte ›</div></button>`;
   };
   el.innerHTML=`<div class="quadro-limpo">
     <div class="quadro-limpo-card quadro-limpo-meta">

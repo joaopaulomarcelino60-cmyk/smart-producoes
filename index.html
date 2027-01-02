@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-106">
+<meta name="app-version" content="2026-12-30-107">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-106">
+<link rel="manifest" href="manifest.json?v=2026-12-30-107">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -122,6 +122,21 @@ nav#abas button.sel{color:#ffb25e}
 .posicao-fila-opcoes button{width:100%;text-align:left;border:2px solid #e8b57e;background:#fff;color:#7a3503;border-radius:14px;padding:11px 12px;font-weight:800;line-height:1.35;cursor:pointer}
 .posicao-fila-opcoes button.sel{background:linear-gradient(135deg,#e8821e,#a64b00);color:#fff;border-color:#a64b00}
 .chat-ia-lancar .posicao-fila-opcoes{max-height:240px}
+/* v107: modelos já usados como botões no tema, tocar em vez de digitar. */
+/* v107: caixinhas de modelos salvos no tema jeans/laranja. */
+.modelos-sugeridos{display:flex;flex-wrap:wrap;gap:9px;margin:9px 0 5px}
+.modelos-sugeridos button{flex:1 1 42%;min-height:50px;padding:12px 13px;border-radius:15px;
+ border:2px solid #7aa7c7;outline:2px dashed rgba(232,130,30,.55);outline-offset:-6px;
+ background:linear-gradient(160deg,#eef6fd,#dceefb);color:#173f63;
+ font-weight:900;font-size:16px;line-height:1.2;cursor:pointer;overflow-wrap:anywhere;
+ box-shadow:0 3px 9px rgba(23,63,99,.16)}
+.modelos-sugeridos button:active{transform:scale(.97)}
+.modelos-sugeridos button.sel{background:linear-gradient(135deg,#e8821e,#a64b00);
+ border-color:#7a3503;outline-color:rgba(255,255,255,.85);color:#fff;
+ box-shadow:0 5px 14px rgba(166,75,0,.35)}
+.modelos-sugeridos button.sel::before{content:'✓ '}
+.chat-ia-lancar .modelos-sugeridos button{min-height:52px}
+.previa-titulo-corte{margin-top:8px;font-weight:800;color:var(--azul)}
 .quadro .q-status{display:block;font-size:12px;opacity:.85}
 .escolha.status-corte button{padding:10px 6px;font-size:14px}
 .ordem-corte{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -827,6 +842,10 @@ details.corte-card[open ] .corte-detalhe{animation:menuNasce .24s ease both;tran
 .hist-cortes{display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center}
 .hist-corte-item{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .hist-corte-item .capa-corte{width:36px;height:36px;border-radius:10px;font-size:17px}
+/* v107: modelo em destaque, código apagado tipo Discord. */
+.nome-modelo-corte{font-weight:900}
+.codigo-corte{opacity:.58;font-size:.72em;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.quadro .codigo-corte{opacity:.66}
 .quadro-limpo-aguardando{grid-column:1/-1;width:100%;text-align:left;cursor:pointer;font:inherit}
 .aguardando-item{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fffaf2;
  border:1px solid #e8c9a8;border-radius:16px;padding:12px;margin-top:12px}
@@ -2026,7 +2045,13 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
            Notinha, antes do formulário detalhado longo. -->
       <div class="meta-topo oculto" id="metaTopo"></div>
         <div class="card oculto" id="lancarDetalhes" style="margin-top:18px">
-        <label>Nome do corte</label><input type="text" id="corteTitulo" placeholder="Ex.: Calça skinny azul">
+        <label for="corteIdentificador">Identificador da notinha</label>
+        <input type="text" id="corteIdentificador" maxlength="60" placeholder="Número ou nome no topo da notinha — confira e corrija">
+        <label for="corteModelo">Nome do modelo</label>
+        <input type="text" id="corteModelo" maxlength="80" placeholder="Ex.: Calça flare, Calça tradicional, Colete Joker">
+        <p class="pequeno-txt">Qual é o modelo deste corte? Toque num modelo já usado ou digite um novo. Nada é escolhido sozinho.</p>
+        <div class="modelos-sugeridos" id="modelosSugeridosLanc" role="group" aria-label="Modelos salvos — toque para escolher"></div>
+        <p class="previa-titulo-corte" id="previaTituloLancamento"></p>
         <label>Data da notinha</label><input type="date" id="corteData">
         <label>Foto da notinha (fica guardada atrás do botão Ver foto)</label>
         <div class="foto-tema">
@@ -2468,6 +2493,7 @@ let meuPixCnpj=null, meuPixConhecido=false, _avisoPixUltimoMostradoEm=0;
 let notificacoes=[], notificacoesDisponiveis=true; const _notifMetaPedidas=new Set(); let _notifSemanaPedida='';
 let filtroQuadro='semana';
 let cortesTodas=[],pacotesTodas=[],historicoModo='semanas',historicoSelecionado='';
+let modelosCatalogo=[]; // v107: catálogo persistente de modelos da equipe
 let decisoesVirada=[]; // v99: Sim/Não da virada gravados no banco
 let valorPecaSalvo=false;
 let metaTamanhoSel=null, ultimoExcluido=null, canal=null;
@@ -3030,7 +3056,7 @@ async function abrirDetalheCorteNovo(idDireto,opcoes={}){
   const quandoConcluiu=corte.finished_photo_at
     ?new Date(corte.finished_photo_at).toLocaleString('pt-BR'):'';
   modal(`<div class="detalhe-corte-novo${popupPatroes?' popup-concluido-patroes':''}">
-    <h2>${popupPatroes?'✅ Corte concluído: ':concluido?'✅ ':''}${esc(corte.title)} ${seloStatus(corte)} ${seloSugeridoPatrao(corte)}</h2>
+    <h2>${popupPatroes?'✅ Corte concluído: ':concluido?'✅ ':''}${htmlNomeCorte(corte)} ${seloStatus(corte)} ${seloSugeridoPatrao(corte)}</h2>
     ${popupPatroes&&opcoes.restantes?`<p class="pequeno-txt">Depois deste há mais ${opcoes.restantes} corte${opcoes.restantes===1?'':'s'} concluído${opcoes.restantes===1?'':'s'} para conferir, um por vez.</p>`:''}
     <p style="margin-top:8px">${esc(rotuloSemanaCorte(semanaCorte))} · ${total.toLocaleString('pt-BR')} peças no total da notinha</p>
     ${concluido?`<div class="aviso"><b>Corte concluído e Finalizado.</b>
@@ -3320,7 +3346,7 @@ window.abrirAguardandoConferencia=async()=>{
       return `<div class="aguardando-item" data-aguardando-item="${c.id}">
         ${htmlCapaCorte(c)}
         <div class="aguardando-item-corpo">
-          <b>${esc(c.title)}</b> ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br>
+          <b>${htmlNomeCorte(c)}</b> ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br>
           <span class="sub">Concluído por <b>${esc(quem)}</b>${quando?' em '+esc(quando):''}</span>
           <div><b>${fazer.toLocaleString('pt-BR')} peças selecionadas</b>${fazer!==total?' de '+total.toLocaleString('pt-BR')+' no total da notinha':''}</div>
           ${listaPacotesPorTamanho(selecionados)}
@@ -4036,7 +4062,9 @@ async function lerNotinhaIA(arquivos,progresso){
   const pacotes=(r.pacotes||[]).map(p=>({size:p.tamanho,qty:p.pecas}))
     .filter(p=>TAMANHOS.includes(p.size)&&p.qty>0);
   if(!pacotes.length)throw new Error('A Smart Jeans não identificou pacotes nessa foto.');
-  if(r.titulo_sugerido&&!$('corteTitulo').value.trim())$('corteTitulo').value=r.titulo_sugerido;
+  const idLido=r.identificador_notinha||r.titulo_sugerido;
+  if(idLido&&!$('corteIdentificador').value.trim())$('corteIdentificador').value=idLido;
+  atualizarPreviaTituloLancamento();
   if(r.data&&!$('corteData').value)$('corteData').value=r.data;
   $('linhasPacotes').innerHTML='';
   pacotes.forEach(p=>addLinhaPacote(p.size,p.qty));atualizarTotalLanc();
@@ -4645,7 +4673,8 @@ async function lerNotinha(entrada){
         melhor.texto+='\n--- foto '+(f+1)+' ---\n'+(data&&data.text||'');
       }catch(e){melhor.avisos.push('Foto '+(f+1)+' não deu para ler; complete na mão se faltar pacote.');}
     }
-    if(melhor.titulo&&!$('corteTitulo').value.trim())$('corteTitulo').value=melhor.titulo;
+    if(melhor.titulo&&!$('corteIdentificador').value.trim())$('corteIdentificador').value=melhor.titulo;
+    atualizarPreviaTituloLancamento();
     if(melhor.data&&!$('corteData').value)$('corteData').value=melhor.data;
     const lidos=melhor.pacotes,avisos=melhor.avisos;
     const detalhe=melhor.texto?`<details><summary>Ver o que o aplicativo leu</summary><pre>${esc(melhor.texto)}</pre></details>`:'';
@@ -4924,7 +4953,7 @@ async function iniciar(){
 // Usuários/sugestões do administrador e lista de destinatários só carregam ao abrir
 // a aba. Renderização: só a aba ativa; as outras marcam suja e desenham ao abrir.
 const CAMPOS_SEMANA='id,year,month,week_no,goal,closed,locked,close_choice,close_decided_by,close_decided_at,closed_at,created_at';
-const CAMPOS_CORTE='id,week_id,title,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id';
+const CAMPOS_CORTE='id,week_id,title,note_identifier,model_name,model_sequence,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id';
 let perfisCache={},_dadosDonoSujos=true,_equipeRecadoSuja=true,_autoresRecadoSujos=true;
 let _dadosDonoEm=0,_equipeRecadoEm=0,_autoresRecadoEm=0;
 function paginaAtivaNome(){
@@ -5037,12 +5066,12 @@ async function carregarTudo(silencioso){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
     }else semana=await garantirSemana();
     const consultar=async()=>{
-      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc]=await Promise.all([
+      let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
         sb.from('packages').select('id,cut_id,size,qty,selected').order('created_at',{ascending:false}).limit(20000), // v98: teto generoso; semana atual é a mais nova
-        sb.from('cuts').select('id,week_id,title,status,ordem,created_at,cut_date,created_by,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id').order('created_at',{ascending:false}).limit(3000), // v98/v103/v106 capa
+        sb.from('cuts').select('id,week_id,title,note_identifier,model_name,model_sequence,status,ordem,created_at,cut_date,created_by,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id').order('created_at',{ascending:false}).limit(3000), // v98/v103/v106 capa
         ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at').order('updated_at',{ascending:false}).limit(3000), // v98
         sb.from('messages').select('id,author_id,text,kind,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
         sb.from('private_settings').select('user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,updated_at').eq('user_id',eu.id).maybeSingle(),
@@ -5076,7 +5105,10 @@ async function carregarTudo(silencioso){
           ?sb.from('cut_completion_acknowledgements')
             .select('cut_id,user_id,acknowledged_at')
             .order('acknowledged_at',{ascending:true}).limit(3000)
-          :Promise.resolve({data:[]})
+          :Promise.resolve({data:[]}),
+        // v107: catálogo salvo de modelos; sem SQL ainda, usa os cortes.
+        sb.from('cut_models').select('name,name_key,uses,last_used_at,created_at')
+          .order('uses',{ascending:false}).limit(200)
       ]);
       if(c.error){ // sem SQL v103 (ou banco antigo): tenta sem origem, depois lista básica
         c=await sb.from('cuts').select('id,week_id,title,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date,finished_photo_at,finished_by')
@@ -5093,9 +5125,9 @@ async function carregarTudo(silencioso){
         sw=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at')
           .order('year',{ascending:false}).order('month',{ascending:false}).order('week_no',{ascending:false}).limit(160);
       }
-      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc];
+      return[c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl];
     };
-    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc]=await consultar();
+    let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
     const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
@@ -5103,7 +5135,7 @@ async function carregarTudo(silencioso){
       // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
       semana=semanaReal;
       try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
-      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc]=await consultar();
+      [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl]=await consultar();
       semanasTodas=sw.data||[];
     }else if(semanaReal)semana=semanaReal;
     else if(!semana.goal)semana=await garantirSemana();
@@ -5121,6 +5153,7 @@ async function carregarTudo(silencioso){
     });
     const comFotoProntoTodas=new Set(((cfpt&&cfpt.data)||[]).map(x=>x.id));
     cortesTodas=(ct.data||[]).map(x=>({...x,tem_foto_pronto:comFotoProntoTodas.has(x.id)}));
+    modelosCatalogo=(mdl&&!mdl.error&&mdl.data)||[];
     pacotesTodas=(p.data||[]).sort((a,b)=>a.size-b.size); // v98: consulta traz os mais novos; tela mostra por tamanho
     gerentesSugestao=((gm&&gm.data)||[]).filter(x=>x.id!==eu.id);
     const ids=new Set(cortes.map(x=>x.id));
@@ -5285,6 +5318,165 @@ const ordemDoCorte=c=>Number.isFinite(Number(c&&c.ordem))&&c.ordem!==null&&c.ord
 const ordenarCortes=lista=>[...lista].sort((a,b)=>ordemDoCorte(a)-ordemDoCorte(b)
   ||String(a.created_at||'').localeCompare(String(b.created_at||''))
   ||String(a.id).localeCompare(String(b.id)));
+
+// v107: identificador da notinha (número ou nome do topo, editável) +
+// nome do modelo (sempre perguntado) + sequência do modelo na semana.
+// Ex.: Calça flare · 2146 · JAN1-001 (modelo forte, código apagado na tela).
+// A sequência final quem gera é o servidor,
+// com trava, para lançamento simultâneo não duplicar; aqui é só previsão.
+function limparParteNomeCorte(v){return String(v||'').replace(/\s+/g,' ').trim();}
+function chaveModeloCorte(v){
+  return limparParteNomeCorte(v).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function codigoSemanaCorte(info){
+  if(!info)return '';
+  const ano=Number(info.year),mes=Number(info.month),semanaNo=Number(info.week_no);
+  if(!(ano>=2024&&ano<=2100&&mes>=1&&mes<=12&&semanaNo>=1&&semanaNo<=5))return '';
+  const meses=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+  const primeiro=new Date(Date.UTC(ano,mes-1,1,12));
+  const diaSemana=primeiro.getUTCDay()===0?7:primeiro.getUTCDay();
+  const segundaDia=1+((8-diaSemana)%7)+(semanaNo-1)*7;
+  const segunda=new Date(Date.UTC(ano,mes-1,segundaDia,12));
+  if(segunda.getUTCMonth()!==mes-1)return '';
+  const sabado=new Date(segunda.getTime()+5*86400000);
+  return meses[segunda.getUTCMonth()]
+    +(sabado.getUTCMonth()!==segunda.getUTCMonth()?meses[sabado.getUTCMonth()]:'')
+    +semanaNo;
+}
+function codigoCompletoCorte(identificador,sequencia,infoSemana){
+  const id=limparParteNomeCorte(identificador);
+  const seq=Number(sequencia)>0?String(Math.trunc(Number(sequencia))).padStart(3,'0'):'';
+  const semana=codigoSemanaCorte(infoSemana);
+  const codigoSemanaSeq=seq?(semana?semana+'-'+seq:seq):'';
+  return [id&&chaveModeloCorte(id)!==chaveModeloCorte(codigoSemanaSeq)?id:'',
+    codigoSemanaSeq].filter(Boolean).join(' · ');
+}
+function tituloCompostoCorte(identificador,modelo,sequencia,infoSemana){
+  let id=limparParteNomeCorte(identificador),mod=limparParteNomeCorte(modelo);
+  const seq=Number(sequencia)>0?String(Math.trunc(Number(sequencia))).padStart(3,'0'):'';
+  const semana=codigoSemanaCorte(infoSemana);
+  const codigoSeq=seq?(semana?semana+'-'+seq:seq):'';
+  const escRe=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  // Tira código/identificador/modelo repetidos do texto digitado/lido.
+  if(mod){
+    mod=mod.replace(/\s*[·—-]\s*[A-Z]{3}(?:[A-Z]{3})?[1-5]-\d{3}$/i,'').trim();
+    if(seq)mod=mod.replace(new RegExp('\\s'+seq+'$'),'').trim();
+    if(codigoSeq)mod=mod.replace(new RegExp('\\s*[·—-]\\s*'+escRe(codigoSeq)+'$','i'),'').trim();
+  }
+  if(mod&&mod.includes('·')){
+    const partes=mod.split(/\s*·\s*/).filter(Boolean)
+      .filter(x=>chaveModeloCorte(x)!==chaveModeloCorte(codigoSeq)&&x!==seq);
+    if(partes.length>1&&chaveModeloCorte(partes[0])===chaveModeloCorte(id)){
+      id=partes[1];mod=partes[0];
+    }else if(partes.length>1&&chaveModeloCorte(partes[1])===chaveModeloCorte(id)){
+      mod=partes[0];
+    }
+  }
+  if(id&&mod){
+    if(new RegExp('^'+escRe(id)+'\\s*[—·-]\\s*','i').test(mod))
+      mod=mod.replace(new RegExp('^'+escRe(id)+'\\s*[—·-]\\s*','i'),'').trim();
+    if(new RegExp('\\s*[—·-]\\s*'+escRe(mod)+'$','i').test(id))
+      id=id.replace(new RegExp('\\s*[—·-]\\s*'+escRe(mod)+'$','i'),'').trim();
+    if(chaveModeloCorte(id)===chaveModeloCorte(mod))id='';
+    if(codigoSeq&&chaveModeloCorte(id)===chaveModeloCorte(codigoSeq))id='';
+  }
+  const codigo=codigoCompletoCorte(id,sequencia,infoSemana);
+  const titulo=mod?(mod+(codigo?' · '+codigo:''))
+    :(codigo||id);
+  return titulo.slice(0,120).trim();
+}
+function htmlNomeCorte(c){
+  if(!c)return '';
+  const modelo=limparParteNomeCorte(c.model_name);
+  if(!modelo)return esc(c.title||'');
+  const info=(typeof semanasTodas!=='undefined'?semanasTodas:[])
+    .find(w=>w.id===c.week_id)||null;
+  // Código gravado no título manda: Parte 2 na semana seguinte mantém
+  // o código da Parte 1, sem recalcular pela semana dela.
+  const m=String(c.title||'').match(/\b([A-Z]{3}(?:[A-Z]{3})?[1-5]-\d{3})\b/);
+  let codigo=m?[limparParteNomeCorte(c.note_identifier),m[1]].filter(Boolean).join(' · ')
+    :codigoCompletoCorte(c.note_identifier,c.model_sequence,info);
+  const parte=String(c.title||'')
+    .match(/\s*—\s*(Parte\s+\d+\s+do corte(?:\s*·\s*para\s+\d{2}\/\d{2})?)$/i);
+  return `<span class="nome-modelo-corte">${esc(modelo)}</span>`
+    +(parte?' — '+esc(parte[1]):'')
+    +(codigo?` <span class="codigo-corte">${esc(codigo)}</span>`:'');
+}
+function modelosJaUsados(){
+  const mapa=new Map();
+  // Catálogo salvo primeiro: modelo continua existindo mesmo se o
+  // corte que o cadastrou for apagado.
+  (typeof modelosCatalogo!=='undefined'?modelosCatalogo:[]).forEach(m=>{
+    const nome=limparParteNomeCorte(m&&m.name);
+    if(!nome)return;
+    mapa.set(chaveModeloCorte(nome),{nome,catalogo:true,
+      vezes:Math.max(1,Number(m.uses)||1),
+      ultimo:String(m.last_used_at||m.created_at||'')});
+  });
+  [...(typeof cortesTodas!=='undefined'?cortesTodas:[]),
+   ...(typeof cortes!=='undefined'?cortes:[])].forEach(c=>{
+    const nome=limparParteNomeCorte(c&&c.model_name);
+    if(!nome)return;
+    const chave=chaveModeloCorte(nome),quando=String(c.created_at||'');
+    const atual=mapa.get(chave)||{nome,vezes:0,ultimo:''};
+    if(!atual.catalogo)atual.vezes++;if(quando>=atual.ultimo)atual.ultimo=quando;
+    mapa.set(chave,atual);
+  });
+  return [...mapa.values()]
+    .sort((a,b)=>b.vezes-a.vezes||b.ultimo.localeCompare(a.ultimo))
+    .slice(0,12);
+}
+function nomeModeloCanonico(modelo){
+  const chave=chaveModeloCorte(modelo);
+  const salvo=modelosJaUsados().find(m=>chaveModeloCorte(m.nome)===chave);
+  return salvo?salvo.nome:limparParteNomeCorte(modelo);
+}
+function montarBotoesModelo(box,campo,aoEscolher){
+  if(!box||!campo)return;
+  const modelos=modelosJaUsados();
+  box.innerHTML='';
+  if(!modelos.length){
+    box.innerHTML='<span class="pequeno-txt">Ainda não há modelo usado para sugerir. Digite o nome do modelo.</span>';
+    return;
+  }
+  modelos.forEach(m=>{
+    const b=document.createElement('button');b.type='button';b.textContent=m.nome;
+    const marcar=()=>{
+      const sel=chaveModeloCorte(campo.value)===chaveModeloCorte(m.nome);
+      b.classList.toggle('sel',sel);b.setAttribute('aria-pressed',String(sel));
+    };
+    marcar();
+    b.onclick=()=>{campo.value=m.nome;
+      box.querySelectorAll('button').forEach(x=>{x.classList.remove('sel');x.setAttribute('aria-pressed','false');});
+      marcar();campo.dispatchEvent(new Event('input',{bubbles:true}));
+      if(aoEscolher)aoEscolher(m.nome);};
+    campo.addEventListener('input',marcar);
+    box.appendChild(b);
+  });
+}
+function proximaSequenciaModelo(modelo,infoSemana){
+  const chave=chaveModeloCorte(modelo);
+  if(!chave||!infoSemana)return null;
+  const semanaAlvo=(typeof semanasTodas!=='undefined'?semanasTodas:[])
+    .find(w=>w.year===infoSemana.year&&w.month===infoSemana.month&&w.week_no===infoSemana.week_no);
+  if(!semanaAlvo)return 1;
+  let maior=0;const grupos=new Set();
+  [...(typeof cortesTodas!=='undefined'?cortesTodas:[])].forEach(c=>{
+    if(c.week_id!==semanaAlvo.id||chaveModeloCorte(c.model_name)!==chave)return;
+    const grupo=c.part_group_id||c.id;
+    if(grupos.has(grupo))return;grupos.add(grupo);
+    maior=Math.max(maior,Number(c.model_sequence)||grupos.size);
+  });
+  return maior+1;
+}
+function atualizarPreviaTituloLancamento(){
+  const el=$('previaTituloLancamento');if(!el)return;
+  const modelo=nomeModeloCanonico($('corteModelo')?$('corteModelo').value:'');
+  const seq=proximaSequenciaModelo(modelo,semanaDestinoLancamento||semanaAtual());
+  const titulo=tituloCompostoCorte($('corteIdentificador')?$('corteIdentificador').value:'',modelo,seq,semanaDestinoLancamento||semanaAtual());
+  el.textContent=titulo?('Nome do corte: '+titulo+(seq?' (número previsto; o servidor confirma ao lançar)':'')):'';
+}
 async function proximaOrdem(weekId){
   if(weekId===semana.id&&cortes.length)
     return Math.max(...cortes.map(c=>Number.isFinite(ordemDoCorte(c))?ordemDoCorte(c):0))+1000;
@@ -5303,9 +5495,10 @@ async function inserirCorte(dados){
     if(/status/i.test(msg))delete sem.status;
     if(/photos_data/i.test(msg))delete sem.photos_data;
     if(/cut_date/i.test(msg))delete sem.cut_date;
-    if(/suggested_/i.test(msg)){delete sem.suggested_queue_position;delete sem.suggested_by_patroes;delete sem.suggested_by_name;delete sem.part_group_id;}
+    if(/suggested_/i.test(msg)){delete sem.suggested_queue_position;delete sem.suggested_by_patroes;delete sem.suggested_by_name;delete sem.part_group_id;delete sem.note_identifier;delete sem.model_name;delete sem.model_sequence;}
     if(/part_group_id/i.test(msg))delete sem.part_group_id;
-    if(!/ordem|status|photos_data|cut_date|suggested_/i.test(msg)){delete sem.ordem;delete sem.status;delete sem.photos_data;delete sem.cut_date;delete sem.suggested_queue_position;delete sem.suggested_by_patroes;delete sem.suggested_by_name;delete sem.part_group_id;}
+    if(/note_identifier|model_name|model_sequence/i.test(msg)){delete sem.note_identifier;delete sem.model_name;delete sem.model_sequence;}
+    if(!/ordem|status|photos_data|cut_date|suggested_/i.test(msg)){delete sem.ordem;delete sem.status;delete sem.photos_data;delete sem.cut_date;delete sem.suggested_queue_position;delete sem.suggested_by_patroes;delete sem.suggested_by_name;delete sem.part_group_id;delete sem.note_identifier;delete sem.model_name;delete sem.model_sequence;}
     r=await sb.from('cuts').insert(sem).select().single();
     if(r.error&&('ordem' in sem||'status' in sem)&&/column|schema cache/i.test(r.error.message||'')){
       delete sem.ordem;delete sem.status;delete sem.photos_data;delete sem.cut_date;delete sem.suggested_queue_position;delete sem.suggested_by_patroes;delete sem.suggested_by_name;delete sem.part_group_id;
@@ -6048,7 +6241,7 @@ function desenharSugestoesPacotes(){
       ${lista.length?lista.map(c=>{
         const travado=corteTravadoPago(c);
         return `<div class="sugestao-recebida" data-sugestao-corte="${c.id}">
-        <h3 style="color:#7a3d05">${esc(c.title)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</h3>
+        <h3 style="color:#7a3d05">${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</h3>
         <div class="sub">${esc(rotuloSemanaCorte(c))}${posicaoFilaCorte(c)?' · '+esc(posicaoFilaCorte(c)):''}</div>
         ${htmlAvisoTravaPago(c)}
         ${travado?'<p class="pequeno-txt"><b>Corte pago/travado:</b> para sugerir mudança de pacote, desbloqueie primeiro em Funções do patrão. O corte continua visível aqui.</p>':`
@@ -6232,7 +6425,7 @@ $('btnAtualizarTopo').onclick=()=>{carregarTudo();toast('Atualizando…');};
 function abrirLancar(){$('lancarDetalhes').classList.remove('oculto');}
 $('btnTirarFoto').onclick=()=>{abrirLancar();$('corteCamera').click();};
 $('btnVariasGaleria').onclick=()=>{abrirLancar();$('corteFoto').click();};
-$('btnLancarMao').onclick=()=>{abrirLancar();$('corteTitulo').focus();};
+$('btnLancarMao').onclick=()=>{abrirLancar();$('corteIdentificador').focus();};
 $('corteCamera').addEventListener('change',e=>{
   if(!e.target.files.length)return;
   try{const dt=new DataTransfer();[...e.target.files].forEach(f=>dt.items.add(f));
@@ -6369,7 +6562,7 @@ function montarSemanaDestino(){
     semanaDestinoLancamento={...opcoes[+b.dataset.semanaDestino]};
     posicaoFilaPatroesEscolhida=false;posicaoFilaPatroesSel=null;
     box.querySelectorAll('button').forEach(x=>{const sel=x===b;x.classList.toggle('sel',sel);x.setAttribute('aria-pressed',String(sel));});
-    montarPosicaoFilaPatroes();
+    montarPosicaoFilaPatroes();atualizarPreviaTituloLancamento();
   });
 }
 function montarLancar(){
@@ -6406,6 +6599,13 @@ function montarLancar(){
     };
   });
   montarPosicaoFilaPatroes();
+  montarBotoesModelo($('modelosSugeridosLanc'),$('corteModelo'));
+  ['corteIdentificador','corteModelo'].forEach(id=>{
+    const campo=$(id);
+    if(campo&&!campo.dataset.previaV107){campo.dataset.previaV107='1';
+      campo.addEventListener('input',atualizarPreviaTituloLancamento);}
+  });
+  atualizarPreviaTituloLancamento();
   $('linhasPacotes').innerHTML='';addLinhaPacote();addLinhaPacote();
   $('metaTamanhos').innerHTML=TAMANHOS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('');
   $('metaTamanhos').querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -6438,11 +6638,15 @@ $('btnSelTodosLanc').onclick=()=>{[...$('linhasPacotes').children].forEach(d=>d.
 $('btnSelNenhumLanc').onclick=()=>{[...$('linhasPacotes').children].forEach(d=>d.querySelector('.vai-fazer').checked=false);atualizarTotalLanc();};
 $('btnLancar').onclick=async()=>{
   if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção nem Patrões. Essa função está desabilitada por enquanto. Obrigado.');
-  const titulo=$('corteTitulo').value.trim();
+  const identificador=limparParteNomeCorte($('corteIdentificador').value);
+  const modelo=nomeModeloCanonico($('corteModelo').value);
+  const titulo=tituloCompostoCorte(identificador,modelo,
+    proximaSequenciaModelo(modelo,semanaDestinoLancamento||semanaAtual()),
+    semanaDestinoLancamento||semanaAtual());
   const linhas=[...$('linhasPacotes').children].map(d=>({size:+d.dataset.tamanho,qty:+d.querySelector('.qtd').value,
       selected:d.querySelector('.vai-fazer')?d.querySelector('.vai-fazer').checked:true}))
     .filter(l=>l.size&&l.qty>0);
-  if(!titulo)return $('lancarMsg').innerHTML='<div class="erro">Escreva o nome do corte.</div>';
+  if(!modelo){$('corteModelo').focus();return $('lancarMsg').innerHTML='<div class="erro">Qual é o nome do modelo? Toque num modelo já usado ou digite um novo.</div>';}
   if(!linhas.length)return $('lancarMsg').innerHTML='<div class="erro">Escolha o tamanho e a quantidade de pelo menos um pacote.</div>';
   const foto=fotosCorte[0]||null;
   $('btnLancar').disabled=true;$('lancarMsg').innerHTML='<div class="aviso">Lançando…</div>';
@@ -6457,7 +6661,7 @@ $('btnLancar').onclick=async()=>{
   const patroesLancando=ehPatroes();
   if(!patroesLancando&&statusLancamento==='finalizado'){$('btnLancar').disabled=false;
     return bloqueioPop('Finalizado só pelo botão Corte pronto, com foto do corte concluído obrigatória. Lance em Em andamento ou Próximo da fila e conclua depois. Obrigado.');}
-  const {data:corte,error}=await inserirCorte({week_id:semanaDestino.id,title:titulo,photo_data:foto,
+  const {data:corte,error}=await inserirCorte({week_id:semanaDestino.id,title:titulo,note_identifier:identificador||null,model_name:modelo,photo_data:foto,
     photos_data:fotosCorte.length?JSON.stringify(fotosCorte):null,cut_date:$('corteData').value||null,
     target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
     status:patroesLancando?'proximo':statusLancamento,
@@ -6469,11 +6673,11 @@ $('btnLancar').onclick=async()=>{
   const rb=await sb.from('cut_bonus').insert({cut_id:corte.id,bonus_per_piece:bonusPadrao.valor||0,people:bonusPadrao.pessoas||6});
   if(rb.error){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">Corte e pacotes entraram, mas o bônus padrão não salvou: ${esc(traduzErro(rb.error.message))}</div>`;}
   $('btnLancar').disabled=false;$('lancarMsg').innerHTML='';
-  $('corteTitulo').value='';$('corteData').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
+  $('corteIdentificador').value='';$('corteModelo').value='';$('corteData').value='';limparFotoCorte();$('corteMeta').value='';montarLancar();
   modal(patroesLancando
-    ?`<h2>Corte sugerido</h2><p style="margin-top:8px">“${esc(titulo)}” entrou como <b>sugestão do patrão</b> em <b>Próximo da fila</b> na <b>${rotuloSemanaInfo(semanaDestino,true)}</b>, na posição escolhida. O gerente de produção organiza quando vai para Em andamento.</p>
+    ?`<h2>Corte sugerido</h2><p style="margin-top:8px">“${esc(corte.title||titulo)}” entrou como <b>sugestão do patrão</b> em <b>Próximo da fila</b> na <b>${rotuloSemanaInfo(semanaDestino,true)}</b>, na posição escolhida. O gerente de produção organiza quando vai para Em andamento.</p>
     <div class="acoes"><button class="btn sec" id="mDesfazer">Desfazer sugestão</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`
-    :`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(titulo)}” entrou na <b>${rotuloSemanaInfo(semanaDestino,true)}</b> e já aparece para toda a equipe.</p>
+    :`<h2>Corte lançado</h2><p style="margin-top:8px">“${esc(corte.title||titulo)}” entrou na <b>${rotuloSemanaInfo(semanaDestino,true)}</b> e já aparece para toda a equipe.</p>
     <div class="acoes"><button class="btn sec" id="mDesfazer">Desfazer lançamento</button><button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazer').onclick=async()=>{await sb.from('cuts').delete().eq('id',corte.id);fecharModal();carregarTudo(true);};
   carregarTudo(true);
@@ -6496,7 +6700,7 @@ function desenharCortesFuturos(){
       const w=semanasTodas.find(x=>x.id===c.week_id);
       const ps=pacotesTodas.filter(p=>p.cut_id===c.id);
       const sel=ps.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0),tot=ps.reduce((a,p)=>a+p.qty,0);
-      return `<div class="corte-futuro"><h3>${esc(c.title)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</h3><div class="sub">${esc(rotuloSemanaCorte(c))}${posicaoFilaCorte(c)?' · '+esc(posicaoFilaCorte(c)):''}</div>${htmlAvisoTravaPago(c)}
+      return `<div class="corte-futuro"><h3>${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</h3><div class="sub">${esc(rotuloSemanaCorte(c))}${posicaoFilaCorte(c)?' · '+esc(posicaoFilaCorte(c)):''}</div>${htmlAvisoTravaPago(c)}
         <div>${rotuloSemanaInfo(w,true)}${w.locked?' · travada':''}</div>
         <div class="pequeno-txt">${sel.toLocaleString('pt-BR')} selecionadas de ${tot.toLocaleString('pt-BR')} peças · ${ps.length} pacote(s)</div>
         <div class="acoes"><button class="btn verde" type="button" ${corteTravadoPago(c)?'disabled':''} onclick="trazerCorteParaSemanaAtual('${c.id}')">${corteTravadoPago(c)?'🔒 Pago/travado':'Trazer para a semana atual'}</button>
@@ -6555,7 +6759,7 @@ window.editarCorte=async id=>{
   if(corteLocal&&bloqueioCortePago(corteLocal,'Editar nome e pacotes'))return;
   modal('<h2>Editar corte</h2><p style="margin-top:8px">Carregando corte e pacotes…</p>');
   const [rc,rp]=await Promise.all([
-    sb.from('cuts').select('id,week_id,title,status,suggested_by_patroes,suggested_by_name').eq('id',id).maybeSingle(),
+    sb.from('cuts').select('id,week_id,title,note_identifier,model_name,model_sequence,status,suggested_by_patroes,suggested_by_name').eq('id',id).maybeSingle(),
     sb.from('packages').select('id,cut_id,size,qty,selected').eq('cut_id',id).order('size')]);
   if(rc.error||!rc.data){modal('<h2>Editar corte</h2><p style="margin-top:8px">Não consegui carregar esse corte agora.</p><div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>');return;}
   const corte=rc.data,pacotesCorte=rp.data||[];
@@ -6566,8 +6770,15 @@ window.editarCorte=async id=>{
   }
   modal(`<h2>Editar corte</h2>${corteLocal?htmlAvisoTravaPago(corteLocal):''}
     <p class="pequeno-txt" style="margin-top:6px">${semanaCorte?rotuloSemanaInfo(semanaCorte,true)+' · ':''}${ROTULO_STATUS[statusDoCorte(corte)]} ${seloSugeridoPatrao(corte)}. Desmarcar a caixinha não apaga o pacote; ele só vira resto.</p>
-    <label for="editarTitulo">Nome ou código do corte</label>
+    <label for="editarIdentificador">Identificador da notinha</label>
+    <input type="text" id="editarIdentificador" maxlength="60" value="${esc(corte.note_identifier||'')}" placeholder="Número ou nome no topo da notinha">
+    <label for="editarModelo">Nome do modelo</label>
+    <input type="text" id="editarModelo" maxlength="80" value="${esc(corte.model_name||'')}" placeholder="Modelo novo? Escreva aqui — ex.: Calça flare">
+    <div class="modelos-sugeridos" id="modelosSugeridosEditar" role="group" aria-label="Modelos salvos — toque para escolher"></div>
+    ${!corte.note_identifier&&!corte.model_name?`<label for="editarTitulo">Nome atual do corte (corte antigo)</label>
     <input type="text" id="editarTitulo" maxlength="120" value="${esc(corte.title)}" placeholder="Ex.: bermuda">
+    <p class="pequeno-txt">Corte antigo sem identificador/modelo: se deixar os dois campos acima vazios, o nome continua como está. Preenchendo, o nome passa a modelo em destaque com identificador e código da semana apagados.</p>`:''}
+    <p class="previa-titulo-corte" id="previaTituloEditar"></p>
     <div id="editarPacotes">${pacotesCorte.map(linhaEditarPacote).join('')}</div>
     <button class="btn bloco sec" id="btnAddPacoteEditar" type="button">+ Adicionar pacote</button>
     <p class="pequeno-txt" id="editarResumo" style="margin-top:12px"></p>
@@ -6575,24 +6786,53 @@ window.editarCorte=async id=>{
     <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Cancelar</button>
     <button class="btn verde" id="btnSalvarEditarCorte" type="button">Salvar corte</button></div>`);
   ligarLinhasEditarCorte();
+  montarBotoesModelo($('modelosSugeridosEditar'),$('editarModelo'));
+  const previaEditar=()=>{
+    const el=$('previaTituloEditar');if(!el)return;
+    const modelo=nomeModeloCanonico($('editarModelo').value);
+    const mesmoModelo=chaveModeloCorte(modelo)===chaveModeloCorte(corte.model_name||'');
+    const seq=modelo?(mesmoModelo&&corte.model_sequence?corte.model_sequence
+      :proximaSequenciaModelo(modelo,semanaCorte||semanaAtual())):null;
+    const titulo=tituloCompostoCorte($('editarIdentificador').value,modelo,seq,semanaCorte||semanaAtual())
+      ||($('editarTitulo')?$('editarTitulo').value.trim():'');
+    el.textContent=titulo?('Nome do corte: '+titulo+(modelo&&!mesmoModelo?' (número previsto; o servidor confirma ao salvar)':'')):'';
+  };
+  ['editarIdentificador','editarModelo','editarTitulo'].forEach(id=>{
+    const campo=$(id);if(campo)campo.addEventListener('input',previaEditar);});
+  previaEditar();
   $('btnAddPacoteEditar').onclick=()=>{
     $('editarPacotes').insertAdjacentHTML('beforeend',linhaEditarPacote(null));
     ligarLinhasEditarCorte();
   };
   $('btnSalvarEditarCorte').onclick=async()=>{
-    const titulo=$('editarTitulo').value.trim();
+    const identificador=limparParteNomeCorte($('editarIdentificador').value);
+    const modelo=nomeModeloCanonico($('editarModelo').value);
+    const tituloAntigo=$('editarTitulo')?$('editarTitulo').value.trim():'';
+    const titulo=(identificador||modelo)
+      ?tituloCompostoCorte(identificador,modelo,
+        chaveModeloCorte(modelo)===chaveModeloCorte(corte.model_name||'')
+          ?corte.model_sequence:proximaSequenciaModelo(modelo,semanaCorte||semanaAtual()),
+        semanaCorte||semanaAtual())
+      :tituloAntigo;
     const pacotes=[...$('editarPacotes').querySelectorAll('.editar-pacote')].map(d=>({
       id:d.dataset.pacoteId||null,size:+d.dataset.tamanho,
       qty:parseInt(d.querySelector('.qtd-editar').value,10),
       selected:d.querySelector('.sel-editar').checked}));
-    const erro=!titulo?'Escreva o nome ou código do corte.'
+    const erro=!titulo?'Escreva o identificador e o nome do modelo, ou mantenha o nome atual do corte antigo.'
       :!pacotes.length?'Deixe pelo menos um pacote. Para apagar o corte inteiro, use Remover corte.'
       :pacotes.some(x=>!TAMANHOS.includes(x.size))?'Escolha tamanho par de 34 a 48 em todos os pacotes.'
       :pacotes.some(x=>!(x.qty>=1&&x.qty<=100000))?'Quantidade de cada pacote precisa ser de 1 a 100000 peças.':'';
     if(erro){$('editarMsg').innerHTML='<div class="erro">'+esc(erro)+'</div>';return;}
     const btn=$('btnSalvarEditarCorte');btn.disabled=true;btn.textContent='Salvando…';
-    const {error}=await sb.rpc('update_cut_with_packages',
-      {p_cut_id:id,p_title:titulo,p_packages:pacotes});
+    let {error}=await sb.rpc('update_cut_with_packages',
+      {p_cut_id:id,p_title:titulo,p_packages:pacotes,
+       p_note_identifier:identificador||null,p_model_name:modelo||null});
+    if(error&&/update_cut_with_packages|function|schema cache/i.test(error.message||'')){
+      // Sem SQL v107 ainda: salva título composto pela função antiga.
+      const antiga=await sb.rpc('update_cut_with_packages',
+        {p_cut_id:id,p_title:titulo,p_packages:pacotes});
+      error=antiga.error;
+    }
     if(error){
       btn.disabled=false;btn.textContent='Salvar corte';
       $('editarMsg').innerHTML='<div class="erro">'+esc(/update_cut_with_packages|function|schema cache/i.test(error.message||'')
@@ -6624,7 +6864,7 @@ function desenharCortes(){
     const bCorte=bonus[c.id];const travadoPago=corteTravadoPago(c);
     const dataCorte=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');
     return `<details class="corte-card" data-corte-id="${c.id}"><summary><div class="corte-resumo">
-      <div class="nome">${esc(c.title)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</div>
+      <div class="nome">${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</div>
       <div class="sub">${dataCorte}${bCorte&&Number(bCorte.bonus_per_piece)>0?' · bônus '+dinheiro(bCorte.bonus_per_piece)+' por peça':''}</div></div>
       <div class="corte-total"><div class="num">${sel.toLocaleString('pt-BR')}</div><div class="un">peças</div></div>
       <span class="corte-seta">⌄</span></summary><div class="corte-detalhe">
@@ -6675,7 +6915,7 @@ window.iniciarCortePronto=(id,weekId)=>{
   const input=$('fotoCortePronto');input.value='';input.click();
 };
 function mostrarConfirmacaoCortePronto(corte){
-  modal(`<h2>Corte pronto? ${esc(corte.title)}</h2>
+  modal(`<h2>Corte pronto? ${htmlNomeCorte(corte)}</h2>
     <div class="aviso" style="margin-top:10px"><b>📷 Foto do corte concluído: item obrigatório ✓</b><br>
     Confira a foto do jeito que a equipe deixou o corte. Só toque em confirmar se estiver concluído.</div>
     <img loading="lazy" decoding="async" class="grande" src="${_fotoCortePronto}" alt="Foto do corte concluído" style="margin-top:10px">
@@ -6691,14 +6931,14 @@ $('fotoCortePronto').addEventListener('change',async e=>{
   const arquivo=e.target.files&&e.target.files[0];
   if(!arquivo||!_corteProntoId)return; // cancelar a câmera não conclui nada
   const corte=corteParaConcluir(_corteProntoId);if(!corte)return;
-  modal(`<h2>Corte pronto? ${esc(corte.title)}</h2><p style="margin-top:8px">Guardando a foto obrigatória do corte concluído…</p>`);
+  modal(`<h2>Corte pronto? ${htmlNomeCorte(corte)}</h2><p style="margin-top:8px">Guardando a foto obrigatória do corte concluído…</p>`);
   try{
     _fotoCortePronto=await comprimirFoto(arquivo,1400,620000);
     if(!_fotoCortePronto)throw new Error('sem foto');
     mostrarConfirmacaoCortePronto(corte);
   }catch(err){
     _fotoCortePronto=null;
-    modal(`<h2>Corte pronto? ${esc(corte.title)}</h2>
+    modal(`<h2>Corte pronto? ${htmlNomeCorte(corte)}</h2>
       <div class="aviso" style="margin-top:10px"><b>📷 Foto do corte concluído: item obrigatório</b><br>
       ${esc((err&&err.message)||'Essa foto não abriu aqui.')} Sem foto, o corte não conclui.</div>
       <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Ainda não</button>
@@ -6829,17 +7069,17 @@ async function buscarFotoCorte(id){
 window.verFoto=async id=>{
   const c=cortes.find(x=>x.id===id)||cortesTodas.find(x=>x.id===id)
     ||((window._cortesOutraSemana||{}).cs||[]).find(x=>x.id===id);if(!c)return;
-  modal(`<h2>${esc(c.title)}</h2><p style="margin-top:8px">Carregando a foto…</p>`);
+  modal(`<h2>${htmlNomeCorte(c)}</h2><p style="margin-top:8px">Carregando a foto…</p>`);
   try{
     const dados=await buscarFotoCorte(id);
     let fotos=[];try{fotos=JSON.parse(dados.photos_data||'[]');}catch(e){}
     if(!Array.isArray(fotos)||!fotos.length)fotos=dados.photo_data?[dados.photo_data]:[];
-    modal(`<h2>${esc(c.title)}</h2>`+(fotos.length
+    modal(`<h2>${htmlNomeCorte(c)}</h2>`+(fotos.length
       ?fotos.map((f,i)=>`<img loading="lazy" decoding="async" class="grande" src="${f}" alt="Foto ${i+1} da notinha" style="margin-top:8px">`).join('')
       :'<p style="margin-top:8px">Este corte não tem foto guardada.</p>')+
      `<div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
   }catch(e){
-    modal(`<h2>${esc(c.title)}</h2><p style="margin-top:8px">Não consegui carregar a foto agora. Confira a conexão e tente de novo.</p>
+    modal(`<h2>${htmlNomeCorte(c)}</h2><p style="margin-top:8px">Não consegui carregar a foto agora. Confira a conexão e tente de novo.</p>
       <div class="acoes"><button class="btn" onclick="fecharModal()">Fechar</button></div>`);
   }
 };
@@ -6903,7 +7143,7 @@ async function executarPassarResto(c,tit,naoSel,restoPecas,opcao,fmt){
     // Parte 1 e Parte 2 são um corte só: mesma foto da notinha nas duas.
     const fotoOriginal=await buscarFotoCorte(id);
     const grupoPartes=c.part_group_id||c.id;
-    const r=await inserirCorte({week_id:semanaDestino.id,title:tituloNovo,part_group_id:grupoPartes,photo_data:fotoOriginal.photo_data,
+    const r=await inserirCorte({week_id:semanaDestino.id,title:tituloNovo,note_identifier:c.note_identifier||null,model_name:c.model_name||null,model_sequence:c.model_sequence||null,part_group_id:grupoPartes,photo_data:fotoOriginal.photo_data,
       photos_data:fotoOriginal.photos_data,cut_date:c.cut_date||fotoOriginal.cut_date||null,
       target_qty:null,size_min:null,size_max:null,created_by:eu.id,status:'proximo',
       ordem:await proximaOrdem(semanaDestino.id)});
@@ -6974,7 +7214,7 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
   $('mDesfazerEx').onclick=async()=>{
     const statusRestaurado=ehPatroes()?'proximo'
       :(statusDoCorte(c)==='finalizado'?'andamento':statusDoCorte(c));
-    const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,photo_data:fotoOriginal.photo_data,
+    const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,note_identifier:c.note_identifier||null,model_name:c.model_name||null,model_sequence:c.model_sequence||null,part_group_id:c.part_group_id||null,photo_data:fotoOriginal.photo_data,
       photos_data:fotoOriginal.photos_data,cut_date:fotoOriginal.cut_date||c.cut_date||null,
       target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:eu.id,
       status:statusRestaurado,...(Number.isFinite(ordemDoCorte(c))?{ordem:c.ordem}:{}),
@@ -7047,7 +7287,7 @@ window.verCortesSemana=async weekId=>{
       const sel=meus.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
       const tot=meus.reduce((a,p)=>a+p.qty,0);
       const travadoPago=corteTravadoPago(c);
-      return `<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${esc(c.title)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span>
+      return `<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span>
         ${htmlAvisoTravaPago(c)}
         ${podeEditar?htmlBotoesStatusCorte(c,'mudarStatusCorteHistorico',w.id):''}
         </span></span>
@@ -7110,7 +7350,7 @@ function desenharQuadroLimpo(){
     const c=lista[0],pecas=pecasSelecionadas(c.id);
     const mais=lista.length>1?` · mais ${lista.length-1} corte${lista.length===2?'':'s'}`:'';
     return `<div class="quadro-limpo-card"><div class="quadro-limpo-rotulo">${rotulo}</div>
-      <div class="quadro-limpo-nome">${esc(c.title)} ${seloSugeridoPatrao(c)}</div>
+      <div class="quadro-limpo-nome">${htmlNomeCorte(c)} ${seloSugeridoPatrao(c)}</div>
       <div class="quadro-limpo-sub">${pecas.toLocaleString('pt-BR')} peças selecionadas${mais}</div></div>`;
   };
   el.innerHTML=`<div class="quadro-limpo">
@@ -7145,7 +7385,7 @@ function desenharQuadro(){
   }else if(cortes.length===1){
     const c=cortes[0],sel=pecasSelecionadas(c.id);
     centro=`<div class="q-centro"><span class="q-coracao">♡</span>
-      <div class="q-nome q-nome-com-capa">${htmlCapaCorte(c)}<span>${esc(c.title)}${corteSugeridoPatrao(c)?'<span class="q-status">💡 '+esc(textoSugeridoPatrao(c))+'</span>':''}</span></div>
+      <div class="q-nome q-nome-com-capa">${htmlCapaCorte(c)}<span>${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?'<span class="q-status">💡 '+esc(textoSugeridoPatrao(c))+'</span>':''}</span></div>
       <div class="q-total-num">${sel.toLocaleString('pt-BR')}</div>
       <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${sel.toLocaleString('pt-BR')} peças</span></div>
@@ -7158,7 +7398,7 @@ function desenharQuadro(){
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${total.toLocaleString('pt-BR')} peças</span></div>
       <div class="q-pre-sub">pré-total</div></div>`;
     linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
-      <span class="q-corte-nome">${htmlCapaCorte(c)}<span>${i+1}º · ${esc(c.title)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}${corteSugeridoPatrao(c)?' · 💡 '+esc(textoSugeridoPatrao(c)):''}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
+      <span class="q-corte-nome">${htmlCapaCorte(c)}<span>${i+1}º · ${htmlNomeCorte(c)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}${corteSugeridoPatrao(c)?' · 💡 '+esc(textoSugeridoPatrao(c)):''}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
       ||'<div class="q-linha">Sem cortes ainda</div>';
   }
   const pt=(ehAuxiliar()||ehPatroes())?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
@@ -7170,7 +7410,7 @@ function desenharQuadro(){
   const pagoEquipeSemana=podePatroes()?cortes.filter(cortePago)
     .reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0):0;
   $('resumoSemana').innerHTML=`<p class="resumo-txt">${total.toLocaleString('pt-BR')} peças em ${cortes.length} corte${cortes.length===1?'':'s'} nesta semana. Mande o resumo para quem você quiser no WhatsApp.</p>`
-    +cortes.map((c,i)=>`<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${i+1}º · ${esc(c.title)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
+    +cortes.map((c,i)=>`<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${i+1}º · ${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
     +`<div class="linha total"><span>Total</span><span>${total.toLocaleString('pt-BR')} peças</span></div>`
     +(resumoPag.porCorte?`<div class="linha"><span>Meu recebido dos cortes</span><b>${dinheiro(resumoPag.recebido)}</b></div>
       <div class="linha"><span>Meu falta receber dos cortes</span><b>${dinheiro(resumoPag.falta)}</b></div>`:'')
@@ -7377,7 +7617,7 @@ function desenharHistorico(){
         ${ehRecorde?'<div class="hist-detalhe"><b>Recorde da equipe no mês</b></div>':''}
         <div class="hist-detalhe">${estado}${w.locked?' · travada':''}${escolha}${w.goal?' · meta '+w.goal.toLocaleString('pt-BR'):''}</div>
         <div class="hist-detalhe">${ehPatroes()?'Já pago à equipe':'Meu recebido'}: <b>${dinheiro(w.recebido||0)}</b> · ${ehPatroes()?'Falta pagar':'Falta receber'}: <b>${dinheiro(w.falta||0)}</b></div>
-        <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>`<span class="hist-corte-item">${htmlCapaCorte(c)}<span>${esc(c.title)}${corteSugeridoPatrao(c)?' 💡 '+esc(textoSugeridoPatrao(c)):''} (${ehPatroes()
+        <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>`<span class="hist-corte-item">${htmlCapaCorte(c)}<span>${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?' 💡 '+esc(textoSugeridoPatrao(c)):''} (${ehPatroes()
           ?(cortePago(c)?'Equipe paga ✓':corteParcial(c)?'Pago parcial':'A receber')
           :(ajustes&&ajustes.pay_type==='peca'&&!ehAuxiliar()
             ?(meuPagoCorte(c)?'Você recebeu ✓':statusDoCorte(c)==='proximo'?'Próximo da fila · ainda não pagável':'Falta você receber')
@@ -7415,7 +7655,7 @@ function htmlPagamentoCortes(){
           ${marcado?'checked':''} ${pago||!pagavel?'disabled':''}
           onchange="alternarSelecaoPagamento('${c.id}',this.checked)"
           aria-label="${pago?'Equipe completa já paga: ':parcial?'Selecionar para pagar quem falta: ':pagavel?'Selecionar para pagar: ':'Ainda não pagável: '}${esc(c.title)}">
-        <div><div class="nome">${esc(c.title)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</div>
+        <div><div class="nome">${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</div>
         <div class="detalhe">${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças selecionadas
           ${podePatroes()?(total!==null?' · total da equipe <b>'+dinheiro(total)+'</b>'
             +(parcial?' · já recebido <b>'+dinheiro(recebidoEquipeDoCorte(c)||0)+'</b> · falta da equipe <b>'+dinheiro(faltaEquipeDoCorte(c)||0)+'</b>':'')
@@ -8095,7 +8335,7 @@ function htmlBonusPatroes(){
     <button class="btn bloco sec" type="button" onclick="salvarBonusPadrao(true)">Salvar e aplicar aos cortes liberados da semana</button>
     <p class="pequeno-txt">Aplicar a todos pula corte 🔒 pago/travado. Corte pago desbloqueado que receber bônus novo fica ⚠ conferir diferença.</p>
     ${cortes.map(c=>{const b=bonus[c.id]||{bonus_per_piece:0,people:6};
-      return `<div class="salario-pessoa"><div class="nome">${esc(c.title)} ${seloPagamento(c)}</div>${htmlAvisoTravaPago(c)}
+      return `<div class="salario-pessoa"><div class="nome">${htmlNomeCorte(c)} ${seloPagamento(c)}</div>${htmlAvisoTravaPago(c)}
       <label>Bônus por peça neste corte</label>
       <input type="number" step="0.01" min="0" id="bonus-${c.id}" value="${Number(b.bonus_per_piece).toFixed(2)}" ${corteTravadoPago(c)?'disabled':''}>
       <label>Total da equipe neste corte</label>
@@ -8199,7 +8439,7 @@ function desenharCostureiro(){
       <div class="linha"><span>Peças no mês</span><b>${pecasMes.toLocaleString('pt-BR')} peças</b></div></div>
       ${cortes.length?cortes.map(c=>{
         const ps=pacotesDoCorte(c.id);
-        return `<div class="card"><div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</div>
+        return `<div class="card"><div style="font-size:20px;font-weight:800;color:#2c3542">${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}</div>
         <div class="linha"><span>Pagamento</span><b>${esc(textoPagamentoCorte(c))}</b></div>
         <div class="linha"><span>Selecionado</span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>
         <div class="linha"><span>Total do corte</span><b>${pecasTotais(c.id).toLocaleString('pt-BR')} peças</b></div>
@@ -8224,7 +8464,7 @@ function desenharCostureiro(){
       <div class="linha"><span>Diária/semana</span><b>${minhaDiariaSemana()&&minhaDiariaSemana().paid?'Paga ✓ recebido '+dinheiro(valorMinhaDiariaSemana()):'Falta receber '+dinheiro(valorMinhaDiariaSemana())}</b></div>
       <p class="pequeno-txt">Só você vê esse valor. Os Patrões e o administrador veem e podem editar valores da equipe; se editarem o seu, o aviso aparece aqui e no sininho.</p></div>
       <div class="card"><h2>Pagamento dos cortes</h2>
-      ${cortes.length?cortes.map(c=>`<div class="linha"><span>${esc(c.title)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
+      ${cortes.length?cortes.map(c=>`<div class="linha"><span>${htmlNomeCorte(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
         :'<p>Nenhum corte nesta semana ainda.</p>'}
       <p class="pequeno-txt">Sua diária/semana é separada do pagamento por corte e tem caixinha própria para os Patrões pagarem você.</p></div>`;
     ligarTipoPagamento('auxTipo');$('btnAuxSalvar').onclick=salvarDiario;return;
@@ -8270,7 +8510,7 @@ function desenharCostureiro(){
       const dataC=c.cut_date?c.cut_date.split('-').reverse().join('/'):(c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):'');const travadoPago=corteTravadoPago(c);
       return `<div class="card">
       <div class="corte-cab"><div class="esq">
-        <div style="font-size:20px;font-weight:800;color:#2c3542">${esc(c.title)} ${seloPagamento(c)}</div>
+        <div style="font-size:20px;font-weight:800;color:#2c3542">${htmlNomeCorte(c)} ${seloPagamento(c)}</div>
         <div style="color:#5a6a7a;font-size:15px">${esc(textoPagamentoCorte(c))}${porPeca?' · meu valor neste corte: <b>'+dinheiro(g.preTotal)+'</b> '+(meuPagoCorte(c)?'(recebido ✓)':statusDoCorte(c)==='proximo'?'(próximo da fila, ainda não pagável)':'(falta receber)'):''}</div>
         <div style="color:#5a6a7a;font-size:16px">${dataC} · ${g.pecas.toLocaleString('pt-BR')} peças</div>${htmlAvisoTravaPago(c)}
       </div>${porPeca?`<div class="dir"><div class="rot">Pré-total deste corte</div><div class="val">${dinheiro(g.preTotal)}</div></div>`:''}</div>
@@ -8482,7 +8722,7 @@ function mostrarPopupVirada(incluirAtual=false){
       const travadoPago=corteTravadoPago(c);
       const ps=pacotesTodas.filter(p=>p.cut_id===c.id&&p.selected);
       const pecas=ps.reduce((a,p)=>a+Number(p.qty||0),0);
-      return `<div class="linha" style="align-items:flex-start"><span><b>${esc(c.title)}</b> ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br>
+      return `<div class="linha" style="align-items:flex-start"><span><b>${htmlNomeCorte(c)}</b> ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br>
         <span class="sub">${rotuloSemanaInfo(w,true)} → ${rotuloSemanaInfo(destino,true)} · ${pecas.toLocaleString('pt-BR')} peças selecionadas</span>
         ${travadoPago?'<br><span class="sub">🔒 Pago/travado: não move. Patrões ou o administrador precisam desbloquear antes; ou aperte Não para ficar.</span>':''}
         </span>
@@ -9212,7 +9452,7 @@ function candidatosNotinhaIA(pergunta){
   [...cortes,...cortesTodas].forEach(c=>{if(c&&c.id&&!mapa.has(c.id))mapa.set(c.id,c);});
   let lista=[...mapa.values()].map(c=>{
     const w=semanaInfoDoCorte(c);
-    const titulo=textoSemAcentoIA(c.title);
+    const titulo=textoSemAcentoIA([c.title,c.note_identifier,c.model_name].filter(Boolean).join(' '));
     let pontos=0,achouToken=false;
     if(titulo&&t.includes(titulo)){pontos+=100;achouToken=true;}
     for(const token of tokens){
@@ -9639,18 +9879,26 @@ function desativarCartaoLancarAnterior(){
   }
   cartaoLancarChatIA=null;
 }
-function mostrarOfertaLancarNotinhaIA(bolha,dados,fotos){
+function mostrarOfertaLancarNotinhaIA(bolha,dados,fotos,legenda){
   if(!podeEditarCortes()||!dados||!dados.parece_notinha||!dados.notinha)return;
   const acoes=document.createElement('div');acoes.className='chat-ia-acoes';
   const lancar=document.createElement('button');lancar.type='button';
   lancar.textContent=ehPatroes()?'💡 Sugerir esse corte':'🧾 Lançar essa notinha';
-  lancar.onclick=()=>{acoes.remove();mostrarCartaoLancarNotinhaIA(bolha,dados,fotos);};
+  lancar.onclick=()=>{acoes.remove();mostrarCartaoLancarNotinhaIA(bolha,dados,fotos,legenda);};
   const analisar=document.createElement('button');analisar.type='button';
   analisar.textContent='Só analisar';
   analisar.onclick=()=>{acoes.remove();bolhaIA(ehPatroes()?'Certo, só analisei. Nada foi sugerido nem guardado.':'Certo, só analisei. Nada foi lançado nem guardado.');};
   acoes.appendChild(lancar);acoes.appendChild(analisar);bolha.appendChild(acoes);rolarChatIA();
 }
-function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
+function modeloDaLegendaIA(legenda){
+  const texto=String(legenda||'');
+  const m=texto.match(/modelo\s*(?:é|eh|:)?\s*([^,.;\n]+)/i);
+  if(m)return limparParteNomeCorte(m[1]).slice(0,80);
+  const chave=chaveModeloCorte(texto);
+  const conhecido=modelosJaUsados().find(x=>chave.includes(chaveModeloCorte(x.nome)));
+  return conhecido?conhecido.nome:'';
+}
+function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos,legenda){
   if(!podeEditarCortes())return;
   desativarCartaoLancarAnterior();
   const n=dados.notinha||{};
@@ -9671,7 +9919,11 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
     +(patroes
       ?'<div class="ajuda">Eu sugiro que vocês façam este corte. Confira com o papel. Nada entra no sistema até tocar em <b>Sugerir este corte</b>. Ele entra em <b>Próximo da fila</b>, com selo de sugerido pelo patrão, e o gerente de produção organiza a vez. A foto fica guardada no corte.</div>'
       :'<div class="ajuda">Confira com o papel. Nada entra no sistema até tocar em <b>Lançar corte</b>. A foto fica guardada no corte.</div>')
-    +'<label>Nome do corte</label><input type="text" class="titulo" maxlength="120">'
+    +'<label>Identificador da notinha</label><input type="text" class="identificador" maxlength="60" placeholder="Número ou nome no topo da notinha — confira">'
+    +'<label>Nome do modelo</label><input type="text" class="modelo" maxlength="80" placeholder="Modelo novo? Escreva aqui — ex.: Calça flare">'
+    +'<div class="ajuda">Qual é o modelo deste corte? Toque num modelo já usado ou digite um novo. A Smart Jeans não escolhe o modelo sozinha.</div>'
+    +'<div class="modelos-sugeridos modelos-ia" role="group" aria-label="Modelos salvos — toque para escolher"></div>'
+    +'<p class="previa-titulo-corte previa-ia"></p>'
     +'<div class="grade2"><div><label>Data da notinha</label><input type="date" class="data"></div>'
     + '<div><label>Bônus por peça (R$)</label><input type="number" class="bonus" min="0" max="100" step="0.01"></div></div>'
     +'<label>Pessoas dividindo o bônus</label><input type="number" class="bonus-pessoas" min="1" max="10" step="1">'
@@ -9687,7 +9939,18 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
     +'<button type="button" class="sec cancelar">Cancelar</button></div>'
     +'<div class="total"></div><div class="duplicada"></div><div class="msg" role="status"></div>'
     +'<div class="acoes"><button type="button" class="lancar">'+(patroes?'Sugerir este corte':'Lançar corte')+'</button></div>';
-  cartao.querySelector('.titulo').value=n.titulo_sugerido||'';
+  cartao.querySelector('.identificador').value=n.identificador_notinha||n.titulo_sugerido||'';
+  cartao.querySelector('.modelo').value=modeloDaLegendaIA(legenda);
+  montarBotoesModelo(cartao.querySelector('.modelos-ia'),cartao.querySelector('.modelo'));
+  const previaIA=()=>{
+    const modelo=nomeModeloCanonico(cartao.querySelector('.modelo').value);
+    const seq=proximaSequenciaModelo(modelo,semanaSel);
+    const titulo=tituloCompostoCorte(cartao.querySelector('.identificador').value,modelo,seq,semanaSel);
+    cartao.querySelector('.previa-ia').textContent=titulo
+      ?('Nome do corte: '+titulo+(seq?' (número previsto; o servidor confirma ao lançar)':'')):'';
+  };
+  cartao.querySelector('.identificador').addEventListener('input',previaIA);
+  cartao.querySelector('.modelo').addEventListener('input',previaIA);
   cartao.querySelector('.data').value=n.data||'';
   cartao.querySelector('.bonus').value=Number(bonusPadrao.valor||0).toFixed(2);
   cartao.querySelector('.bonus-pessoas').value=Number(bonusPadrao.pessoas||6);
@@ -9698,7 +9961,7 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
     if(i===0)b.classList.add('sel');
     b.onclick=()=>{semanaSel={...info};posicaoEscolhida=false;posicaoSel=null;
       semanasEl.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));
-      montarPosicaoIA();};
+      montarPosicaoIA();previaIA();};
     semanasEl.appendChild(b);
   });
   const statusEl=cartao.querySelector('.status');
@@ -9723,7 +9986,7 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
       posicaoSel=posicao;posicaoEscolhida=true;montarPosicaoIA();
     });
   };
-  montarPosicaoIA();
+  montarPosicaoIA();previaIA();
   const pacotesEl=cartao.querySelector('.pacotes');
   const atualizarTotal=()=>{
     let sel=0,tot=0;
@@ -9772,19 +10035,22 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
   }
   cartao.querySelector('.lancar').onclick=async()=>{
     const msg=cartao.querySelector('.msg'),btn=cartao.querySelector('.lancar');
-    const titulo=cartao.querySelector('.titulo').value.trim();
+    const identificador=limparParteNomeCorte(cartao.querySelector('.identificador').value);
+    const modelo=nomeModeloCanonico(cartao.querySelector('.modelo').value);
+    const titulo=tituloCompostoCorte(identificador,modelo,
+      proximaSequenciaModelo(modelo,semanaSel),semanaSel);
     const pacotes=[...pacotesEl.querySelectorAll('.chat-ia-pacote')].map(l=>({
       size:Number(l.dataset.tamanho),qty:Number(l.querySelector('.qtd').value),
       selected:l.querySelector('.vai').checked
     })).filter(p=>TAMANHOS.includes(p.size)&&p.qty>0);
-    if(!titulo){msg.textContent='Escreva o nome do corte.';return;}
+    if(!modelo){msg.textContent='Qual é o nome do modelo? Toque num modelo já usado ou digite um novo.';cartao.querySelector('.modelo').focus();return;}
     if(!pacotes.length){msg.textContent='Confira pelo menos um pacote com tamanho par e peças.';return;}
     btn.disabled=true;msg.textContent=patroes?'Sugerindo corte e guardando a foto…':'Lançando corte e guardando a foto…';
     try{
       const guardadas=await prepararFotosGuardarChatIA(fotos);
       const hash=await hashFotosChatIA(fotos);
       const {data,error}=await sb.rpc('launch_cut_from_ai',{
-        p_launch_key:estado.launchKey,p_title:titulo,
+        p_launch_key:estado.launchKey,p_title:titulo,p_note_identifier:identificador||null,p_model_name:modelo,
         p_cut_date:cartao.querySelector('.data').value||null,
         p_week_year:semanaSel.year,p_week_month:semanaSel.month,p_week_no:semanaSel.week_no,
         p_status:patroes?'proximo':(statusSel==='finalizado'?'andamento':statusSel),p_queue_position:patroes?(posicaoSel||null):null,p_packages:pacotes,
@@ -9819,13 +10085,14 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
       }
       if(!r||!r.cut_id)throw new Error(patroes?'O servidor não confirmou a sugestão.':'O servidor não confirmou o lançamento.');
       estado.corteId=r.cut_id;cartao.dataset.lancado='1';
+      const tituloConfirmado=r.title||titulo;
       cartao.querySelectorAll('button,input').forEach(el=>el.disabled=true);
       msg.textContent=patroes
         ?(r.already_launched?'Essa sugestão já estava confirmada. ':'')
-          +'✅ Corte “'+titulo+'” sugerido na '+rotuloSemanaInfo(semanaSel,true)
+          +'✅ Corte “'+tituloConfirmado+'” sugerido na '+rotuloSemanaInfo(semanaSel,true)
           +' em Próximo da fila, na posição escolhida, com selo de sugerido pelo patrão e foto guardada. O gerente de produção organiza a vez.'
         :(r.already_launched?'Esse lançamento já estava confirmado. ':'')
-          +'✅ Corte “'+titulo+'” lançado na '+rotuloSemanaInfo(semanaSel,true)
+          +'✅ Corte “'+tituloConfirmado+'” lançado na '+rotuloSemanaInfo(semanaSel,true)
           +' com a foto guardada.';
       const acoes=document.createElement('div');acoes.className='acoes';
       const ver=document.createElement('button');ver.type='button';ver.textContent='Ver corte';
@@ -9847,7 +10114,7 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
       btn.disabled=false;
       const texto=String(e&&e.message||e||'');
       msg.textContent=/launch_cut_from_ai|function|schema cache/i.test(texto)
-        ?'Falta rodar o SQL v103 no Supabase para '+(patroes?'sugerir':'lançar')+' pela Smart Jeans. Nada foi '+(patroes?'sugerido':'lançado')+'.'
+        ?'Falta rodar o SQL v107 no Supabase para '+(patroes?'sugerir':'lançar')+' pela Smart Jeans. Nada foi '+(patroes?'sugerido':'lançado')+'.'
         :'Não consegui '+(patroes?'sugerir':'lançar')+': '+traduzErro(texto);
     }
   };
@@ -9882,8 +10149,8 @@ async function enviarChatIA(){
         virarRespostaIA(pensando,r.resposta||'Não consegui analisar essa foto agora. Tente outra foto, mais perto e com luz.');
         if(fotos.length&&r.parece_notinha&&r.notinha){
           if(podeEditarCortes()){
-            if(intencaoLancarNotinhaIA(pergunta))mostrarCartaoLancarNotinhaIA(pensando,r,fotos);
-            else mostrarOfertaLancarNotinhaIA(pensando,r,fotos);
+            if(intencaoLancarNotinhaIA(pergunta))mostrarCartaoLancarNotinhaIA(pensando,r,fotos,pergunta);
+            else mostrarOfertaLancarNotinhaIA(pensando,r,fotos,pergunta);
           }else if(intencaoLancarNotinhaIA(pergunta)){
             bolhaIA(ehAuxiliar()
               ?'Analisei a notinha para você. Auxiliar não lança corte pela Smart Jeans; peça ao gerente de produção lançar ou aos Patrões sugerirem.'

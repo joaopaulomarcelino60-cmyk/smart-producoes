@@ -844,3 +844,13 @@ Local, ainda NÃO publicada nesta nota. Ordem de publicação:
 - **Preservado:** termos uma vez só, sininho interno sem push, Patrões só sugerem Próximo da fila, foto de corte pronto obrigatória, modelo/identificador v107, Smart Jeans conversando v108, pagamento individual, Pix CNPJ, semana segunda–sábado, privacidade de salários.
 - **SQL/publicação:** rodar `sql-v109.sql` inteiro no Supabase e confirmar **Success** antes de publicar; depois publicar `index.html`, `api/ia.js`, README e `package.json`, sem testes/schema/SQL no GitHub, e confirmar Vercel Production Ready no mesmo link https://smart-producoes.vercel.app/. Versão de tela 2026-12-30-109.
 - **Teste no aparelho/equipe pendente:** auxiliar real vendo aba Auxiliar/setinha/subaba e os dois cortes com notinha; lançar hora extra dia a dia e semana toda; sábado meio/inteiro; gerente verificando com ✓ e edição derrubando; Patrões recebendo pop-up do valor (padrão e só dele), conferência com detalhe e pagamento somado; ícones ✓/⏳/(1/2)/(2/2) no Quadro; meta batida chegando no sininho dos Patrões uma vez só; Smart Jeans por cargo.
+
+
+## v110 — conta de teste do João + Quadro sem foto de capa (preparada, aguardando v109 no ar)
+
+- Conta de teste (ex. “João teste”, e-mail com marcelino70): João classifica em **Usuários** com o botão **🧪 Classificar como teste** (selo **🧪 Teste** só para ele). Ele troca a categoria dela e vê a interface daquela visão.
+- Fora da folha: não entra em pagamento individual, conferência, Funcionários dos Patrões nem divisão de bônus/falta. Equipe não vê a conta; só João e ela mesma.
+- Corte/recado lançado pela conta teste nasce marcado teste: só João e a própria conta veem, não conta meta nem folha, não avisa a equipe.
+- SQL `sql-v110.sql` marca automaticamente a conta certa só se houver exatamente uma correspondência (marcelino70 ou nome João teste); ambíguo, não marca.
+- Quadro negro/verde de giz, **Arial 14 (13 onde aperta), sem foto** (foto tirava o estilo do quadro). Foto do corte pronto só no **pop-up de quando o corte acaba (Patrões)** e no **histórico**: na lista, miniatura pequena ao lado; clicando no corte abre o **detalhe do corte** com a foto em tamanho médio no **carrossel corte pronto ↔ notinha** (arrasta para o lado, setinhas, pontinhos) — foto em tela cheia só clicando de novo, na foto (não aparece na cara ao clicar no corte). Ícones ✓/⏳/(1/2) continuam.
+- Publicar só depois da v109 confirmada no ar: SQL v110 uma vez (Success), depois index/api/README/package.

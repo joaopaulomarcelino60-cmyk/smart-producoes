@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-109">
+<meta name="app-version" content="2026-12-30-110">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-109">
+<link rel="manifest" href="manifest.json?v=2026-12-30-110">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -834,12 +834,38 @@ details.corte-card[open ] .corte-detalhe{animation:menuNasce .24s ease both;tran
  font-size:20px;box-shadow:0 3px 9px rgba(20,40,70,.18)}
 .capa-corte img{width:100%;height:100%;object-fit:cover;display:block}
 .capa-corte:active{transform:scale(.96)}
-.quadro .capa-corte{width:46px;height:46px;border-color:rgba(255,255,255,.85);background:rgba(255,255,255,.16)}
 .q-linha .q-corte-nome,.q-nome-com-capa,.linha .corte-com-capa{display:inline-flex;align-items:center;gap:9px;min-width:0}
 .q-nome-com-capa{justify-content:center;flex-wrap:wrap}
 .hist-cortes{display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center}
 .hist-corte-item{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .hist-corte-item .capa-corte{width:36px;height:36px;border-radius:10px;font-size:17px}
+/* v110: Quadro negro/verde de giz, Arial 14 (13 no apertado), sem foto. */
+.quadro{font-family:Arial,Helvetica,sans-serif;font-size:14px}
+.quadro .q-linha,.quadro .q-nome,.quadro .q-pre,.quadro .pt{font-family:Arial,Helvetica,sans-serif;font-size:14px}
+.quadro .q-status,.quadro .q-pre-sub,.quadro .codigo-corte{font-size:13px}
+.quadro .q-total-num{font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:900}
+.quadro .q-status-icone{font-size:14px}
+/* v110: carrossel do histórico — arrasta notinha <-> corte pronto. */
+.carrossel-hist{flex:none;width:138px}
+.carrossel-hist-trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;
+ scrollbar-width:none;border:2px solid #e0a05c;border-radius:14px;background:#fdf6ec;
+ box-shadow:0 3px 9px rgba(20,40,70,.16)}
+.carrossel-hist-trilho::-webkit-scrollbar{display:none}
+.carrossel-hist-slide{flex:0 0 100%;scroll-snap-align:start;padding:0;border:0;background:none;
+ cursor:pointer;font:inherit;color:#7a3d05}
+.carrossel-hist-slide img{width:100%;height:96px;object-fit:cover;display:block}
+.carrossel-hist-slide .rotulo-foto{display:block;font-size:12px;font-weight:900;padding:4px 2px}
+.carrossel-hist-nav{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.carrossel-hist-nav button{border:2px solid #e0a05c;background:#fff7ea;color:#7a3d05;
+ border-radius:999px;width:30px;height:30px;font-weight:900;cursor:pointer}
+.carrossel-hist-pontos{display:flex;gap:6px}
+.carrossel-hist-pontos i{width:8px;height:8px;border-radius:50%;background:#e8c9a8;display:block}
+.carrossel-hist-pontos i.sel{background:#d97706}
+.hist-corte-item{align-items:flex-start}
+.hist-corte-nome{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+/* v110 refino: detalhe do corte = foto média em carrossel; tela cheia só tocando na foto. */
+.carrossel-detalhe{width:min(330px,100%);margin:10px auto 0}
+.carrossel-detalhe .carrossel-hist-slide img{height:190px;object-fit:contain;background:#fdf6ec}
 /* v107: modelo em destaque, código apagado tipo Discord. */
 .nome-modelo-corte{font-weight:900}
 .codigo-corte{opacity:.58;font-size:.72em;font-weight:600;letter-spacing:.02em;white-space:nowrap}
@@ -2663,6 +2689,7 @@ const podeMudarMeta=()=>ehGerente()||podePatroes();
 const podeMandarRecado=()=>ehGerente()||podePatroes();
 const rotuloCategoria=c=>c==='gerente'?'Gerente de produção':c==='costureiro'?'Costureiro':c==='auxiliar'?'Auxiliar':c==='patroes'?'Patrões':'';
 const classeSeloCargo=(c,administrador)=>'cargo-selo cargo-selo-'+(administrador?'administrador':['gerente','costureiro','auxiliar','patroes'].includes(c)?c:'sem');
+const seloTesteHTML=u=>u&&u.is_test?'<span class="etiqueta pendente" title="Conta de teste do João: fora da folha, só ele vê">🧪 Teste</span>':''; // v110
 const seloCargoHTML=(c,administrador)=>`<span class="${classeSeloCargo(c,administrador)}">${esc(administrador?'Administrador':(rotuloCategoria(c)||'Aguardando categoria'))}</span>`;
 function atualizarConta(){if(!perfil)return;atualizarPixConta();const f=$('fotoAbaConta');if(f&&perfil.photo_data)f.src=perfil.photo_data;const n=$('contaNome');if(n)n.textContent=perfil.full_name||'';const e=$('contaEmail');if(e)e.textContent=perfil.email||(eu&&eu.email)||'';const c=$('contaCargo');if(c)c.textContent=ehDono()?'Administrador':(rotuloCategoria(perfil.category)||'Aguardando categoria');const t=$('contaTermos');if(t)t.textContent=termosAceitos()?'Termos aceitos ✓':'Ainda não aceitos';}
 function atualizarCheckTermos(){const el=$('termosTopo');if(el)el.classList.toggle('oculto',!termosAceitos());const t=$('contaTermos');if(t&&perfil)t.textContent=termosAceitos()?'Termos aceitos ✓':'Ainda não aceitos';}
@@ -3130,7 +3157,7 @@ async function abrirDetalheCorteNovo(idDireto,opcoes={}){
   const resto=restoPacs.reduce((soma,p)=>soma+Number(p.qty||0),0);
   const nestaSemana=semana&&corte.week_id===semana.id;
   const concluido=statusDoCorte(corte)==='finalizado';
-  let fotoPronto='',quemConcluiu='',agoraAndamento=[],conferenciasPatroes=[],erroConferencias=false,temFotoNotinha=false;
+  let fotoPronto='',quemConcluiu='',agoraAndamento=[],conferenciasPatroes=[],erroConferencias=false,temFotoNotinha=false,fotosDetalhe=null;
   if(concluido){
     const [rf,ra,rn1,rn2]=await Promise.all([
       sb.from('cuts').select('finished_photo_data,finished_ai_summary').eq('id',id).maybeSingle(),
@@ -3170,6 +3197,10 @@ async function abrirDetalheCorteNovo(idDireto,opcoes={}){
       }
     }catch(e){ conferenciasPatroes=[];erroConferencias=true; }
   }
+  if(concluido&&!popupPatroes){
+    try{fotosDetalhe=await buscarFotosCarrossel(id);}catch(e){fotosDetalhe=null;}
+    if(fotosDetalhe&&!fotosDetalhe.pronto&&fotoPronto)fotosDetalhe.pronto=fotoPronto;
+  }
   const conferenciaExistente=conferenciasPatroes[0]||null; // primeiro patrão vale para os dois
   if(popupPatroes&&(!ehPatroes()||!concluido||corte.finished_by===eu.id
       ||!fotoPronto||conferenciaExistente||erroConferencias)){
@@ -3203,7 +3234,8 @@ async function abrirDetalheCorteNovo(idDireto,opcoes={}){
       ${corteSugeridoPatrao(corte)?'<br>💡 '+esc(textoSugeridoPatrao(corte))+'.':''}
       ${agoraAndamento.length?'<br>Agora em <b>Em andamento</b>: '+agoraAndamento.map(x=>'“'+esc(x.title)+'”').join(', ')+'.':'<br>Nenhum próximo corte em Em andamento nesta semana.'}
       </div>
-      ${fotoPronto?`<img id="fotoCorteConcluidoDetalhe" loading="lazy" decoding="async" class="grande${popupPatroes?' foto-concluido-popup':''}" src="${fotoPronto}" alt="Foto do corte concluído" style="margin-top:10px">
+      ${!popupPatroes&&fotosDetalhe&&(fotosDetalhe.pronto||fotosDetalhe.notinha)?htmlCarrosselDetalhe(id,fotosDetalhe)
+      :fotoPronto?`<img id="fotoCorteConcluidoDetalhe" loading="lazy" decoding="async" class="grande${popupPatroes?' foto-concluido-popup':''}" src="${fotoPronto}" alt="Foto do corte concluído" style="margin-top:10px">
       <div class="acoes"><button class="btn sec" id="mAmpliarFotoConcluido" type="button">🔍 Ampliar foto do corte pronto</button>
       ${temFotoNotinha?`<button class="btn sec" type="button" onclick="verFotoNotinhaConcluido('${id}',${popupPatroes?'true':'false'})">📝 Ver foto da notinha</button>`:''}</div>
       ${temFotoNotinha?'':'<p class="pequeno-txt">Este corte não tem foto da notinha guardada.</p>'}`
@@ -3335,6 +3367,7 @@ function htmlCapaCorte(c){
     +(thumb?`<img loading="lazy" decoding="async" src="${thumb}" alt="">`:'📷')
     +'</button>';
 }
+
 function gerarMiniaturaFotoCorte(dataUrl){
   return new Promise(resolve=>{
     if(!dataUrl||typeof Image==='undefined')return resolve('');
@@ -3454,6 +3487,108 @@ window.abrirFotoCapaCorte=async id=>{
   };
 };
 
+// v110: carrossel do histórico — arrasta para um lado a notinha, para o
+// outro a foto do corte pronto. Quadro sem foto; pop-up mantém a foto.
+function htmlMiniaturaHistorico(c){
+  if(!(c.tem_foto_pronto||c.finished_photo_at))return '';
+  const thumb=c.finished_photo_thumb_data
+    ||(capasCorteCache.get(c.id)&&capasCorteCache.get(c.id).thumb)||'';
+  return `<button type="button" class="capa-corte" data-capa-corte="${c.id}" `
+    +`onclick="abrirDetalheCorteNovo('${c.id}')" `
+    +`aria-label="Abrir o corte ${esc(c.title||'')}" `
+    +`title="Abrir o corte">`
+    +(thumb?`<img loading="lazy" decoding="async" src="${thumb}" alt="">`:'📷')
+    +'</button>';
+}
+// v110 refino (João 13:50): clicar no corte/miniatura abre o DETALHE do
+// corte, com a foto em tamanho médio no carrossel notinha <-> corte
+// pronto. Foto em tela cheia só clicando de novo, na foto.
+function htmlCarrosselDetalhe(id,fotos){
+  const slides=[];
+  if(fotos&&fotos.pronto)slides.push({tipo:'pronto',rotulo:'✅ Corte pronto',foto:fotos.pronto});
+  if(fotos&&fotos.notinha)slides.push({tipo:'notinha',rotulo:'📝 Notinha',foto:fotos.notinha});
+  if(!slides.length)return '';
+  return `<div class="carrossel-hist carrossel-detalhe">
+    <div class="carrossel-hist-trilho" onscroll="atualizarPontosCarrossel(this)">
+    ${slides.map(sl=>`<button type="button" class="carrossel-hist-slide"
+      onclick="fotoTelaCheiaCarrossel(this,'${id}','${sl.tipo}')"
+      aria-label="${sl.rotulo}: tocar para abrir em tela cheia"><img loading="lazy" decoding="async" src="${sl.foto}" alt="${sl.rotulo}"><span class="rotulo-foto">${sl.rotulo} · tocar amplia</span></button>`).join('')}
+    </div>
+    ${slides.length>1?`<div class="carrossel-hist-nav">
+      <button type="button" aria-label="Foto anterior" onclick="moverCarrosselHistorico(this,-1)">‹</button>
+      <span class="carrossel-hist-pontos">${slides.map((sl,i)=>`<i class="${i===0?'sel':''}"></i>`).join('')}</span>
+      <button type="button" aria-label="Próxima foto" onclick="moverCarrosselHistorico(this,1)">›</button>
+    </div><p class="pequeno-txt">Arraste para o lado: corte pronto ↔ notinha.</p>`:''}
+  </div>`;
+}
+window.fotoTelaCheiaCarrossel=(btn,id,tipo)=>{
+  const img=btn&&btn.querySelector('img');
+  if(img&&img.requestFullscreen){
+    const r=img.requestFullscreen();
+    if(r&&r.catch)r.catch(()=>ampliarFotoCarrossel(id,tipo));
+  }else ampliarFotoCarrossel(id,tipo);
+};
+window.abrirCarrosselHistorico=async id=>abrirDetalheCorteNovo(id);
+window.atualizarPontosCarrossel=trilho=>{
+  const caixa=trilho.closest('.carrossel-hist');if(!caixa)return;
+  const i=Math.round(trilho.scrollLeft/Math.max(1,trilho.clientWidth));
+  caixa.querySelectorAll('.carrossel-hist-pontos i')
+    .forEach((p,j)=>p.classList.toggle('sel',j===i));
+};
+window.moverCarrosselHistorico=(btn,dir)=>{
+  const trilho=btn.closest('.carrossel-hist')
+    .querySelector('.carrossel-hist-trilho');
+  trilho.scrollBy({left:dir*trilho.clientWidth,behavior:'smooth'});
+};
+const fotosCarrosselCache=new Map();
+async function buscarFotosCarrossel(id){
+  if(fotosCarrosselCache.has(id))return fotosCarrosselCache.get(id);
+  const {data}=await sb.from('cuts')
+    .select('title,photo_data,photos_data,finished_photo_data')
+    .eq('id',id).maybeSingle();
+  let notinha=data&&data.photo_data||'';
+  if(!notinha&&data&&data.photos_data){
+    try{const arr=JSON.parse(data.photos_data);notinha=arr[0]||'';}catch(e){}
+  }
+  const item={title:data&&data.title||'',notinha,
+    pronto:data&&data.finished_photo_data||''};
+  fotosCarrosselCache.set(id,item);return item;
+}
+async function carregarCarrosselHistorico(caixa){
+  if(!caixa||caixa.dataset.carrosselCarregado)return;
+  caixa.dataset.carrosselCarregado='1';
+  const item=await buscarFotosCarrossel(caixa.dataset.carrosselHist);
+  caixa.querySelectorAll('[data-slide-foto]').forEach(btn=>{
+    const foto=item[btn.dataset.slideFoto];
+    const rotulo=btn.querySelector('.rotulo-foto');
+    if(foto)btn.innerHTML=`<img loading="lazy" decoding="async" src="${foto}" alt="">`
+      +(rotulo?rotulo.outerHTML:'');
+  });
+}
+function ligarCarrosseisHistorico(){
+  const caixas=[...document.querySelectorAll('[data-carrossel-hist]:not([data-carrossel-ligado])')];
+  caixas.forEach(cx=>{cx.dataset.carrosselLigado='1';
+    if(typeof IntersectionObserver==='undefined'){carregarCarrosselHistorico(cx);return;}
+    const obs=new IntersectionObserver(es=>es.forEach(e=>{
+      if(e.isIntersecting){obs.unobserve(e.target);carregarCarrosselHistorico(e.target);}
+    }),{rootMargin:'220px'});
+    obs.observe(cx);});
+}
+window.ampliarFotoCarrossel=async(id,tipo)=>{
+  const item=await buscarFotosCarrossel(id);
+  const foto=item[tipo];
+  if(!foto)return toast(tipo==='pronto'
+    ?'Este corte não tem foto do corte pronto salva.'
+    :'Este corte não tem foto da notinha salva.');
+  const rotulo=tipo==='pronto'?'✅ Corte pronto':'📝 Notinha';
+  modal(`<div class="detalhe-corte-novo"><h2>${rotulo}: ${esc(item.title)}</h2>
+    <img id="fotoCarrosselAmpliada" class="grande" src="${foto}" alt="${rotulo}" style="margin-top:10px">
+    <div class="acoes">
+      <button class="btn sec" type="button" onclick="ampliarFotoCarrossel('${id}','${tipo==='pronto'?'notinha':'pronto'}')">${tipo==='pronto'?'📝 Ver notinha':'✅ Ver corte pronto'}</button>
+      <button class="btn" type="button" onclick="fecharModal()">Fechar</button>
+    </div></div>`);
+};
+
 
 // v106: card Aguardando conferência (João, gerente e Patrões). Corte sai
 // da lista quando QUALQUER patrão confere; o outro não precisa marcar.
@@ -3483,7 +3618,6 @@ window.abrirAguardandoConferencia=async()=>{
         ?perfis[c.finished_by].full_name:'equipe';
       const quando=c.finished_photo_at?dataHoraBR(c.finished_photo_at):'';
       return `<div class="aguardando-item" data-aguardando-item="${c.id}">
-        ${htmlCapaCorte(c)}
         <div class="aguardando-item-corpo">
           <b>${htmlNomeCorte(c)}</b> ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br>
           <span class="sub">Concluído por <b>${esc(quem)}</b>${quando?' em '+esc(quando):''}</span>
@@ -5092,7 +5226,7 @@ async function iniciar(){
 // Usuários/sugestões do administrador e lista de destinatários só carregam ao abrir
 // a aba. Renderização: só a aba ativa; as outras marcam suja e desenham ao abrir.
 const CAMPOS_SEMANA='id,year,month,week_no,goal,closed,locked,close_choice,close_decided_by,close_decided_at,closed_at,created_at';
-const CAMPOS_CORTE='id,week_id,title,note_identifier,model_name,model_sequence,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id';
+const CAMPOS_CORTE='id,week_id,title,note_identifier,model_name,model_sequence,target_qty,size_min,size_max,status,ordem,created_by,created_at,cut_date,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id,is_test';
 let perfisCache={},_dadosDonoSujos=true,_equipeRecadoSuja=true,_autoresRecadoSujos=true;
 let _dadosDonoEm=0,_equipeRecadoEm=0,_autoresRecadoEm=0;
 function paginaAtivaNome(){
@@ -5210,7 +5344,7 @@ async function carregarTudo(silencioso){
         sb.from('cuts').select('id').eq('week_id',semana.id).not('photo_data','is',null),
         sb.from('cuts').select('id').eq('week_id',semana.id).not('finished_photo_data','is',null),
         sb.from('packages').select('id,cut_id,size,qty,selected').order('created_at',{ascending:false}).limit(20000), // v98: teto generoso; semana atual é a mais nova
-        sb.from('cuts').select('id,week_id,title,note_identifier,model_name,model_sequence,status,ordem,created_at,cut_date,created_by,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id').order('created_at',{ascending:false}).limit(3000), // v98/v103/v106 capa
+        sb.from('cuts').select('id,week_id,title,note_identifier,model_name,model_sequence,status,ordem,created_at,cut_date,created_by,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position,part_group_id,is_test').order('created_at',{ascending:false}).limit(3000), // v98/v103/v106 capa
         ehAuxiliar()?Promise.resolve({data:[]}):sb.from('cut_bonus').select('cut_id,bonus_per_piece,people,updated_at').order('updated_at',{ascending:false}).limit(3000), // v98
         sb.from('messages').select('id,author_id,text,kind,recipient_ids,created_at').order('created_at',{ascending:false}).limit(20),
         sb.from('private_settings').select('user_id,piece_value,pay_type,daily_value,weekly_value,piece_values,updated_at').eq('user_id',eu.id).maybeSingle(),
@@ -5710,17 +5844,17 @@ function nomesDestinatariosSugestao(x){
 }
 const pecasSelecionadas=id=>pacotesDoCorte(id).filter(p=>p.selected).reduce((s,p)=>s+p.qty,0);
 const pecasTotais=id=>pacotesDoCorte(id).reduce((s,p)=>s+p.qty,0);
-const totalSemana=()=>cortes.reduce((s,c)=>s+pecasSelecionadas(c.id),0);
+const totalSemana=()=>cortes.filter(c=>!c.is_test).reduce((s,c)=>s+pecasSelecionadas(c.id),0); // v110
 // Regra da meta (João): só corte em andamento ou finalizado/concluído conta.
 // Corte só lançado / próximo da fila não conta para bater a meta. Ganho e
 // histórico continuam com o cálculo de antes, sem esta trava.
-const corteContaMeta=c=>['andamento','finalizado'].includes(statusDoCorte(c));
+const corteContaMeta=c=>!c.is_test&&['andamento','finalizado'].includes(statusDoCorte(c)); // v110 teste fora da meta
 const totalMetaSemana=()=>cortes.filter(corteContaMeta).reduce((s,c)=>s+pecasSelecionadas(c.id),0);
 // v79 (João): finalizado é parte firme da meta; em andamento aparece em
 // azul listrado porque ainda não terminou. Progresso continua somando
 // andamento+finalizado, mas meta batida/confete só com finalizadas.
 // Próximo da fila continua fora.
-const pecasPorStatusSemana=st=>cortes.filter(c=>statusDoCorte(c)===st)
+const pecasPorStatusSemana=st=>cortes.filter(c=>!c.is_test&&statusDoCorte(c)===st) // v110
   .reduce((s,c)=>s+pecasSelecionadas(c.id),0);
 function dadosMetaSemana(){
   const finalizadas=pecasPorStatusSemana('finalizado');
@@ -7454,7 +7588,7 @@ window.verCortesSemana=async weekId=>{
       const sel=meus.filter(p=>p.selected).reduce((a,p)=>a+p.qty,0);
       const tot=meus.reduce((a,p)=>a+p.qty,0);
       const travadoPago=corteTravadoPago(c);
-      return `<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span>
+      return `<div class="linha"><span><span>${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${sel} selecionadas de ${tot} peças · ${meus.length} pacote(s)</span>
         ${htmlAvisoTravaPago(c)}
         ${podeEditar?htmlBotoesStatusCorte(c,'mudarStatusCorteHistorico',w.id):''}
         </span></span>
@@ -7552,7 +7686,7 @@ function desenharQuadro(){
   }else if(cortes.length===1){
     const c=cortes[0],sel=pecasSelecionadas(c.id);
     centro=`<div class="q-centro"><span class="q-coracao">♡</span>
-      <div class="q-nome q-nome-com-capa">${htmlCapaCorte(c)}<span>${iconeStatusQuadro(c)} ${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?'<span class="q-status">💡 '+esc(textoSugeridoPatrao(c))+'</span>':''}</span></div>
+      <div class="q-nome"><span>${iconeStatusQuadro(c)} ${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?'<span class="q-status">💡 '+esc(textoSugeridoPatrao(c))+'</span>':''}</span></div>
       <div class="q-total-num">${sel.toLocaleString('pt-BR')}</div>
       <div class="onda">∿∿∿∿∿∿∿∿∿∿</div>
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${sel.toLocaleString('pt-BR')} peças</span></div>
@@ -7565,7 +7699,7 @@ function desenharQuadro(){
       <div class="q-pre"><span class="p-verm">P</span> <span class="v-azul">${total.toLocaleString('pt-BR')} peças</span></div>
       <div class="q-pre-sub">pré-total</div></div>`;
     linhas=cortes.map((c,i)=>`<div class="q-linha" style="color:${CORES_GIZ[i%CORES_GIZ.length]}">
-      <span class="q-corte-nome">${htmlCapaCorte(c)}<span>${iconeStatusQuadro(c)} ${i+1}º · ${htmlNomeCorte(c)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}${corteSugeridoPatrao(c)?' · 💡 '+esc(textoSugeridoPatrao(c)):''}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
+      <span class="q-corte-nome"><span>${iconeStatusQuadro(c)} ${i+1}º · ${htmlNomeCorte(c)}<span class="q-status">${ROTULO_STATUS[statusDoCorte(c)]}${corteSugeridoPatrao(c)?' · 💡 '+esc(textoSugeridoPatrao(c)):''}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')}</b></div>`).join('')
       ||'<div class="q-linha">Sem cortes ainda</div>';
   }
   const pt=(ehAuxiliar()||ehPatroes())?'':`<div class="pt"><span><span class="p-verm">P</span> <span class="v-azul">${dinheiro(meuGanhoSemana())}</span></span>
@@ -7577,7 +7711,7 @@ function desenharQuadro(){
   const pagoEquipeSemana=podePatroes()?cortes.filter(cortePago)
     .reduce((a,c)=>a+(totalEquipeDoCorte(c)||0),0):0;
   $('resumoSemana').innerHTML=`<p class="resumo-txt">${total.toLocaleString('pt-BR')} peças em ${cortes.length} corte${cortes.length===1?'':'s'} nesta semana. Mande o resumo para quem você quiser no WhatsApp.</p>`
-    +cortes.map((c,i)=>`<div class="linha"><span class="corte-com-capa">${htmlCapaCorte(c)}<span>${iconeStatusQuadro(c)} ${i+1}º · ${htmlNomeCorte(c)} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
+    +cortes.map((c,i)=>`<div class="linha"><span><span>${iconeStatusQuadro(c)} ${i+1}º · ${htmlNomeCorte(c)} ${c.is_test?'<span class="etiqueta pendente">🧪 Teste</span>':''} ${seloStatus(c)} ${seloSugeridoPatrao(c)} ${seloPagamento(c)}<br><span class="sub">${esc(textoPagamentoCorte(c))}</span></span></span><b>${pecasSelecionadas(c.id).toLocaleString('pt-BR')} peças</b></div>`).join('')
     +`<div class="linha total"><span>Total</span><span>${total.toLocaleString('pt-BR')} peças</span></div>`
     +(resumoPag.porCorte?`<div class="linha"><span>Meu recebido dos cortes</span><b>${dinheiro(resumoPag.recebido)}</b></div>
       <div class="linha"><span>Meu falta receber dos cortes</span><b>${dinheiro(resumoPag.falta)}</b></div>`:'')
@@ -7784,11 +7918,11 @@ function desenharHistorico(){
         ${ehRecorde?'<div class="hist-detalhe"><b>Recorde da equipe no mês</b></div>':''}
         <div class="hist-detalhe">${estado}${w.locked?' · travada':''}${escolha}${w.goal?' · meta '+w.goal.toLocaleString('pt-BR'):''}</div>
         <div class="hist-detalhe">${ehPatroes()?'Já pago à equipe':'Meu recebido'}: <b>${dinheiro(w.recebido||0)}</b> · ${ehPatroes()?'Falta pagar':'Falta receber'}: <b>${dinheiro(w.falta||0)}</b></div>
-        <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>`<span class="hist-corte-item">${htmlCapaCorte(c)}<span>${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?' 💡 '+esc(textoSugeridoPatrao(c)):''} (${ehPatroes()
+        <div class="hist-cortes">${w.cortes.length?w.cortes.map(c=>`<span class="hist-corte-item">${htmlMiniaturaHistorico(c)}<button type="button" class="hist-corte-nome" onclick="abrirDetalheCorteNovo('${c.id}')">${htmlNomeCorte(c)}${corteSugeridoPatrao(c)?' 💡 '+esc(textoSugeridoPatrao(c)):''} (${ehPatroes()
           ?(cortePago(c)?'Equipe paga ✓':corteParcial(c)?'Pago parcial':'A receber')
           :(ajustes&&ajustes.pay_type==='peca'&&!ehAuxiliar()
             ?(meuPagoCorte(c)?'Você recebeu ✓':statusDoCorte(c)==='proximo'?'Próximo da fila · ainda não pagável':'Falta você receber')
-            :(cortePago(c)?'Pago ✓':'A receber'))})</span></span>`).join(''):'Nenhum corte lançado.'}</div>
+            :(cortePago(c)?'Pago ✓':'A receber'))})</button></span>`).join(''):'Nenhum corte lançado.'}</div>
         <button class="btn pequeno sec" style="margin-top:10px" onclick="verCortesSemana('${w.id}')">Ver cortes</button></div>`;
     }).join('');
     return `<div class="hist-mes"><div class="hist-mes-cab"><h3>${MESES[m.month-1]} ${m.year}</h3>
@@ -9279,7 +9413,7 @@ function desenharUsuarios(){
     <img loading="lazy" decoding="async" src="${u.photo_data}" alt="">
     <div style="flex:1"><div class="nome">${esc(u.full_name)}</div>
     <div class="sub">${esc(u.email)}</div>
-    <div>${seloCargoHTML(u.category,u.id===eu.id&&ehDono())}</div>
+    <div>${seloCargoHTML(u.category,u.id===eu.id&&ehDono())} ${seloTesteHTML(u)}</div>
     <span class="etiqueta ${u.status==='pending'?'pendente':u.status==='blocked'||u.status==='rejected'?'bloqueado':''}">${rotulo[u.status]}</span>
     ${u.termos_aceitos?'<span class="termos-check" title="Privacidade e regras de uso aceitas">Termos aceitos <span aria-hidden="true">✓</span></span>':''}
     <div style="margin-top:9px"><button class="btn pequeno btn-historico" type="button" onclick="abrirHistoricoPerfil('${u.id}')">🕘 Histórico desta pessoa</button></div>
@@ -9293,6 +9427,7 @@ function desenharUsuarios(){
       ${u.status==='blocked'
         ?`<button class="btn-desbloquear" onclick="mudarUsuario('${u.id}',{status:'approved'})">Desbloquear</button>`
         :`<button class="btn-bloquear" onclick="bloquearUsuario('${u.id}','${esc(u.full_name)}')">Bloquear</button>`}
+      <button class="${u.is_test?'sel':''}" onclick="alternarContaTeste('${u.id}',${u.is_test?'false':'true'})">${u.is_test?'🧪 Teste ligado — desligar':'🧪 Classificar como teste'}</button>
     </div>`:''}
     </div></div>`).join('')
     :'<p>'+(filtroUsuariosContas==='pending'?'Nenhuma conta aguardando aprovação agora.'
@@ -9513,6 +9648,17 @@ window.abrirAuditoria=async(pessoaId)=>{
   desenharAuditoria();
 };
 window.abrirHistoricoPerfil=id=>abrirAuditoria(id);
+window.alternarContaTeste=async(id,ligar)=>{ // v110: só João; fora da folha e só ele vê
+  if(!ehDono())return bloqueioPop('Só o administrador classifica conta de teste.');
+  const u=usuarios.find(x=>x.id===id);
+  if(!await confirmar(ligar?'Classificar como teste':'Desligar conta de teste',
+    (u?u.full_name:'Esta conta')+(ligar?' vira conta de teste: sai da folha de pagamento, some para a equipe e fica só para você testar trocando a categoria.':' volta a ser conta normal e entra na folha conforme a categoria.'),
+    ligar?'Classificar':'Desligar'))return;
+  const {error}=await sb.rpc('set_test_account',{p_user_id:id,p_is_test:!!ligar});
+  if(error)return toast(traduzErro(error.message));
+  toast(ligar?'Conta de teste ligada 🧪':'Conta de teste desligada');
+  _dadosDonoEm=0;carregarTudo(true);
+};
 window.mudarUsuario=async(id,campos)=>{
   if(!ehDono())return bloqueioPop('Você não é administrador do aplicativo. Muito obrigado.');
   const {error}=await sb.from('profiles').update(campos).eq('id',id);

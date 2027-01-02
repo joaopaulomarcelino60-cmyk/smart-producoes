@@ -301,6 +301,7 @@ function validarImagem(imagem) {
 const SCHEMA_NOTINHA = {
   type: 'object',
   properties: {
+    identificador_notinha: { type: 'string' },
     titulo_sugerido: { type: 'string' },
     data: { type: ['string', 'null'] },
     pacotes: {
@@ -351,6 +352,7 @@ const SCHEMA_AJUDA = {
     notinha: {
       type: ['object', 'null'],
       properties: {
+        identificador_notinha: { type: 'string' },
         titulo_sugerido: { type: 'string' },
         data: { type: ['string', 'null'] },
         pacotes: {
@@ -367,7 +369,7 @@ const SCHEMA_AJUDA = {
         texto_lido: { type: 'string' },
         avisos: { type: 'array', items: { type: 'string' } }
       },
-      required: ['titulo_sugerido', 'data', 'pacotes', 'texto_lido', 'avisos']
+      required: ['identificador_notinha', 'titulo_sugerido', 'data', 'pacotes', 'texto_lido', 'avisos']
     }
   },
   required: ['resposta', 'parece_notinha', 'notinha']
@@ -454,6 +456,14 @@ function montarContextoServidor(dados) {
     const saida = {
       posicao: posicao || null,
       titulo: String(c.title || '').slice(0, 120),
+      identificador_notinha: c.note_identifier ? String(c.note_identifier).slice(0, 60) : null,
+      nome_do_modelo: c.model_name ? String(c.model_name).slice(0, 80) : null,
+      numero_do_modelo_na_semana: Number(c.model_sequence) || null,
+      codigo_corte: (() => {
+        const m = String(c.title || '').match(/\b([A-Z]{3}(?:[A-Z]{3})?[1-5]-\d{3})\b/);
+        return [c.note_identifier ? String(c.note_identifier).slice(0, 60) : '',
+          m ? m[1] : ''].filter(Boolean).join(' · ') || null;
+      })(),
       semana: semana ? rotuloSemanaServidor(semana) : '',
       quando: semanaAtual && c.week_id === semanaAtual.id ? 'semana atual'
         : semanaProxima && c.week_id === semanaProxima.id ? 'próxima semana' : 'histórico',
@@ -738,11 +748,16 @@ async function buscarContextoServidor(req, sessao, corpo) {
   const semanaProxima = listaSemanas.find(w => mesmaInfo(w, proximaInfo)) || null;
   const idsSemanas = [semanaAtual && semanaAtual.id, semanaProxima && semanaProxima.id]
     .filter(Boolean);
-  const camposCorte = 'id,week_id,title,status,ordem,created_at,cut_date,'
+  const camposCorte = 'id,week_id,title,note_identifier,model_name,model_sequence,status,ordem,created_at,cut_date,'
+    + 'suggested_by_patroes,suggested_by_name,suggested_queue_position';
+  const camposCorteV106 = 'id,week_id,title,status,ordem,created_at,cut_date,'
     + 'suggested_by_patroes,suggested_by_name,suggested_queue_position';
   const camposCorteAntigos = 'id,week_id,title,status,ordem,created_at,cut_date';
   const buscarCortesIA = async sufixo => {
     let r = await pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte + sufixo);
+    if (r === null) {
+      r = await pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorteV106 + sufixo);
+    }
     if (r === null) {
       r = await pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorteAntigos + sufixo);
     }
@@ -946,7 +961,7 @@ function montarPedido(acao, corpo, perfil, extra) {
         '"2 pacotes de 60 tam 38" vira dois pacotes tamanho 38 com 60 peças. ' +
         'Não invente número que não esteja legível: se uma linha estiver ilegível ou ambígua, ' +
         'não chute; explique em avisos. Ignore total geral, telefone, data e código que não seja pacote. ' +
-        'titulo_sugerido: nome curto do corte se estiver escrito, senão vazio. data: data da notinha em AAAA-MM-DD se legível, senão null. ' +
+        'identificador_notinha: o nome ou número escrito no TOPO da notinha (às vezes número, às vezes outro nome; pode mudar), exatamente como está escrito, senão vazio. titulo_sugerido: repita só esse identificador. NUNCA invente nem chute o nome do modelo (ex.: Calça flare): modelo quem informa é a pessoa no aplicativo, sempre perguntado. data: data da notinha em AAAA-MM-DD se legível, senão null. ' +
         'texto_lido: transcrição fiel do que conseguiu ler. Responda só no formato pedido.'
     };
   }
@@ -988,7 +1003,7 @@ function montarPedido(acao, corpo, perfil, extra) {
           + 'Se for notinha, leia pacotes, tamanhos pares 34 a 48 e peças sem inventar número ilegível. '
           + 'Se for tecido, corte ou defeito, descreva o que vê, causas prováveis e o que conferir na mão. '
           + 'Se a foto não mostrar o suficiente, diga o que falta ver em vez de chutar. '
-          + 'Classifique parece_notinha=true somente se a foto parecer notinha de corte de confecção com pacotes/tamanhos/peças; nesse caso preencha notinha com titulo_sugerido, data AAAA-MM-DD ou null, pacotes separados (tamanho par 34 a 48, peças por pacote, sem duplicar ângulo da mesma notinha e sem inventar número ilegível), texto_lido fiel e avisos. Se não parecer notinha, parece_notinha=false e notinha=null. A resposta continua sendo a análise para a pessoa; não diga que lançou corte, porque lançar exige confirmação no cartão do aplicativo. '
+          + 'Classifique parece_notinha=true somente se a foto parecer notinha de corte de confecção com pacotes/tamanhos/peças; nesse caso preencha notinha com identificador_notinha (nome ou número do TOPO da notinha, como está escrito, senão vazio; titulo_sugerido repete só esse identificador; NUNCA invente o nome do modelo, quem informa é a pessoa no cartão), data AAAA-MM-DD ou null, pacotes separados (tamanho par 34 a 48, peças por pacote, sem duplicar ângulo da mesma notinha e sem inventar número ilegível), texto_lido fiel e avisos. Se não parecer notinha, parece_notinha=false e notinha=null. A resposta continua sendo a análise para a pessoa; não diga que lançou corte, porque lançar exige confirmação no cartão do aplicativo. '
         : '') +
       'Pix: nunca diga, peça ou invente número de Pix/CNPJ. Só pode dizer se está cadastrado e orientar ver/copiar na Conta ou em Funcionários/ficha, conforme quem_pergunta. ' +
       'Responda perguntas diversas em português simples: produção, uso do aplicativo, contas e matemática, trabalho, ' +
@@ -1042,7 +1057,8 @@ function sanearResultado(acao, dados) {
       .filter(p => [34, 36, 38, 40, 42, 44, 46, 48].includes(p.tamanho) && p.pecas >= 1 && p.pecas <= 5000)
       .slice(0, 60);
     return {
-      titulo_sugerido: String(dados.titulo_sugerido || '').slice(0, 120),
+      identificador_notinha: String(dados.identificador_notinha || dados.titulo_sugerido || '').slice(0, 60),
+      titulo_sugerido: String(dados.identificador_notinha || dados.titulo_sugerido || '').slice(0, 60),
       data: /^\d{4}-\d{2}-\d{2}$/.test(String(dados.data || '')) ? dados.data : null,
       pacotes,
       texto_lido: String(dados.texto_lido || '').slice(0, 6000),
@@ -1086,7 +1102,8 @@ function sanearResultado(acao, dados) {
     resposta: String(dados.resposta || '').slice(0, 4000),
     parece_notinha: dados.parece_notinha === true && pacotes.length > 0,
     notinha: pacotes.length ? {
-      titulo_sugerido: String(n.titulo_sugerido || '').slice(0, 120),
+      identificador_notinha: String(n.identificador_notinha || n.titulo_sugerido || '').slice(0, 60),
+      titulo_sugerido: String(n.identificador_notinha || n.titulo_sugerido || '').slice(0, 60),
       data: /^\d{4}-\d{2}-\d{2}$/.test(String(n.data || '')) ? n.data : null,
       pacotes,
       texto_lido: String(n.texto_lido || '').slice(0, 6000),

@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-103">
+<meta name="app-version" content="2026-12-30-104">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-103">
+<link rel="manifest" href="manifest.json?v=2026-12-30-104">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1973,7 +1973,7 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
         <p class="pequeno-txt" id="cadAviso">Conta nova aguarda a aprovação do João. Sem aprovação, não vê os cortes.</p>
         <label class="lembrar"><input type="checkbox" id="cadAceite">
           <span><strong>Li e aceito o aviso de privacidade e as regras de uso</strong>
-          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro/corte pronto, foto que você mandar no chat e sua pergunta para a IA do Google ler e responder. Foto do chat só fica guardada se você confirmar lançar a notinha pela Smart Jeans; Patrões confirmam como sugestão em Próximo da fila.</small></span></label>
+          <small>Nome, foto, email, produção e valores são usados só para o aplicativo funcionar. A Smart Jeans pode enviar foto da notinha/quadro e foto que você mandar no chat e sua pergunta para a IA do Google ler e responder. Foto do chat só fica guardada se você confirmar lançar a notinha pela Smart Jeans; Patrões confirmam como sugestão em Próximo da fila. A foto obrigatória do botão Corte pronto não vai para a IA e fica no histórico do corte concluído.</small></span></label>
         <button class="btn bloco sec" id="btnPrivacidadeCadastro" type="button">Ler privacidade e regras de uso</button>
         <div id="cadCaptcha" style="margin:10px 0"></div>
         <button class="btn bloco" type="submit" id="btnCriarConta">Criar conta</button>
@@ -2678,7 +2678,7 @@ function rotuloSemanaCorte(w){
 }
 async function buscarDadosCorteNovo(id){
   const rc=await sb.from('cuts')
-    .select('id,week_id,title,status,created_at,cut_date,created_by,suggested_by_patroes,suggested_by_name,suggested_queue_position')
+    .select('id,week_id,title,status,ordem,created_at,cut_date,created_by,finished_photo_at,finished_by,suggested_by_patroes,suggested_by_name,suggested_queue_position')
     .eq('id',id).maybeSingle();
   if(rc.error||!rc.data)return null;
   let pacotesCorte=[];
@@ -2712,17 +2712,26 @@ function destinoRestoCorte(item){
 function mostrarProximoAvisoCorte(){
   if(avisoCorteAtual||!filaAvisosCorte.length)return;
   avisoCorteAtual=filaAvisosCorte.shift();
-  const {corte,pacotes:pacs}=avisoCorteAtual;
+  const {corte,pacotes:pacs,tipo}=avisoCorteAtual;
   const total=pacs.reduce((soma,p)=>soma+Number(p.qty||0),0);
   const selecionadas=pacs.filter(p=>p.selected).reduce((soma,p)=>soma+Number(p.qty||0),0);
   const sugerido=corteSugeridoPatrao(corte);
-  $('avisoCorteNovoTitulo').textContent=(sugerido?'💡 Sugestão do patrão: ':'🧾 Corte novo: ')+corte.title;
-  $('avisoCorteNovoTexto').textContent=
-    (sugerido?textoSugeridoPatrao(corte)+' · ':'')+
-    `${total.toLocaleString('pt-BR')} peças no total`+
-    (selecionadas!==total?` · ${selecionadas.toLocaleString('pt-BR')} selecionadas para fazer`:'')+
-    ` · ${ROTULO_STATUS[statusDoCorte(corte)]}`+
-    (sugerido?' · o gerente de produção organiza a vez':'');
+  if(tipo==='concluido'){
+    $('avisoCorteNovoTitulo').textContent='✅ Corte concluído: '+corte.title;
+    $('avisoCorteNovoTexto').textContent=
+      (sugerido?textoSugeridoPatrao(corte)+' · ':'')+
+      `${selecionadas.toLocaleString('pt-BR')} peças selecionadas`+
+      (selecionadas!==total?` de ${total.toLocaleString('pt-BR')} no total`:'')+
+      ' · Finalizado com foto. Toque em Abrir para ver a foto e os pacotes detalhados.';
+  }else{
+    $('avisoCorteNovoTitulo').textContent=(sugerido?'💡 Sugestão do patrão: ':'🧾 Corte novo: ')+corte.title;
+    $('avisoCorteNovoTexto').textContent=
+      (sugerido?textoSugeridoPatrao(corte)+' · ':'')+
+      `${total.toLocaleString('pt-BR')} peças no total`+
+      (selecionadas!==total?` · ${selecionadas.toLocaleString('pt-BR')} selecionadas para fazer`:'')+
+      ` · ${ROTULO_STATUS[statusDoCorte(corte)]}`+
+      (sugerido?' · o gerente de produção organiza a vez':'');
+  }
   $('avisoCorteNovo').classList.remove('oculto');
 }
 function fecharAvisoCorteNovo(){
@@ -2738,7 +2747,20 @@ async function considerarCorteNovo(corteBruto){
   const item=await buscarDadosCorteNovo(corteBruto.id);
   // Se o banco não devolveu, a pessoa não tem permissão de ver: não avisa.
   if(!item||item.corte.created_by===eu.id)return;
-  filaAvisosCorte.push(item);
+  filaAvisosCorte.push({...item,tipo:'novo'});
+  mostrarProximoAvisoCorte();
+}
+const avisosConcluidoVistos=new Set();
+async function considerarCorteConcluido(notificacao){
+  if(!notificacao||notificacao.kind!=='corte_concluido'||!notificacao.target_id)return;
+  if(!eu||!perfil||(perfil.status!=='approved'&&!ehDono()))return;
+  const chave=notificacao.id||(notificacao.target_id+':'+(notificacao.created_at||''));
+  if(avisosConcluidoVistos.has(chave))return;
+  avisosConcluidoVistos.add(chave);
+  const item=await buscarDadosCorteNovo(notificacao.target_id);
+  if(!item||statusDoCorte(item.corte)!=='finalizado')return;
+  if(item.corte.finished_by===eu.id)return; // quem concluiu não recebe pop-up duplicado
+  filaAvisosCorte.push({...item,tipo:'concluido'});
   mostrarProximoAvisoCorte();
 }
 function detectarCortesNovos(){
@@ -2761,6 +2783,12 @@ function listaPacotesPorTamanho(pacs){
   return '<ul>'+tamanhos.map(t=>
     `<li>Tam. ${t}: <b>${porTamanho[t].toLocaleString('pt-BR')} peças</b></li>`).join('')+'</ul>';
 }
+function listaPacotesDetalhada(pacs){
+  const ordenados=[...(pacs||[])].sort((a,b)=>(a.size-b.size)||(b.qty-a.qty));
+  if(!ordenados.length)return '<p>Nenhum pacote neste grupo.</p>';
+  return '<ul>'+ordenados.map(p=>
+    `<li>Tam. ${p.size}: <b>${Number(p.qty||0).toLocaleString('pt-BR')} peças</b></li>`).join('')+'</ul>';
+}
 async function abrirDetalheCorteNovo(idDireto){
   if(!idDireto&&!avisoCorteAtual)return;
   const id=idDireto||avisoCorteAtual.corte.id;
@@ -2775,21 +2803,83 @@ async function abrirDetalheCorteNovo(idDireto){
   const fazer=selecionados.reduce((soma,p)=>soma+Number(p.qty||0),0);
   const resto=restoPacs.reduce((soma,p)=>soma+Number(p.qty||0),0);
   const nestaSemana=semana&&corte.week_id===semana.id;
+  const concluido=statusDoCorte(corte)==='finalizado';
+  let fotoPronto='',quemConcluiu='',agoraAndamento=[],conferenciasPatroes=[];
+  if(concluido){
+    const [rf,ra]=await Promise.all([
+      sb.from('cuts').select('finished_photo_data,finished_ai_summary').eq('id',id).maybeSingle(),
+      sb.from('cuts').select('id,title,status,ordem').eq('week_id',corte.week_id)
+        .eq('status','andamento').order('ordem',{ascending:true,nullsFirst:false})
+        .order('created_at',{ascending:true}).limit(10)]);
+    if(!rf.error&&rf.data)fotoPronto=rf.data.finished_photo_data||'';
+    if(!ra.error)agoraAndamento=(ra.data||[]).filter(x=>x.id!==id);
+    if(corte.finished_by){
+      const perfis=await buscarPerfis([corte.finished_by]);
+      quemConcluiu=perfis[corte.finished_by]&&perfis[corte.finished_by].full_name||'';
+    }
+    try{
+      const {data:acks,error:erroAcks}=await sb
+        .from('cut_completion_acknowledgements')
+        .select('user_id,acknowledged_at').eq('cut_id',id)
+        .order('acknowledged_at',{ascending:true});
+      if(!erroAcks&&acks&&acks.length){
+        conferenciasPatroes=acks;
+        const perfisAck=await buscarPerfis(
+          [...new Set(acks.map(a=>a.user_id))]);
+        conferenciasPatroes.forEach(a=>{
+          a.nome=(perfisAck[a.user_id]&&perfisAck[a.user_id].full_name)||'Patrão';
+        });
+      }
+    }catch(e){ conferenciasPatroes=[]; }
+  }
+  const minhaConferencia=conferenciasPatroes.find(a=>a.user_id===eu.id);
+  const conferenciaHtml=!concluido?'':`
+    <div id="conferenciaPatroes" style="margin-top:14px;text-align:left;background:#f3ead9;border:1px solid #d8c49a;border-radius:12px;padding:12px">
+      <b>👁️ Conferência dos Patrões</b>
+      <p style="margin-top:6px">É só conferência do aviso, da foto e dos pacotes. Não é pagamento nem recebimento físico.</p>
+      ${ehGerente()?(conferenciasPatroes.length
+        ?'<ul style="margin:8px 0 0 18px">'+conferenciasPatroes.map(a=>
+            `<li><b>${esc(a.nome||'Patrão')}</b> conferiu em ${esc(dataHoraBR(a.acknowledged_at))}</li>`).join('')+'</ul>'
+        :'<p style="margin-top:8px">Nenhum patrão conferiu ainda.</p>'):''}
+      ${ehPatroes()?(minhaConferencia
+        ?`<p style="margin-top:8px"><b>✅ Você conferiu em ${esc(dataHoraBR(minhaConferencia.acknowledged_at))}</b></p>`
+        :(fotoPronto
+          ?`<button type="button" class="btn" style="margin-top:10px" onclick="confirmarRecebiConferi('${id}',this)">Recebi e conferi</button>`
+          :'<p style="margin-top:8px">Corte antigo, de antes da foto obrigatória: sem conferência nova.</p>')):''}
+    </div>`;
+  const quandoConcluiu=corte.finished_photo_at
+    ?new Date(corte.finished_photo_at).toLocaleString('pt-BR'):'';
   modal(`<div class="detalhe-corte-novo">
-    <h2>${esc(corte.title)} ${seloStatus(corte)} ${seloSugeridoPatrao(corte)}</h2>
-    <p style="margin-top:8px">${esc(rotuloSemanaCorte(semanaCorte))} · ${total.toLocaleString('pt-BR')} peças no total</p>
-    <div class="numero-fazer">Número que vai fazer:<br><b>${fazer.toLocaleString('pt-BR')} peças</b></div>
-    <h3>Pacotes selecionados</h3>
-    ${listaPacotesPorTamanho(selecionados)}
+    <h2>${concluido?'✅ ':''}${esc(corte.title)} ${seloStatus(corte)} ${seloSugeridoPatrao(corte)}</h2>
+    <p style="margin-top:8px">${esc(rotuloSemanaCorte(semanaCorte))} · ${total.toLocaleString('pt-BR')} peças no total da notinha</p>
+    ${concluido?`<div class="aviso"><b>Corte concluído e Finalizado.</b>
+      ${quemConcluiu||quandoConcluiu?`<br>Confirmado por <b>${esc(quemConcluiu||'equipe')}</b>${quandoConcluiu?' em '+esc(quandoConcluiu):''}.`:''}
+      ${corteSugeridoPatrao(corte)?'<br>💡 '+esc(textoSugeridoPatrao(corte))+'.':''}
+      ${agoraAndamento.length?'<br>Agora em <b>Em andamento</b>: '+agoraAndamento.map(x=>'“'+esc(x.title)+'”').join(', ')+'.':'<br>Nenhum próximo corte em Em andamento nesta semana.'}
+      </div>
+      ${fotoPronto?`<img id="fotoCorteConcluidoDetalhe" loading="lazy" decoding="async" class="grande" src="${fotoPronto}" alt="Foto do corte concluído" style="margin-top:10px">
+      <div class="acoes"><button class="btn sec" id="mAmpliarFotoConcluido" type="button">🔍 Ampliar foto</button></div>`
+      :'<div class="aviso">Este corte foi finalizado antes da foto obrigatória e não tem foto do concluído salva.</div>'}
+      ${conferenciaHtml}
+      <div class="numero-fazer">Total selecionado:<br><b>${fazer.toLocaleString('pt-BR')} peças</b>${fazer!==total?`<br><span>Total da notinha: ${total.toLocaleString('pt-BR')} peças</span>`:''}</div>`
+    :`<div class="numero-fazer">Número que vai fazer:<br><b>${fazer.toLocaleString('pt-BR')} peças</b></div>`}
+    <h3>Pacotes selecionados detalhados</h3>
+    ${listaPacotesDetalhada(selecionados)}
     <h3>Resto</h3>
     <p><b>${resto.toLocaleString('pt-BR')} peças</b> sem selecionar.</p>
-    ${resto?listaPacotesPorTamanho(restoPacs):''}
-    ${corteSugeridoPatrao(corte)?'<div class="aviso">💡 '+esc(textoSugeridoPatrao(corte))+'. Entrou em Próximo da fila; o gerente de produção organiza quando vai para Em andamento.</div>':''}
-    <div class="aviso">${esc(destinoRestoCorte(item))}</div>
+    ${resto?listaPacotesDetalhada(restoPacs):''}
+    ${!concluido&&corteSugeridoPatrao(corte)?'<div class="aviso">💡 '+esc(textoSugeridoPatrao(corte))+'. Entrou em Próximo da fila; o gerente de produção organiza quando vai para Em andamento.</div>':''}
+    ${!concluido?`<div class="aviso">${esc(destinoRestoCorte(item))}</div>`:''}
     <div class="acoes">
       ${nestaSemana?'<button class="btn sec" id="mVerCorteNaLista" type="button">Ver na Notinha</button>':''}
       <button class="btn" onclick="fecharModal()" type="button">Fechar</button>
     </div></div>`);
+  const btnAmpliar=$('mAmpliarFotoConcluido');
+  if(btnAmpliar)btnAmpliar.onclick=()=>{
+    const img=$('fotoCorteConcluidoDetalhe');
+    if(img&&img.requestFullscreen)img.requestFullscreen().catch(()=>{});
+    else if(img){img.style.maxHeight='none';img.scrollIntoView({behavior:'smooth',block:'start'});}
+  };
   const btnLista=$('mVerCorteNaLista');
   if(btnLista)btnLista.onclick=()=>{
     fecharModal();
@@ -2800,6 +2890,23 @@ async function abrirDetalheCorteNovo(idDireto){
       if(card){card.open=true;card.scrollIntoView({behavior:'smooth',block:'start'});}
     });
   };
+}
+async function confirmarRecebiConferi(id,btn){
+  if(btn){btn.disabled=true;btn.textContent='Registrando…';}
+  const {data,error}=await sb.rpc('acknowledge_cut_completion',{p_cut_id:id});
+  if(error){
+    if(btn){btn.disabled=false;btn.textContent='Recebi e conferi';}
+    toast('Não consegui registrar a conferência: '+(error.message||'tente de novo.'));
+    return;
+  }
+  const quando=data&&data.acknowledged_at?dataHoraBR(data.acknowledged_at):'';
+  const caixa=document.getElementById('conferenciaPatroes');
+  if(caixa){
+    caixa.innerHTML='<b>👁️ Conferência dos Patrões</b>'
+      +'<p style="margin-top:6px">É só conferência do aviso, da foto e dos pacotes. Não é pagamento nem recebimento físico.</p>'
+      +`<p style="margin-top:8px"><b>✅ Você conferiu em ${esc(quando)}</b></p>`;
+  }
+  toast('✅ Conferência registrada. João e o gerente de produção foram avisados no sininho.');
 }
 $('btnAbrirCorteNovo').onclick=()=>abrirDetalheCorteNovo();
 $('btnFecharCorteNovo').onclick=fecharAvisoCorteNovo;
@@ -3045,7 +3152,7 @@ function mostrarAvisoPixEntrada(){
 // semana encerrando são conferidos no servidor por função segura, uma vez
 // por semana/meta, sem ganho de outra pessoa e sem duplicar no polling.
 const ICONE_NOTIF={corte_novo:'🧾',corte_concluido:'✅',corte_andamento:'▶️',recado:'📣',corte_caminho:'🚚',sugestao_pacotes:'📦',resposta_recado:'↩️',meta_batida:'🎉',
-  meta_200:'🎯',semana_encerrando:'🗓️',semana_encerrada:'🏁',sugestao:'💡',conta:'👤',sugestao_pacotes:'⭐',corte_caminho:'🚚',pagamento_corte:'💰',valor_editado:'⭐'};
+  meta_200:'🎯',semana_encerrando:'🗓️',semana_encerrada:'🏁',sugestao:'💡',conta:'👤',sugestao_pacotes:'⭐',corte_caminho:'🚚',pagamento_corte:'💰',valor_editado:'⭐',corte_conferido:'👁️'};
 function atualizarBadgeSininho(){
   const btn=$('btnSininho'),badge=$('badgeSininho');if(!btn||!badge)return;
   const aprovado=!!(eu&&perfil&&(perfil.status==='approved'||ehDono()));
@@ -3055,7 +3162,7 @@ function atualizarBadgeSininho(){
   badge.classList.toggle('oculto',!n);
   btn.setAttribute('aria-label',n?`Notificações: ${n} não lida${n===1?'':'s'}`:'Notificações');
 }
-let _notifEmAndamento=null;
+let _notifEmAndamento=null,_notificacoesConhecidas=null;
 async function carregarNotificacoes(){
   if(!eu||!perfil||(perfil.status!=='approved'&&!ehDono())){notificacoes=[];atualizarBadgeSininho();return;}
   // v98: realtime + polling + fim da carga chamam juntos; uma consulta só.
@@ -3065,7 +3172,18 @@ async function carregarNotificacoes(){
     .select('id,kind,title,body,target_tab,target_id,read_at,created_at')
     .eq('user_id',eu.id).order('created_at',{ascending:false}).limit(50);
   if(error){notificacoesDisponiveis=false;notificacoes=[];}
-  else{notificacoesDisponiveis=true;notificacoes=data||[];}
+  else{
+    notificacoesDisponiveis=true;notificacoes=data||[];
+    if(_notificacoesConhecidas===null){
+      _notificacoesConhecidas=new Set(notificacoes.map(n=>n.id));
+    }else{
+      for(const n of notificacoes){
+        if(_notificacoesConhecidas.has(n.id))continue;
+        _notificacoesConhecidas.add(n.id);
+        if(n.kind==='corte_concluido'&&!n.read_at)considerarCorteConcluido(n);
+      }
+    }
+  }
   atualizarBadgeSininho();
   })();
   try{await _notifEmAndamento;}finally{_notifEmAndamento=null;}
@@ -3192,7 +3310,7 @@ function irParaAba(nome){
 async function abrirDestinoNotificacao(id){
   const n=notificacoes.find(x=>x.id===id);if(!n)return;
   fecharModal();
-  if((n.kind==='corte_novo'||n.kind==='corte_concluido'||n.kind==='corte_andamento')&&n.target_id){await abrirDetalheCorteNovo(n.target_id);return;}
+  if((n.kind==='corte_novo'||n.kind==='corte_concluido'||n.kind==='corte_andamento'||n.kind==='corte_conferido')&&n.target_id){await abrirDetalheCorteNovo(n.target_id);return;}
   if(n.kind==='sugestao_pacotes'){irParaAba('recado');return;}
   if(n.kind==='semana_encerrada'){irParaAba('grafico');return;}
   irParaAba(n.target_tab||'quadro');
@@ -4678,7 +4796,12 @@ function ligarRealtime(){
       if(payload.new.author_id!==eu.id&&recadoEhParaMim(payload.new)){avisarRecadoNovo(payload.new);popAviso('📣 Recado da equipe',payload.new.text);}agendarCarregarRealtime();})
     .on('postgres_changes',{event:'*',schema:'public',table:'message_replies'},()=>agendarCarregarRealtime())
     .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},()=>agendarCarregarRealtime())
-    .on('postgres_changes',{event:'*',schema:'public',table:'notifications'},()=>carregarNotificacoes())
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},payload=>{
+      if(payload.new&&payload.new.user_id===eu.id&&payload.new.kind==='corte_concluido')
+        considerarCorteConcluido(payload.new);
+      carregarNotificacoes();})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'notifications'},()=>carregarNotificacoes())
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'notifications'},()=>carregarNotificacoes())
     .on('postgres_changes',{event:'*',schema:'public',table:'package_suggestions'},()=>agendarCarregarRealtime())
     .subscribe();
 }
@@ -5803,19 +5926,20 @@ function montarLancar(){
   $('btnLancarMao').textContent=patroes?'✏️ Sugerir na mão, sem foto':'✏️ Lançar na mão, sem foto';
   $('corteStatusRotulo').textContent=patroes?'Como sua sugestão entra?':'Como esse corte entra?';
   const ajudaStatus=$('corteStatusAjuda');
-  ajudaStatus.classList.toggle('oculto',!patroes);
+  ajudaStatus.classList.remove('oculto');
   ajudaStatus.textContent=patroes
     ?'Sempre em Próximo da fila. Patrões não colocam em Em andamento nem Finalizado; o gerente de produção organiza.'
-    :'';
+    :'Finalizado só pelo botão Corte pronto, com foto do corte concluído obrigatória. Lance em Em andamento ou Próximo da fila.';
   $('btnLancar').textContent=patroes?'Sugerir este corte':'Lançar corte';
   $('corteStatus').querySelectorAll('button').forEach(b=>{
-    const bloqueado=patroes&&b.dataset.s!=='proximo';
+    const bloqueado=b.dataset.s==='finalizado'||(patroes&&b.dataset.s!=='proximo');
     b.classList.toggle('oculto',bloqueado);
     b.disabled=bloqueado;
     b.classList.toggle('sel',b.dataset.s===statusLancamento);
     b.setAttribute('aria-pressed',String(b.dataset.s===statusLancamento));
     b.onclick=()=>{
       if(ehPatroes()){statusLancamento='proximo';montarPosicaoFilaPatroes();return;}
+      if(b.dataset.s==='finalizado')return bloqueioPop('Finalizado só pelo botão Corte pronto, com foto do corte concluído obrigatória. Lance em Em andamento ou Próximo da fila e conclua depois. Obrigado.');
       statusLancamento=b.dataset.s;
       $('corteStatus').querySelectorAll('button').forEach(x=>{
         const sel=x===b;x.classList.toggle('sel',sel);x.setAttribute('aria-pressed',String(sel));});
@@ -5871,6 +5995,8 @@ $('btnLancar').onclick=async()=>{
     $('btnLancar').disabled=false;
     return bloqueioPop('Patrões sugerem corte na semana atual ou na semana seguinte. Escolha uma dessas semanas. Obrigado.');}
   const patroesLancando=ehPatroes();
+  if(!patroesLancando&&statusLancamento==='finalizado'){$('btnLancar').disabled=false;
+    return bloqueioPop('Finalizado só pelo botão Corte pronto, com foto do corte concluído obrigatória. Lance em Em andamento ou Próximo da fila e conclua depois. Obrigado.');}
   const {data:corte,error}=await inserirCorte({week_id:semanaDestino.id,title:titulo,photo_data:foto,
     photos_data:fotosCorte.length?JSON.stringify(fotosCorte):null,cut_date:$('corteData').value||null,
     target_qty:+$('corteMeta').value||null,size_min:metaTamanhoSel,size_max:metaTamanhoSel,created_by:eu.id,
@@ -6064,119 +6190,121 @@ function desenharCortes(){
         :`<button class="btn sec pequeno" style="margin-top:10px" onclick="bloqueioPop('Você não é gerente de produção nem Patrões. Essa função está desabilitada por enquanto. Obrigado.')">Editar corte</button>`}
     </div></details>`;}).join('');
 }
-// ---------- Corte pronto com foto + Smart Jeans ----------
-// A IA só confere e opina. Quem marca concluído é a pessoa, confirmando
-// na tela. Ao confirmar, o próximo da fila passa sozinho para Em andamento.
-let _corteProntoId=null,_fotoCortePronto=null,_resumoCortePronto='';
-window.iniciarCortePronto=id=>{
+// ---------- Corte pronto com foto obrigatória (sem IA) ----------
+// v104 (João): a Smart Jeans não opina se o corte está concluído, porque
+// a equipe tem vários jeitos de deixar o corte pronto. Quem conclui é
+// João/gerente, tirando a foto obrigatória e confirmando na tela. A foto
+// não vai ao Gemini neste fluxo; fica salva no histórico e o aviso de
+// conclusão leva Patrões/equipe ao detalhe com foto e pacotes.
+let _corteProntoId=null,_fotoCortePronto=null;
+function corteParaConcluir(id){
+  const ctx=window._cortesOutraSemana;
+  return cortes.find(x=>x.id===id)
+    ||(ctx&&ctx.cs.find(x=>x.id===id))
+    ||cortesTodas.find(x=>x.id===id)||null;
+}
+window.iniciarCortePronto=(id,weekId)=>{
   if(ehPatroes())return bloqueioPop('Patrões sugerem o corte em Próximo da fila. Quem confirma Corte pronto e coloca em Finalizado é o gerente de produção. Obrigado.');
   if(!podeOrganizarStatus())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
-  const cortePronto=cortes.find(x=>x.id===id);if(cortePronto&&bloqueioCortePago(cortePronto,'Concluir corte'))return;
-  if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) conclui corte nela, ou destrave a semana. Obrigado.');
-  _corteProntoId=id;_fotoCortePronto=null;_resumoCortePronto='';
+  const cortePronto=corteParaConcluir(id);
+  if(cortePronto&&bloqueioCortePago(cortePronto,'Concluir corte'))return;
+  const semanaCorte=semanasTodas.find(w=>w.id===(weekId||(cortePronto&&cortePronto.week_id)))||semana;
+  if(semanaCorte&&semanaCorte.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) conclui corte nela, ou destrave a semana. Obrigado.');
+  _corteProntoId=id;_fotoCortePronto=null;
   const input=$('fotoCortePronto');input.value='';input.click();
 };
-async function analisarCortePronto(corte,arquivo){
-  return chamarIA('corte_pronto',{imagens:[await fotoParaIA(arquivo)],
-    contexto:{corte_id:corte.id}});
-}
-function mostrarConfirmacaoCortePronto(corte,resultado,erroIA){
-  const parece=resultado&&resultado.parece_pronto;
-  const tituloIA=erroIA?'Smart Jeans não conseguiu conferir agora'
-    :parece===true?'Smart Jeans: parece tudo feito ✅'
-    :parece===false?'Smart Jeans: parece que ainda falta algo ⚠️'
-    :'Smart Jeans: não deu para ter certeza pela foto';
-  const resumo=erroIA?erroIA:((resultado&&resultado.resumo)||'Confira a foto e decida.');
-  const sinais=((resultado&&resultado.sinais)||[]).map(x=>`<li>${esc(x)}</li>`).join('');
-  const avisos=((resultado&&resultado.avisos)||[]).map(x=>`<li>${esc(x)}</li>`).join('');
-  _resumoCortePronto=(tituloIA+'. '+resumo).slice(0,1000);
+function mostrarConfirmacaoCortePronto(corte){
   modal(`<h2>Corte pronto? ${esc(corte.title)}</h2>
-    <img loading="lazy" decoding="async" class="grande" src="${_fotoCortePronto}" alt="Foto do corte pronto" style="margin-top:10px">
-    <div class="aviso" style="margin-top:12px"><b>${esc(tituloIA)}</b><br>${esc(resumo)}
-    ${sinais?`<ul style="margin:8px 0 0 18px">${sinais}</ul>`:''}
-    ${avisos?`<ul style="margin:8px 0 0 18px">${avisos}</ul>`:''}</div>
+    <div class="aviso" style="margin-top:10px"><b>📷 Foto do corte concluído: item obrigatório ✓</b><br>
+    Confira a foto do jeito que a equipe deixou o corte. Só toque em confirmar se estiver concluído.</div>
+    <img loading="lazy" decoding="async" class="grande" src="${_fotoCortePronto}" alt="Foto do corte concluído" style="margin-top:10px">
     ${htmlFaltouCostureiro(corte,'concluir')}
-    <p style="margin-top:10px">A IA não conclui sozinha. Só marca <b>Finalizado</b> se você confirmar. A foto fica salva no histórico para a equipe ver e o próximo da fila passa para <b>Em andamento</b>.</p>
+    <p style="margin-top:10px">Ao confirmar, a foto fica salva no histórico, o corte marca <b>Finalizado</b>, os Patrões e a equipe recebem aviso no sininho com foto e pacotes detalhados, e o próximo da fila passa para <b>Em andamento</b>.</p>
     <div class="acoes"><button class="btn sec" id="mCorteProntoOutra" type="button">Tirar outra foto</button>
     <button class="btn sec" onclick="fecharModal()" type="button">Ainda não</button></div>
     <div class="acoes"><button class="btn verde" id="mCorteProntoConfirmar" type="button">Confirmar corte concluído</button></div>`);
-  $('mCorteProntoOutra').onclick=()=>iniciarCortePronto(corte.id);
+  $('mCorteProntoOutra').onclick=()=>iniciarCortePronto(corte.id,corte.week_id);
   $('mCorteProntoConfirmar').onclick=()=>confirmarCortePronto(corte.id);
 }
 $('fotoCortePronto').addEventListener('change',async e=>{
-  const arquivo=e.target.files&&e.target.files[0];if(!arquivo||!_corteProntoId)return;
-  const corte=cortes.find(x=>x.id===_corteProntoId);if(!corte)return;
-  modal(`<h2>Corte pronto? ${esc(corte.title)}</h2><p style="margin-top:8px">Guardando a foto e pedindo para a Smart Jeans conferir…</p>`);
+  const arquivo=e.target.files&&e.target.files[0];
+  if(!arquivo||!_corteProntoId)return; // cancelar a câmera não conclui nada
+  const corte=corteParaConcluir(_corteProntoId);if(!corte)return;
+  modal(`<h2>Corte pronto? ${esc(corte.title)}</h2><p style="margin-top:8px">Guardando a foto obrigatória do corte concluído…</p>`);
   try{
     _fotoCortePronto=await comprimirFoto(arquivo,1400,620000);
-    let resultado=null,erroIA='';
-    try{resultado=await analisarCortePronto(corte,arquivo);}
-    catch(err){erroIA=(err&&err.message)||'A IA não respondeu agora. Você ainda pode conferir a foto e decidir.';}
-    mostrarConfirmacaoCortePronto(corte,resultado,erroIA);
+    if(!_fotoCortePronto)throw new Error('sem foto');
+    mostrarConfirmacaoCortePronto(corte);
   }catch(err){
-    modal(`<h2>Corte pronto? ${esc(corte.title)}</h2><p style="margin-top:8px">${esc((err&&err.message)||'Essa foto não abriu aqui. Tire outra foto.')}</p>
-      <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Fechar</button>
-      <button class="btn" id="mCorteProntoTentar" type="button">Tirar outra foto</button></div>`);
-    $('mCorteProntoTentar').onclick=()=>iniciarCortePronto(corte.id);
+    _fotoCortePronto=null;
+    modal(`<h2>Corte pronto? ${esc(corte.title)}</h2>
+      <div class="aviso" style="margin-top:10px"><b>📷 Foto do corte concluído: item obrigatório</b><br>
+      ${esc((err&&err.message)||'Essa foto não abriu aqui.')} Sem foto, o corte não conclui.</div>
+      <div class="acoes"><button class="btn sec" onclick="fecharModal()" type="button">Ainda não</button>
+      <button class="btn" id="mCorteProntoTentar" type="button">Tirar foto</button></div>`);
+    $('mCorteProntoTentar').onclick=()=>iniciarCortePronto(corte.id,corte.week_id);
   }
 });
+async function promoverProximoFila(corteConcluido){
+  const {data:fila,error}=await sb.from('cuts')
+    .select('id,title,status,ordem,week_id')
+    .eq('week_id',corteConcluido.week_id).eq('status','proximo')
+    .order('ordem',{ascending:true,nullsFirst:false})
+    .order('created_at',{ascending:true}).limit(50);
+  if(error)return 'O corte foi concluído, mas não consegui conferir o próximo da fila. Passe na mão na lista.';
+  const candidatos=(fila||[]).filter(x=>x.id!==corteConcluido.id);
+  if(!candidatos.length)return 'Não tinha próximo da fila liberado.';
+  const {data:pagos}=await sb.from('cut_payments')
+    .select('cut_id,locked').in('cut_id',candidatos.map(x=>x.id)).eq('locked',true);
+  const travados=new Set((pagos||[]).map(x=>x.cut_id));
+  const prox=candidatos.find(x=>!travados.has(x.id)&&!corteTravadoPago(x));
+  if(!prox)return 'Não tinha próximo da fila liberado.';
+  const r=await sb.from('cuts').update({status:'andamento'}).eq('id',prox.id).select('id,title');
+  if(!r.error&&r.data&&r.data.length){
+    const local=cortes.find(x=>x.id===prox.id)||cortesTodas.find(x=>x.id===prox.id);
+    if(local)local.status='andamento';
+    return '“'+prox.title+'” passou para Em andamento e a equipe foi avisada no sininho.';
+  }
+  return 'O corte foi concluído, mas não consegui passar “'+prox.title+'” para Em andamento. Passe na mão na lista.';
+}
 async function confirmarCortePronto(id){
   if(ehPatroes())return bloqueioPop('Patrões sugerem o corte em Próximo da fila. Quem confirma Corte pronto e coloca em Finalizado é o gerente de produção. Obrigado.');
   if(!podeOrganizarStatus())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
-  const corte=cortes.find(x=>x.id===id);if(!corte||!_fotoCortePronto)return;
+  const corte=corteParaConcluir(id);if(!corte)return;
+  if(!_fotoCortePronto)return bloqueioPop('📷 Foto do corte concluído é item obrigatório. Tire a foto para poder confirmar. Obrigado.');
   if(bloqueioCortePago(corte,'Concluir corte'))return;
-  const btn=$('mCorteProntoConfirmar');if(btn){btn.disabled=true;btn.textContent='Concluindo…';}
+  const semanaCorte=semanasTodas.find(w=>w.id===corte.week_id)||semana;
+  if(semanaCorte&&semanaCorte.locked&&!ehDono())
+    return bloqueioPop('Semana travada: só o João (administrador) conclui corte nela, ou destrave a semana. Obrigado.');
+  const btn=$('mCorteProntoConfirmar');if(btn){btn.disabled=true;btn.textContent='Salvando foto e concluindo…';}
+  // Sem finished_ai_summary: resumo antigo, se existir, fica preservado.
   const dados={status:'finalizado',finished_photo_data:_fotoCortePronto,
-    finished_photo_at:new Date().toISOString(),finished_by:eu.id,
-    finished_ai_summary:_resumoCortePronto||null};
+    finished_photo_at:new Date().toISOString(),finished_by:eu.id};
   const {data,error}=await sb.from('cuts').update(dados).eq('id',id).select();
   if(error){
     if(btn){btn.disabled=false;btn.textContent='Confirmar corte concluído';}
-    if(/finished_|column|schema cache/i.test(error.message||''))
-      return bloqueioPop('Corte NÃO concluído: falta rodar no banco o SQL da foto do corte pronto. Avise o Arthur.');
+    if(/foto do corte concluído é obrigatória|finished_|column|schema cache/i.test(error.message||''))
+      return bloqueioPop('Corte NÃO concluído: a foto obrigatória não salvou. Confira a foto e tente de novo; se continuar, avise o Arthur.');
     return toast(traduzErro(error.message));
   }
-  if(!data||!data.length)return bloqueioPop('Não concluiu: sem permissão nesse corte/semana. Obrigado.');
-  Object.assign(corte,dados,{tem_foto_pronto:true});
-  // Próximo da fila passa automaticamente para Em andamento.
-  const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo'&&!corteTravadoPago(x));
-  let textoProx='Não tinha próximo da fila liberado.';
-  if(prox){
-    const r=await sb.from('cuts').update({status:'andamento'}).eq('id',prox.id).select();
-    if(!r.error&&r.data&&r.data.length){prox.status='andamento';
-      textoProx='“'+prox.title+'” passou para Em andamento e a equipe foi avisada no sininho.';}
-    else textoProx='O corte foi concluído, mas não consegui passar “'+prox.title+'” para Em andamento. Passe na mão na lista.';
+  if(!data||!data.length){
+    if(btn){btn.disabled=false;btn.textContent='Confirmar corte concluído';}
+    return bloqueioPop('Não concluiu: sem permissão nesse corte/semana. Obrigado.');
   }
+  Object.assign(corte,dados,{tem_foto_pronto:true});
+  _fotoCortePronto=null;_corteProntoId=null;
+  const textoProx=await promoverProximoFila(corte);
   fecharModal();
-  toast('Corte concluído com foto salva. '+textoProx);
+  toast('Corte concluído com foto salva. Patrões avisados no sininho. '+textoProx);
   desenharCortes();desenharQuadro();carregarTudo(true);carregarNotificacoes();
 }
-window.verFotoCortePronto=async id=>{
-  modal('<h2>Foto do corte pronto</h2><p style="margin-top:8px">Carregando…</p>');
-  try{
-    const {data,error}=await sb.from('cuts')
-      .select('title,finished_photo_data,finished_photo_at,finished_by,finished_ai_summary')
-      .eq('id',id).maybeSingle();
-    if(error||!data||!data.finished_photo_data)throw error||new Error('sem foto');
-    let quem='';
-    if(data.finished_by){const perfis=await buscarPerfis([data.finished_by]);
-      quem=perfis[data.finished_by]&&perfis[data.finished_by].full_name||'';}
-    const quando=data.finished_photo_at?new Date(data.finished_photo_at).toLocaleString('pt-BR'):'';
-    modal(`<h2>✅ ${esc(data.title)} — corte pronto</h2>
-      <img loading="lazy" decoding="async" class="grande" src="${data.finished_photo_data}" alt="Foto do corte pronto" style="margin-top:10px">
-      ${quem||quando?`<p style="margin-top:10px">Confirmado por <b>${esc(quem||'equipe')}</b>${quando?' em '+esc(quando):''}.</p>`:''}
-      ${data.finished_ai_summary?`<div class="aviso" style="margin-top:10px">${esc(data.finished_ai_summary)}</div>`:''}
-      <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
-  }catch(e){
-    modal(`<h2>Foto do corte pronto</h2><p style="margin-top:8px">Não consegui carregar essa foto agora.</p>
-      <div class="acoes"><button class="btn" onclick="fecharModal()" type="button">Fechar</button></div>`);
-  }
-};
+window.verFotoCortePronto=async id=>{await abrirDetalheCorteNovo(id);};
 
 window.mudarStatusCorte=async(id,novo)=>{
   if(bloqueioStatusPatroes(novo))return;
   if(!podeEditarCortes())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
   const c=cortes.find(x=>x.id===id);if(!c||statusDoCorte(c)===novo)return;
+  if(novo==='finalizado')return iniciarCortePronto(id);
   if(bloqueioCortePago(c,'Mudar status'))return;
   if(semana.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda o status nela, ou destrave a semana. Obrigado.');
   const {data,error}=await sb.from('cuts').update({status:novo}).eq('id',id).select();
@@ -6188,16 +6316,6 @@ window.mudarStatusCorte=async(id,novo)=>{
   if(!data||!data.length)return bloqueioPop('Não mudou: sem permissão nesse corte/semana. Obrigado.');
   c.status=novo;desenharCortes();desenharQuadro();
   toast(`“${c.title}” agora está: ${ROTULO_STATUS[novo]}.`);
-  // Finalizou um: oferece passar o próximo da fila para Em andamento.
-  if(novo==='finalizado'){
-    const prox=cortes.find(x=>x.id!==id&&statusDoCorte(x)==='proximo'&&!corteTravadoPago(x));
-    if(prox)modal(`<h2>Corte finalizado</h2>
-      <p style="margin-top:8px">Passar “${esc(prox.title)}”, o próximo da fila, para Em andamento?</p>
-      <div class="acoes"><button class="btn sec" onclick="fecharModal()">Agora não</button>
-      <button class="btn" id="mPromoverProximo">Em andamento</button></div>`);
-    const bp=$('mPromoverProximo');
-    if(bp)bp.onclick=()=>{fecharModal();mudarStatusCorte(prox.id,'andamento');};
-  }
   carregarTudo(true);
 };
 window.moverCorte=async(id,direcao)=>{
@@ -6361,17 +6479,32 @@ async function apagarCorteConfirmado(c,ps,b,semanaDoCorte){
     try{fotoOriginal=await buscarFotoCorte(c.id);}
     catch(e){toast('Não apaguei: não consegui guardar a foto para o desfazer. Tente de novo.');return false;}
   }
+  let fotoProntoOriginal=null;
+  if(c.tem_foto_pronto||c.finished_photo_at){
+    const rf=await sb.from('cuts')
+      .select('finished_photo_data,finished_photo_at,finished_by,finished_ai_summary')
+      .eq('id',c.id).maybeSingle();
+    if(rf.error){toast('Não apaguei: não consegui guardar a foto do corte pronto para o desfazer. Tente de novo.');return false;}
+    fotoProntoOriginal=rf.data||null;
+  }
   const {data,error}=await sb.from('cuts').delete().eq('id',c.id).select();
   if(error){toast(traduzErro(error.message));return false;}
   if(!data||!data.length){bloqueioPop('Não apagou: sem permissão nesse corte/semana. Obrigado.');return false;}
-  modal(`<h2>Corte apagado</h2><p style="margin-top:8px">“${esc(c.title)}” sumiu para todo mundo.${ehPatroes()&&statusDoCorte(c)!=='proximo'?' Se desfazer, ele volta como sugestão em Próximo da fila, porque Patrões não colocam em Em andamento nem Finalizado.':''}</p>
+  modal(`<h2>Corte apagado</h2><p style="margin-top:8px">“${esc(c.title)}” sumiu para todo mundo.${ehPatroes()&&statusDoCorte(c)!=='proximo'?' Se desfazer, ele volta como sugestão em Próximo da fila, porque Patrões não colocam em Em andamento nem Finalizado.':statusDoCorte(c)==='finalizado'?' Se desfazer, ele volta em Em andamento com a foto histórica guardada; para concluir de novo, tire uma foto nova pelo Corte pronto.':''}</p>
     <div class="acoes"><button class="btn sec" id="mDesfazerEx">Desfazer</button>
     <button class="btn" onclick="fecharModal()">Pronto</button></div>`);
   $('mDesfazerEx').onclick=async()=>{
+    const statusRestaurado=ehPatroes()?'proximo'
+      :(statusDoCorte(c)==='finalizado'?'andamento':statusDoCorte(c));
     const {data:novo,error:e2}=await inserirCorte({week_id:c.week_id,title:c.title,photo_data:fotoOriginal.photo_data,
       photos_data:fotoOriginal.photos_data,cut_date:fotoOriginal.cut_date||c.cut_date||null,
       target_qty:c.target_qty,size_min:c.size_min,size_max:c.size_max,created_by:eu.id,
-      status:statusDoCorte(c),...(Number.isFinite(ordemDoCorte(c))?{ordem:c.ordem}:{})});
+      status:statusRestaurado,...(Number.isFinite(ordemDoCorte(c))?{ordem:c.ordem}:{}),
+      ...(!ehPatroes()&&fotoProntoOriginal?{
+        finished_photo_data:fotoProntoOriginal.finished_photo_data||null,
+        finished_photo_at:fotoProntoOriginal.finished_photo_at||null,
+        finished_by:fotoProntoOriginal.finished_by||null,
+        finished_ai_summary:fotoProntoOriginal.finished_ai_summary||null}:{})});
     if(e2||!novo){toast('Não deu para desfazer agora.');return;}
     if(ps.length)await sb.from('packages').insert(ps.map(p=>({cut_id:novo.id,size:p.size,qty:p.qty,selected:p.selected})));
     if(b)await sb.from('cut_bonus').insert({cut_id:novo.id,bonus_per_piece:b.bonus_per_piece,people:b.people});
@@ -6456,6 +6589,7 @@ window.mudarStatusCorteHistorico=async(id,novo,weekId)=>{
   const c=(ctx&&ctx.cs.find(x=>x.id===id))||cortesTodas.find(x=>x.id===id);
   const w=semanasTodas.find(x=>x.id===weekId);
   if(!c||statusDoCorte(c)===novo)return;
+  if(novo==='finalizado')return iniciarCortePronto(id,weekId);
   if(bloqueioCortePago(c,'Mudar status'))return;
   if(w&&w.locked&&!ehDono())return bloqueioPop('Semana travada: só o João (administrador) muda o status nela. Obrigado.');
   const {data,error}=await sb.from('cuts').update({status:novo}).eq('id',id).select('id');
@@ -9061,7 +9195,8 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
     +(patroes?'<div class="ajuda">Sempre em Próximo da fila. Patrões não colocam em Em andamento nem Finalizado.</div>'
       +'<label>Posição no Próximo da fila</label>'
       +'<div class="ajuda">Escolha onde sua sugestão fica na fila desta semana.</div>'
-      +'<div class="posicao-fila-opcoes posicao-fila"></div>':'')
+      +'<div class="posicao-fila-opcoes posicao-fila"></div>'
+      :'<div class="ajuda">Finalizado só pelo botão Corte pronto, com foto do corte concluído obrigatória. A foto da notinha não conta como foto do concluído.</div>')
     +'<label>Pacotes</label><div class="pacotes"></div>'
     +'<div class="acoes"><button type="button" class="sec add-pacote">+ Pacote</button>'
     +'<button type="button" class="sec cancelar">Cancelar</button></div>'
@@ -9083,12 +9218,12 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
   });
   const statusEl=cartao.querySelector('.status');
   Object.entries(ROTULO_STATUS)
-    .filter(([valor])=>!patroes||valor==='proximo')
+    .filter(([valor])=>valor!=='finalizado'&&(!patroes||valor==='proximo'))
     .forEach(([valor,rotulo])=>{
       const b=document.createElement('button');b.type='button';b.textContent=rotulo;
       if(valor===statusSel)b.classList.add('sel');
       b.setAttribute('aria-pressed',String(valor===statusSel));
-      b.onclick=()=>{statusSel=patroes?'proximo':valor;
+      b.onclick=()=>{statusSel=patroes?'proximo':(valor==='finalizado'?'andamento':valor);
         statusEl.querySelectorAll('button').forEach(x=>{
           const sel=x===b;x.classList.toggle('sel',sel);x.setAttribute('aria-pressed',String(sel));});};
       statusEl.appendChild(b);
@@ -9167,7 +9302,7 @@ function mostrarCartaoLancarNotinhaIA(bolha,dados,fotos){
         p_launch_key:estado.launchKey,p_title:titulo,
         p_cut_date:cartao.querySelector('.data').value||null,
         p_week_year:semanaSel.year,p_week_month:semanaSel.month,p_week_no:semanaSel.week_no,
-        p_status:patroes?'proximo':statusSel,p_queue_position:patroes?(posicaoSel||null):null,p_packages:pacotes,
+        p_status:patroes?'proximo':(statusSel==='finalizado'?'andamento':statusSel),p_queue_position:patroes?(posicaoSel||null):null,p_packages:pacotes,
         p_bonus_per_piece:Number(cartao.querySelector('.bonus').value||0),
         p_bonus_people:Number(cartao.querySelector('.bonus-pessoas').value||6),
         p_goal:Number(semana&&semana.goal||2000),
@@ -9316,10 +9451,10 @@ function textoPrivacidadeHTML(){
   <p><strong>O que o aplicativo guarda:</strong> nome real, foto do rosto, email, categoria (gerente de produção, costureiro, auxiliar ou Patrões), cortes, pacotes, peças, meta, bônus do corte, quem faltou em cada corte e o valor por peça informado para dividir entre os participantes, recados, notificações do sininho dentro do aplicativo, sugestões, histórico de alterações da produção (só o administrador vê, por 180 dias), pagamento de cada corte (Pago/travado, pago desbloqueado, conferir diferença ou A receber, data, quem confirmou, desbloqueou e reconfirmou), avisos de valor editado, seu valor por peça, diária/semana, ganho calculado e, para funcionário aprovado (costureiro, gerente de produção ou auxiliar), sua chave Pix de CNPJ para pagamento. Patrões e o administrador veem os valores e ganhos da equipe para pagar e podem editar valor por peça, diária, semana e bônus; quando editam, a pessoa afetada recebe aviso no sininho e na aba Costureiro com anterior, atual, quem editou e quando. A senha fica no serviço de login (Supabase) e não aparece para o administrador nem para a equipe.</p>
   <p style="margin-top:10px"><strong>Para que usa:</strong> entrar na conta, o João aprovar e escolher a categoria, mostrar os cortes e a meta para a equipe aprovada, calcular seu ganho, mandar recado para quem foi marcado e melhorar o aplicativo pelas sugestões. Seu valor e seu ganho não são mostrados para costureiro, auxiliar ou gerente comum; só Patrões e o administrador veem para pagamento. Auxiliar não vê bônus nem salário de costureiro. Quem precisa cadastrar Pix CNPJ no perfil é funcionário aprovado: costureiro, gerente de produção ou auxiliar, incluindo o administrador, que também é funcionário e cujo Pix os Patrões veem e copiam em Funcionários/ficha. Patrões não colocam Pix CNPJ no próprio perfil; eles só veem e copiam o Pix dos funcionários para pagar. O pagamento é por funcionário separado (pessoa e corte, diária/semana separada): cada funcionário vê só o próprio recebido, falta e cortes pagos; gerente não vê salário nem pagamento individual dos outros; Patrões e o administrador veem e editam. Seu Pix CNPJ só você, os Patrões e o administrador veem; gerente, costureiro e auxiliar não veem o Pix de outra pessoa, e o Pix não é enviado para a Smart Jeans. Funcionário: coloque o Pix CNPJ antes do dia 4 de janeiro de 2027; depois disso o pagamento não será feito por CPF e o cadastro passa a ser obrigatório para continuar usando o aplicativo.</p>
   <p style="margin-top:10px"><strong>Quem vê:</strong> pessoa aprovada vê nome, foto e categoria dos aprovados e os cortes da equipe. Email de outra pessoa não fica aberto para a equipe; a lista com email é só do administrador, para aprovar e organizar. Sugestão recebida só o administrador lê. Recado selecionado só quem foi marcado e quem mandou.</p>
-  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ela reconhece seu nome e cargo e busca no servidor, com seu login, só os dados que você já pode ver: produção, meta, seu ganho e seu pagamento individual; Patrões e o administrador também veem salários e devendo/faltando da equipe, sem auditoria para Patrões; auxiliar nunca recebe bônus nem salário de costureiro. Ao ler notinha/quadro/corte pronto, perguntar ou mandar foto no chat (máquina, notinha, tecido ou defeito), a foto, a pergunta e esse resumo são enviados ao Google (Gemini) para ler e responder. Foto do chat é analisada na hora e não fica guardada, exceto se João ou gerente confirmarem no cartão único lançar a notinha, ou Patrões confirmarem sugerir o corte: aí a foto fica guardada no corte, visível para a equipe aprovada atrás de Ver foto e no chat, inclusive auxiliar. Costureiro e auxiliar só analisam foto no chat, não lançam corte por ela; auxiliar não vê bônus no cartão nem na análise. Email, senha, foto do perfil e número do Pix nunca são enviados; a Smart Jeans só sabe se seu Pix está cadastrado e orienta ver/copiar na Conta ou em Funcionários/ficha. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar ou sugerir. Corte sugerido pelos Patrões entra em Próximo da fila na posição escolhida, com selo “Sugerido pelo patrão” e nome de quem sugeriu; o gerente de produção organiza quando vai para Em andamento.</p>
+  <p style="margin-top:10px"><strong>Smart Jeans (IA do Google):</strong> ela reconhece seu nome e cargo e busca no servidor, com seu login, só os dados que você já pode ver: produção, meta, seu ganho e seu pagamento individual; Patrões e o administrador também veem salários e devendo/faltando da equipe, sem auditoria para Patrões; auxiliar nunca recebe bônus nem salário de costureiro. Ao ler notinha/quadro, perguntar ou mandar foto no chat (máquina, notinha, tecido ou defeito), a foto, a pergunta e esse resumo são enviados ao Google (Gemini) para ler e responder. Foto do chat é analisada na hora e não fica guardada, exceto se João ou gerente confirmarem no cartão único lançar a notinha, ou Patrões confirmarem sugerir o corte: aí a foto fica guardada no corte, visível para a equipe aprovada atrás de Ver foto e no chat, inclusive auxiliar. Costureiro e auxiliar só analisam foto no chat, não lançam corte por ela; auxiliar não vê bônus no cartão nem na análise. Email, senha, foto do perfil e número do Pix nunca são enviados; a Smart Jeans só sabe se seu Pix está cadastrado e orienta ver/copiar na Conta ou em Funcionários/ficha. No plano gratuito do Google, o conteúdo enviado pode ser usado por ele para melhorar os produtos dele; por isso, não mande na foto nem na pergunta documento, senha, endereço ou dado de outra pessoa. A resposta da IA é ajuda para conferir: confira os números no papel antes de lançar ou sugerir. Corte sugerido pelos Patrões entra em Próximo da fila na posição escolhida, com selo “Sugerido pelo patrão” e nome de quem sugeriu; o gerente de produção organiza quando vai para Em andamento. A foto do botão Corte pronto é obrigatória para concluir, não é enviada à Smart Jeans/Gemini e fica salva no histórico para a equipe aprovada; ao concluir, Patrões e equipe recebem aviso no sininho interno com foto e pacotes detalhados, sem salário, Pix ou ganho individual.</p>
   <p style="margin-top:10px"><strong>Serviços usados:</strong> Supabase guarda conta e dados do aplicativo; Vercel publica o site; os avisos ficam no sininho dentro do aplicativo, sem notificação na barra do celular nem contador no ícone; Google Gemini responde a Smart Jeans quando você usa. Sem vender seus dados e sem anúncio dentro do aplicativo.</p>
   <p style="margin-top:10px"><strong>Seus direitos:</strong> na aba Conta, em “Privacidade e seus dados”, você baixa uma cópia dos seus dados, apaga seus valores privados e pede a exclusão da conta. O pedido de exclusão chega ao administrador; conta, foto e dados pessoais são apagados, podendo ficar só registro de produção sem seu nome quando precisar fechar a semana já trabalhada. Para corrigir nome ou foto, use Editar na aba Conta.</p>
-  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta e todos os cortes lançados da semana atual e da seguinte; podem lançar/adicionar notinha como sugestão, sempre em Próximo da fila na posição escolhida e com selo “Sugerido pelo patrão”, sem colocar em Em andamento nem Finalizado e sem confirmar corte pronto — quem organiza o status é o gerente de produção ou o administrador. Patrões editam corte permitido na Notinha (semana travada só o administrador; corte pago travado precisa desbloquear), mandam recado com prioridade, sugerem pacotes escolhendo qual gerente ou quais gerentes recebem e decidem (só os escolhidos veem e recebem aviso; o administrador recebe cópia), confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
+  <p style="margin-top:10px"><strong>Regras de uso:</strong> use nome verdadeiro e foto sua, não passe sua senha, não lance corte falso nem apague dado dos outros. Gerente de produção lança corte, escolhe pacote, põe bônus e manda recado; Patrões veem produção/meta e todos os cortes lançados da semana atual e da seguinte; podem lançar/adicionar notinha como sugestão, sempre em Próximo da fila na posição escolhida e com selo “Sugerido pelo patrão”, sem colocar em Em andamento nem Finalizado e sem confirmar corte pronto — quem organiza o status é o gerente de produção ou o administrador; concluir corte exige foto obrigatória do corte concluído pelo botão Corte pronto, sem análise de IA, e os Patrões recebem aviso no sininho com foto e pacotes detalhados. Patrões editam corte permitido na Notinha (semana travada só o administrador; corte pago travado precisa desbloquear), mandam recado com prioridade, sugerem pacotes escolhendo qual gerente ou quais gerentes recebem e decidem (só os escolhidos veem e recebem aviso; o administrador recebe cópia), confirmam pagamento dos cortes (corte pago trava para edição; só Patrões ou o administrador desbloqueiam, reconfirmam ou desfazem, e edição que afeta valor depois de desbloquear fica para conferir diferença) e veem/editam salários e bônus com aviso à pessoa afetada; o administrador tem todas as funções de todos os cargos; só o administrador aprova, bloqueia, escolhe categoria, lê sugestões recebidas e vê o histórico de alterações. Quem sair da equipe pode ser bloqueado pelo administrador.</p>
   <p style="margin-top:10px"><strong>Pagamento e assinatura:</strong> hoje o aplicativo é gratuito e nada é cobrado. Se um dia tiver plano pago, créditos ou assinatura, o preço, o que libera, a renovação e como cancelar serão mostrados antes, e nada será cobrado sem você aceitar e pagar pelo meio oficial mostrado na tela. Não pague Pix ou link mandado fora do aplicativo em nome do Smart Produções sem confirmar com o João.</p>
   <p style="margin-top:10px"><strong>Menor de idade:</strong> o aplicativo é para quem trabalha na confecção. Se você não tem idade para trabalhar e contratar, não crie conta sem responsável.</p>
   </div>`;

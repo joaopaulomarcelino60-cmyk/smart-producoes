@@ -16,6 +16,8 @@
  * - Pix nunca vai ao Gemini: só "cadastrado sim/não" e orientação de onde
  *   ver/copiar. Foto do chat é analisada na hora; só fica guardada se
  *   João/gerente/Patrões confirmarem lançar a notinha no cartão do chat.
+ * - v103: corte de Patrões é sugestão em Próximo da fila, com origem
+ *   protegida no servidor; Smart Jeans reconhece o selo sem Pix/salário.
  */
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tkkkufntamjtixppxhxi.supabase.co';
@@ -466,6 +468,11 @@ function montarContextoServidor(dados) {
       quando: semanaAtual && c.week_id === semanaAtual.id ? 'semana atual'
         : semanaProxima && c.week_id === semanaProxima.id ? 'próxima semana' : 'histórico',
       status: rotuloStatus[c.status] || c.status || 'Em andamento',
+      sugerido_pelo_patrao: !!c.suggested_by_patroes,
+      sugerido_por: c.suggested_by_patroes
+        ? String(c.suggested_by_name || 'Patrões').slice(0, 80) : null,
+      posicao_escolhida_ao_sugerir: c.suggested_by_patroes
+        ? (Number(c.suggested_queue_position) || null) : null,
       pecas_selecionadas: selecionadas,
       pecas_totais: totais,
       resto: totais - selecionadas,
@@ -527,6 +534,7 @@ function montarContextoServidor(dados) {
     proxima_semana: rotuloSemanaServidor(d.proximaInfo),
     regra_semana: 'Semana de produção de segunda a sábado, ancorada na segunda-feira; sábado em outro mês mostra os dois meses, como Semana 4 DEZ/JAN. Domingo já abre a semana seguinte.',
     regra_meta: 'Finalizado é parte firme da meta; em andamento ainda não terminou e a meta só bate com finalizadas. Próximo da fila não conta.',
+    regra_sugestao_patroes: 'Corte com sugerido_pelo_patrao=true foi sugerido pelos Patrões e entrou em Próximo da fila na posição escolhida; o selo continua como origem mesmo depois que o gerente de produção ou João mover para Em andamento/Finalizado. Patrões não colocam corte em Em andamento nem Finalizado; quem organiza é o gerente de produção ou João. Próximo da fila não conta para a meta e ainda não é pagável.',
     meta_semanal: meta,
     pecas_finalizadas: finalizadas,
     pecas_em_andamento: andamento,
@@ -625,6 +633,8 @@ function montarContextoServidor(dados) {
         .filter(c => c.bonus_por_peca !== undefined)
         .map(c => ({
           titulo: c.titulo, status: c.status,
+          sugerido_pelo_patrao: !!c.sugerido_pelo_patrao,
+          sugerido_por: c.sugerido_por || null,
           bonus_por_peca: c.bonus_por_peca,
           pessoas_total_equipe: c.pessoas_total_equipe,
           participantes: c.participantes, faltaram: c.faltaram,
@@ -745,14 +755,21 @@ async function buscarContextoServidor(req, sessao, corpo) {
   const semanaProxima = listaSemanas.find(w => mesmaInfo(w, proximaInfo)) || null;
   const idsSemanas = [semanaAtual && semanaAtual.id, semanaProxima && semanaProxima.id]
     .filter(Boolean);
-  const camposCorte = 'id,week_id,title,status,ordem,created_at,cut_date';
+  const camposCorte = 'id,week_id,title,status,ordem,created_at,cut_date,'
+    + 'suggested_by_patroes,suggested_by_name,suggested_queue_position';
+  const camposCorteAntigos = 'id,week_id,title,status,ordem,created_at,cut_date';
+  const buscarCortesIA = async sufixo => {
+    let r = await pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte + sufixo);
+    if (r === null) {
+      r = await pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorteAntigos + sufixo);
+    }
+    return r;
+  };
   const [cortesSemana, cortesRecentes, pagamentosEquipe] = await Promise.all([
     idsSemanas.length
-      ? pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte
-          + '&week_id=in.(' + idsSemanas.join(',') + ')&order=created_at.asc&limit=200')
+      ? buscarCortesIA('&week_id=in.(' + idsSemanas.join(',') + ')&order=created_at.asc&limit=200')
       : Promise.resolve([]),
-    pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte
-      + '&order=created_at.desc&limit=120'),
+    buscarCortesIA('&order=created_at.desc&limit=120'),
     pedirSupabase(req, '/rest/v1/cut_payments?select=cut_id,paid,locked,needs_review,paid_at'
       + '&order=updated_at.desc&limit=500')
   ]);
@@ -762,8 +779,7 @@ async function buscarContextoServidor(req, sessao, corpo) {
     if (c && c.id && !mapaCortes.has(c.id)) mapaCortes.set(c.id, c);
   }
   if (corteConferido && !mapaCortes.has(corteConferido)) {
-    const um = await pedirSupabase(req, '/rest/v1/cuts?select=' + camposCorte
-      + '&id=eq.' + encodeURIComponent(corteConferido) + '&limit=1');
+    const um = await buscarCortesIA('&id=eq.' + encodeURIComponent(corteConferido) + '&limit=1');
     if (Array.isArray(um) && um[0]) mapaCortes.set(um[0].id, um[0]);
   }
   const cuts = [...mapaCortes.values()];
@@ -1027,6 +1043,7 @@ function montarPedido(acao, corpo, perfil, extra) {
       'Use conversa_recente só para entender continuação da pergunta. ' +
       'Sobre produção/ganho/meta desta pessoa, não invente número que não esteja nos dados; se faltar dado, diga o que falta. ' +
       'Pagamento é individual por funcionário: responda, para esta pessoa, quais cortes estão pagos para ela, quais faltam, quanto já recebeu e quanto falta, sem inventar. Pago parcial da equipe significa que alguns já receberam e outros não. Próximo da fila ainda não é pagável. ' +
+      'Se um corte tiver sugerido_pelo_patrao=true, diga que foi sugerido pelo patrão (cite sugerido_por se houver), que entrou em Próximo da fila e que o gerente de produção organiza quando vai para Em andamento; o selo é origem e continua mesmo se já estiver Em andamento/Finalizado. Nunca diga que Patrões colocaram em andamento ou concluíram. ' +
       'Se quem pergunta for Patrões ou o administrador, pode falar de bônus, total da equipe a pagar, já pago, falta pagar, devendo/faltando de cada funcionário e salários da equipe que estiverem em pagamento_equipe. Patrões não têm auditoria. ' +
       'Para qualquer outra pessoa, nunca revele nem chute valor por peça, diária, ganho ou salário de outra pessoa; fale só do ganho da própria pessoa quando estiver nos dados. ' +
       'Se a categoria for auxiliar, nunca fale de bônus nem de salário de costureiro: fale de peças, meta, cortes, pagamento Pago/A receber e do valor de diária/semana do próprio auxiliar, se estiver nos dados. ' +

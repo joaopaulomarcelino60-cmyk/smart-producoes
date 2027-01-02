@@ -15,7 +15,7 @@
  *   pergunta, fotos do chat e conversa recente; contexto forjado é ignorado.
  * - Pix nunca vai ao Gemini: só "cadastrado sim/não" e orientação de onde
  *   ver/copiar. Foto do chat é analisada na hora; só fica guardada se
- *   João/gerente/Patrões confirmarem lançar a notinha no cartão do chat.
+ *   João/gerente/Patrões confirmarem com OK lançar a notinha na conversa do chat.
  * - v103: corte de Patrões é sugestão em Próximo da fila, com origem
  *   protegida no servidor; Smart Jeans reconhece o selo sem Pix/salário.
  * - v104: não existe mais modo de conferir corte pronto. A foto obrigatória do corte
@@ -1003,7 +1003,7 @@ function montarPedido(acao, corpo, perfil, extra) {
           + 'Se for notinha, leia pacotes, tamanhos pares 34 a 48 e peças sem inventar número ilegível. '
           + 'Se for tecido, corte ou defeito, descreva o que vê, causas prováveis e o que conferir na mão. '
           + 'Se a foto não mostrar o suficiente, diga o que falta ver em vez de chutar. '
-          + 'Classifique parece_notinha=true somente se a foto parecer notinha de corte de confecção com pacotes/tamanhos/peças; nesse caso preencha notinha com identificador_notinha (nome ou número do TOPO da notinha, como está escrito, senão vazio; titulo_sugerido repete só esse identificador; NUNCA invente o nome do modelo, quem informa é a pessoa no cartão), data AAAA-MM-DD ou null, pacotes separados (tamanho par 34 a 48, peças por pacote, sem duplicar ângulo da mesma notinha e sem inventar número ilegível), texto_lido fiel e avisos. Se não parecer notinha, parece_notinha=false e notinha=null. A resposta continua sendo a análise para a pessoa; não diga que lançou corte, porque lançar exige confirmação no cartão do aplicativo. '
+          + 'Classifique parece_notinha=true somente se a foto parecer notinha de corte de confecção com pacotes/tamanhos/peças; nesse caso preencha notinha com identificador_notinha (nome ou número do TOPO da notinha, como está escrito, senão vazio; titulo_sugerido repete só esse identificador; NUNCA invente o nome do modelo, quem informa é a pessoa na conversa, tocando numa caixinha de modelo ou escrevendo), data AAAA-MM-DD ou null, pacotes separados (tamanho par 34 a 48, peças por pacote, sem duplicar ângulo da mesma notinha e sem inventar número ilegível), texto_lido fiel e avisos. Se não parecer notinha, parece_notinha=false e notinha=null. A resposta continua sendo a análise para a pessoa; não diga que lançou corte, porque lançar exige a pessoa conferir o resumo e tocar em OK na conversa do aplicativo. '
         : '') +
       'Pix: nunca diga, peça ou invente número de Pix/CNPJ. Só pode dizer se está cadastrado e orientar ver/copiar na Conta ou em Funcionários/ficha, conforme quem_pergunta. ' +
       'Responda perguntas diversas em português simples: produção, uso do aplicativo, contas e matemática, trabalho, ' +

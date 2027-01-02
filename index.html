@@ -9,7 +9,7 @@
 <meta name="description" content="Smart Produções: produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <!-- Versão do aplicativo: subir este número a cada republicação para quem
      está dentro atualizar sozinho, sem sair da conta. -->
-<meta name="app-version" content="2026-12-30-111">
+<meta name="app-version" content="2026-12-30-112">
 <title>Smart Produções</title>
 <!-- v98 performance: aquece conexão com Supabase/CDN enquanto a abertura roda -->
 <link rel="preconnect" href="https://tkkkufntamjtixppxhxi.supabase.co" crossorigin>
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-32-v67.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-16-v67.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon-v67.png" sizes="180x180">
-<link rel="manifest" href="manifest.json?v=2026-12-30-111">
+<link rel="manifest" href="manifest.json?v=2026-12-30-112">
 <meta property="og:title" content="Smart Produções">
 <meta property="og:description" content="Produção por peça da confecção, com cortes, meta, recado da equipe e Smart Jeans.">
 <meta property="og:image" content="icon-512-v67.png">
@@ -1062,8 +1062,13 @@ body.chat-ia-aberto{overflow:hidden}
  width:100%;max-width:820px;margin:0 auto;padding:8px 14px 0}
 .chat-ia-fotos.oculto{display:none}
 .chat-ia-foto-previa{position:relative;flex:none;width:74px;height:74px;border-radius:16px;
- overflow:hidden;border:2px solid #e8b57e;box-shadow:0 6px 16px rgba(138,61,5,.20)}
-.chat-ia-foto-previa img{width:100%;height:100%;object-fit:cover;display:block}
+ overflow:hidden;border:2px solid #e8b57e;box-shadow:0 6px 16px rgba(138,61,5,.20);
+ touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.chat-ia-foto-previa.arrastando{cursor:grabbing;z-index:2}
+.chat-ia-foto-previa.voltando{transition:transform .24s ease,opacity .24s ease}
+.chat-ia-foto-previa.saindo{transition:transform .22s ease,opacity .22s ease}
+.chat-ia-foto-previa img{width:100%;height:100%;object-fit:cover;display:block;
+ pointer-events:none;-webkit-user-drag:none}
 .chat-ia-foto-previa button{position:absolute;right:3px;top:3px;width:28px;height:28px;
  border-radius:50%;border:2px solid #fff;background:#8a3d05;color:#fff;font-weight:900;
  line-height:1;box-shadow:0 3px 9px rgba(0,0,0,.35)}
@@ -2274,7 +2279,8 @@ body.chat-ia-aberto #btnIAFlutuante{transform:translateX(150%) translateY(18px) 
       <p class="nota-quadro">No quadro vai o total conferido da nota: se selecionar só alguns pacotes, vai só o valor dos selecionados; se selecionar tudo, vai o valor completo.</p>
       <div class="card oculto" id="cardSemana">
         <h2>Semana</h2>
-        <p class="pequeno-txt">Administrador e gerente de produção travam ou fecham a semana aqui. A meta fica no cardzinho no alto da Notinha.</p>
+        <p class="pequeno-txt">Administrador e gerente de produção cuidam da semana aqui. <b>Travar</b> só bloqueia a edição e <b>não muda a semana</b>. <b>Encerrar</b> fecha esta semana, ela fica no histórico e a tela abre a <b>semana seguinte</b> na hora, com os cortes já lançados para ela. A meta fica no cardzinho no alto da Notinha.</p>
+        <div id="semanaCardInfo"></div>
         <div class="escolha" style="margin-top:12px">
           <button id="btnTravar"></button><button id="btnFecharSemana"></button>
         </div>
@@ -2803,6 +2809,34 @@ function chaveOrdemSemana(info){
 }
 function mesmaInfoSemana(a,b){
   return!!a&&!!b&&a.year===b.year&&a.month===b.month&&a.week_no===b.week_no;
+}
+// v112: semana ativa/exibida. Encerrar a semana do calendário (sexta,
+// sábado ou qualquer dia) abre a seguinte na hora, mesmo antes da
+// segunda: a ativa avança enquanto a semana estiver encerrada no banco.
+// Igual ao SQL semana_atual() v112. Sem linha no banco, a semana está
+// aberta (ainda vai ser criada), então para nela.
+function infoSemanaAtiva(lista){
+  let info=semanaAtual();
+  const semanas=Array.isArray(lista)?lista:semanasTodas;
+  for(let i=0;i<12;i++){
+    const w=semanas.find(x=>mesmaInfoSemana(x,info));
+    if(!w||!w.closed)return info;
+    info=infoProximaSemana(info);
+  }
+  return info;
+}
+function semanaExibidaInfo(){
+  return semana?{year:semana.year,month:semana.month,week_no:semana.week_no}
+    :infoSemanaAtiva();
+}
+// Semana encerrada logo antes da exibida, só quando o encerramento foi
+// antecipado (exibida depois da semana do calendário): é a que dá para
+// reabrir e voltar para ela. No ritmo normal (segunda nova) não mostra.
+function semanaAnteriorEncerrada(){
+  const exibida=semanaExibidaInfo();
+  if(chaveOrdemSemana(exibida)<=chaveOrdemSemana(semanaAtual()))return null;
+  const anterior=infoSemanaAnterior(exibida);
+  return semanasTodas.find(w=>mesmaInfoSemana(w,anterior)&&w.closed)||null;
 }
 // Pop-up de bloqueio/acesso restrito: borra e escurece tudo atrás (regra do João).
 function bloqueioPop(txt){$('bloqueioTexto').textContent=txt;$('bloqueioFundo').style.display='flex';}
@@ -3933,6 +3967,7 @@ async function registrarNotificacaoMeta(tipo){
 }
 async function registrarSemanaEncerrando(){
   if(!semana||semana.closed||!eu)return;
+  if(!mesmaInfoSemana(semana,semanaAtual()))return; // v112: já encerrou e abriu a seguinte
   const dia=dataProducaoSP().getUTCDay();if(dia!==5&&dia!==6)return;
   if(_notifSemanaPedida===semana.id)return;_notifSemanaPedida=semana.id;
   const {error}=await sb.rpc('notify_my_week_closing',{p_week_id:semana.id});
@@ -5212,7 +5247,7 @@ async function iniciar(){
   ligarRealtime();
   if(!intervaloPolling)intervaloPolling=setInterval(()=>{if(!document.hidden)carregarTudo(true);},60000);
   const _perguntouFechamento=await perguntaSexta();
-  if(!_perguntouFechamento)mostrarPopupVirada(!!(semana&&semana.closed));
+  if(!_perguntouFechamento)mostrarPopupVirada();
   }finally{iniciando=false;
     if(!_entradaPronta&&(!$('telaAuth').classList.contains('oculto')||
        !$('telaEspera').classList.contains('oculto')||
@@ -5235,13 +5270,19 @@ function paginaAtivaNome(){
   return b?(b.dataset.pag||'quadro'):'quadro';
 }
 function chaveCacheSemana(s){return 'smart-producoes:semana:'+s.year+'-'+s.month+'-'+s.week_no;}
-async function garantirSemana(){
-  const s=semanaAtual();
+async function garantirSemana(info){
+  const s=info||semanaAtual();
   let {data,error}=await sb.from('weeks').select(CAMPOS_SEMANA).match(s).maybeSingle();
   if(error){const r=await sb.from('weeks').select('id,year,month,week_no,goal,closed,locked,created_at').match(s).maybeSingle();data=r.data;}
-  if(!data){const r=await sb.from('weeks').insert({...s,goal:2000}).select(CAMPOS_SEMANA).single();data=r.data;}
+  if(!data){
+    // Reutiliza a semana seguinte se ela já existe (cortes futuros):
+    // insert só cria quando não há linha; conflito relê a existente.
+    const r=await sb.from('weeks').insert({...s,goal:2000}).select(CAMPOS_SEMANA).single();
+    data=r.data;
+    if(!data){const r2=await sb.from('weeks').select(CAMPOS_SEMANA).match(s).maybeSingle();data=r2.data;}
+  }
   if(data){try{localStorage.setItem(chaveCacheSemana(s),data.id);}catch(e){}}
-  return data;
+  return data||null;
 }
 async function buscarPerfis(ids){
   const unicos=[...new Set((ids||[]).filter(Boolean))];
@@ -5330,14 +5371,19 @@ async function carregarTudo(silencioso){
   _cargaEmAndamento=(async()=>{
   const _inicio=performance.now();const _spinTimer=silencioso?null:setTimeout(()=>{const sp=$('spinnerCarga');if(sp)sp.classList.add('visivel');},300);let _tConsultas=0,_tComplementos=0,_tRender=0;
   try{
-    const sAtual=semanaAtual();
+    const sCalendario=semanaAtual();
+    // v112: candidata é a exibida em memória quando ela já passou da
+    // semana do calendário (encerramento antecipado abriu a seguinte);
+    // a conferência com a lista de semanas abaixo corrige se reabrirem.
+    const sAtual=(semana&&chaveOrdemSemana(semana)>=chaveOrdemSemana(sCalendario))
+      ?{year:semana.year,month:semana.month,week_no:semana.week_no}:sCalendario;
     let semanaCacheId=null;
     try{semanaCacheId=localStorage.getItem(chaveCacheSemana(sAtual));}catch(e){}
     if(semana&&semana.year===sAtual.year&&semana.month===sAtual.month&&semana.week_no===sAtual.week_no){
       // Já temos a semana em memória: não consulta de novo a cada polling.
     }else if(semanaCacheId){
       semana={id:semanaCacheId,...sAtual,goal:null,closed:false,locked:false};
-    }else semana=await garantirSemana();
+    }else semana=await garantirSemana(sAtual);
     const consultar=async()=>{
       let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl,he]=await Promise.all([
         sb.from('cuts').select(CAMPOS_CORTE).eq('week_id',semana.id).order('created_at'),
@@ -5409,15 +5455,26 @@ async function carregarTudo(silencioso){
     let [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl,he]=await consultar();
     _tConsultas=performance.now()-_inicio;
     semanasTodas=sw.data||[];
-    const semanaReal=semanasTodas.find(w=>w.year===sAtual.year&&w.month===sAtual.month&&w.week_no===sAtual.week_no);
-    if(semanaReal&&semanaReal.id!==semana.id){
-      // Cache apontava para semana antiga/apagada: corrige e consulta uma vez.
+    // v112: semana ativa avança pelas encerradas. Se a do calendário foi
+    // encerrada, a exibida é a seguinte (reutiliza a linha/cortes dela se
+    // já existirem; cria uma vez se não existir). Se reabrirem a anterior,
+    // a ativa volta e a tela volta junto na próxima carga.
+    const infoAtiva=infoSemanaAtiva(semanasTodas);
+    let semanaReal=semanasTodas.find(w=>mesmaInfoSemana(w,infoAtiva))||null;
+    if(!semanaReal){
+      semanaReal=await garantirSemana(infoAtiva);
+      if(semanaReal&&!semanasTodas.some(w=>w.id===semanaReal.id))
+        semanasTodas=[semanaReal,...semanasTodas];
+    }
+    if(semanaReal&&(!semana||semanaReal.id!==semana.id)){
       semana=semanaReal;
-      try{localStorage.setItem(chaveCacheSemana(sAtual),semana.id);}catch(e){}
+      try{localStorage.setItem(chaveCacheSemana(infoAtiva),semana.id);}catch(e){}
       [c,cf,cfp,p,ct,b,r,aj,sw,bp,fr,fd,eq,pg,av,fo,mp,gm,ctas,dv,pp,pw,cfpt,ackc,mdl,he]=await consultar();
-      semanasTodas=sw.data||[];
+      semanasTodas=sw.data||semanasTodas;
+      const conferida=semanasTodas.find(w=>w.id===semanaReal.id);
+      if(conferida)semana=conferida;
     }else if(semanaReal)semana=semanaReal;
-    else if(!semana.goal)semana=await garantirSemana();
+    else if(!semana)semana=await garantirSemana(sCalendario);
     const comFoto=new Set((cf.data||[]).map(x=>x.id));
     const comFotoPronto=new Set(((cfp&&cfp.data)||[]).map(x=>x.id));
     cortes=ordenarCortes(c.data||[]).map(x=>({...x,tem_foto:comFoto.has(x.id),tem_foto_pronto:comFotoPronto.has(x.id)}));
@@ -5523,8 +5580,11 @@ async function carregarTudo(silencioso){
     await Promise.all([garantirDadosAba(paginaAtivaNome()),carregarSugestoesPacotes()]);
     _tComplementos=performance.now()-_inicioComplementos;
     const _inicioRender=performance.now();
-    desenharTudo();montarPosicaoFilaPatroes();detectarCortesNovos();carregarNotificacoes();
-    setTimeout(()=>mostrarPopupVirada(!!(semana&&semana.closed)),900);
+    desenharTudo();
+    // v112: destino de lançamento não pode ficar na semana encerrada.
+    if(semanaDestinoLancamento&&chaveOrdemSemana(semanaDestinoLancamento)<chaveOrdemSemana(semanaExibidaInfo()))montarSemanaDestino();
+    montarPosicaoFilaPatroes();detectarCortesNovos();carregarNotificacoes();
+    setTimeout(()=>mostrarPopupVirada(),900);
     setTimeout(()=>{mostrarAvisoPixEntrada();
       },600);
     _tRender=performance.now()-_inicioRender;
@@ -5774,8 +5834,8 @@ function proximaSequenciaModelo(modelo,infoSemana){
 function atualizarPreviaTituloLancamento(){
   const el=$('previaTituloLancamento');if(!el)return;
   const modelo=nomeModeloCanonico($('corteModelo')?$('corteModelo').value:'');
-  const seq=proximaSequenciaModelo(modelo,semanaDestinoLancamento||semanaAtual());
-  const titulo=tituloCompostoCorte($('corteIdentificador')?$('corteIdentificador').value:'',modelo,seq,semanaDestinoLancamento||semanaAtual());
+  const seq=proximaSequenciaModelo(modelo,semanaDestinoLancamento||semanaExibidaInfo());
+  const titulo=tituloCompostoCorte($('corteIdentificador')?$('corteIdentificador').value:'',modelo,seq,semanaDestinoLancamento||semanaExibidaInfo());
   el.textContent=titulo?('Nome do corte: '+titulo+(seq?' (número previsto; o servidor confirma ao lançar)':'')):'';
 }
 async function proximaOrdem(weekId){
@@ -5812,7 +5872,7 @@ const pacotesDoCorte=id=>pacotes.filter(p=>p.cut_id===id);
 const pacotesDoCorteTodas=id=>pacotesTodas.filter(p=>p.cut_id===id);
 // v88: todos os cortes lançados da semana atual e da seguinte, qualquer
 // status (andamento, próximo da fila e finalizado), na ordem da fila.
-function infosSemanaAtualESeguinte(){const atual=semanaAtual();return[atual,infoProximaSemana(atual)];}
+function infosSemanaAtualESeguinte(){const atual=semanaExibidaInfo();return[atual,infoProximaSemana(atual)];} // v112: atual = ativa/exibida
 function semanaInfoDoCorte(c){return semanasTodas.find(w=>w.id===(c&&c.week_id))||null;}
 function rotuloSemanaCorte(c){
   const w=semanaInfoDoCorte(c);if(!w)return'Semana não identificada';
@@ -6834,7 +6894,7 @@ function montarPosicaoFilaPatroes(){
   if(!box||!opcoes)return;
   box.classList.toggle('oculto',!ehPatroes());
   if(!ehPatroes())return;
-  const fila=filaProximoSemanaInfo(semanaDestinoLancamento||semanaAtual());
+  const fila=filaProximoSemanaInfo(semanaDestinoLancamento||semanaExibidaInfo());
   if(!posicaoFilaPatroesEscolhida||!posicaoFilaPatroesSel)
     posicaoFilaPatroesSel=fila.length+1;
   posicaoFilaPatroesSel=Math.min(Math.max(1,posicaoFilaPatroesSel),fila.length+1);
@@ -6849,7 +6909,7 @@ function proximasQuatroSemanas(base){
   return lista;
 }
 function montarSemanaDestino(){
-  const atual=semanaAtual();
+  const atual=semanaExibidaInfo(); // v112
   semanaDestinoLancamento={...atual};
   const box=$('semanaDestinoLancamento');if(!box)return;
   // v88: Patrões lançam na semana atual ou na seguinte; gerente/João
@@ -6942,8 +7002,8 @@ $('btnLancar').onclick=async()=>{
   const identificador=limparParteNomeCorte($('corteIdentificador').value);
   const modelo=nomeModeloCanonico($('corteModelo').value);
   const titulo=tituloCompostoCorte(identificador,modelo,
-    proximaSequenciaModelo(modelo,semanaDestinoLancamento||semanaAtual()),
-    semanaDestinoLancamento||semanaAtual());
+    proximaSequenciaModelo(modelo,semanaDestinoLancamento||semanaExibidaInfo()),
+    semanaDestinoLancamento||semanaExibidaInfo());
   const linhas=[...$('linhasPacotes').children].map(d=>({size:+d.dataset.tamanho,qty:+d.querySelector('.qtd').value,
       selected:d.querySelector('.vai-fazer')?d.querySelector('.vai-fazer').checked:true}))
     .filter(l=>l.size&&l.qty>0);
@@ -6952,7 +7012,7 @@ $('btnLancar').onclick=async()=>{
   const foto=fotosCorte[0]||null;
   $('btnLancar').disabled=true;$('lancarMsg').innerHTML='<div class="aviso">Lançando…</div>';
   let semanaDestino;
-  try{semanaDestino=await garantirSemanaInfo(semanaDestinoLancamento||semanaAtual());}
+  try{semanaDestino=await garantirSemanaInfo(semanaDestinoLancamento||semanaExibidaInfo());}
   catch(e){$('btnLancar').disabled=false;return $('lancarMsg').innerHTML=`<div class="erro">${esc(traduzErro(e.message))}</div>`;}
   if(semanaDestino.locked&&!ehDono()){$('btnLancar').disabled=false;
     return bloqueioPop('Essa semana está travada: só o João (administrador) lança corte nela, ou escolha outra semana. Obrigado.');}
@@ -6986,7 +7046,7 @@ $('btnLancar').onclick=async()=>{
 function desenharCortesFuturos(){
   const box=$('cortesFuturos');if(!box)return;
   if(!podeEditarCortes()){box.innerHTML='';return;}
-  const atual=semanaAtual();
+  const atual=semanaExibidaInfo(); // v112: futura é depois da exibida
   const chave=w=>chaveOrdemSemana(w);
   // v88: Patrões veem/editam a semana seguinte; gerente/João veem futuras.
   const seguinte=infoProximaSemana(atual);
@@ -7591,8 +7651,9 @@ window.verCortesSemana=async weekId=>{
   }
   window._cortesOutraSemana={w,cs:lista,ps,bs};
   const podeEditar=podeEditarCortes()&&(!w.locked||ehDono());
-  const passada=chaveOrdemSemana(w)<chaveOrdemSemana(semanaAtual());
-  modal(`<h2>Cortes — ${rotuloSemanaInfo(w,true)}${w.locked?' (travada)':''}</h2>
+  const passada=chaveOrdemSemana(w)<chaveOrdemSemana(semanaExibidaInfo()); // v112
+  modal(`<h2>Cortes — ${rotuloSemanaInfo(w,true)}${w.closed?' (encerrada)':''}${w.locked?' (travada)':''}</h2>
+    ${w.closed&&ehGerente()?`<p class="pequeno-txt" style="margin-top:6px">Esta semana está encerrada e guardada no histórico.</p><div class="acoes"><button class="btn sec" type="button" onclick="reabrirSemanaEncerrada('${w.id}')">Reabrir esta semana e voltar para ela</button></div>`:''}
     ${w.locked&&!ehDono()?'<p class="pequeno-txt" style="margin-top:6px">Semana travada: só o João (administrador) edita, apaga ou move corte dela. Você pode ver as fotos.</p>':''}
     ${!podeEditarCortes()?'<p class="pequeno-txt" style="margin-top:6px">Você pode ver os cortes e as fotos. Editar é do administrador, gerente de produção e Patrões.</p>':''}
     ${lista.length?lista.map(c=>{
@@ -7639,7 +7700,7 @@ window.trazerCorteHistoricoAtual=async id=>{
   const origem=semanasTodas.find(w=>w.id===c.week_id);
   if(((origem&&origem.locked)||(semana&&semana.locked))&&!ehDono())
     return bloqueioPop('Semana travada: só o João (administrador) move corte dela ou para ela. Obrigado.');
-  if(!await confirmar('Trazer corte','Trazer “'+c.title+'” para a semana atual ('+rotuloSemanaInfo(semanaAtual())+')? Pacotes, foto, bônus, faltas e pagamento vão junto, sem duplicar.','Trazer'))return;
+  if(!await confirmar('Trazer corte','Trazer “'+c.title+'” para a semana atual ('+rotuloSemanaInfo(semanaExibidaInfo())+')? Pacotes, foto, bônus, faltas e pagamento vão junto, sem duplicar.','Trazer'))return;
   const ok=await decidirViradaCorte(id,true,true);
   if(ok){fecharModal();toast('Corte trazido para a semana atual ✓');carregarTudo(true);}
 };
@@ -7735,8 +7796,16 @@ function desenharQuadro(){
   const zapBox=$('zapComGanho');if(zapBox&&zapBox.closest('label'))zapBox.closest('label').classList.remove('oculto');
   ligarCapasCorte();
   if(ehGerente()){
-    $('btnTravar').textContent=semana.locked?'Destravar semana':'Travar semana';
-    $('btnFecharSemana').textContent=semana.closed?'Reabrir semana':'Fechar semana';
+    // v112: travar ≠ encerrar, dito no botão.
+    $('btnTravar').textContent=semana.locked?'🔓 Destravar edição':'🔒 Travar edição (não muda a semana)';
+    $('btnFecharSemana').textContent=semana.closed?'Reabrir semana':'Encerrar semana e abrir a seguinte';
+    const infoCard=$('semanaCardInfo');
+    if(infoCard){
+      const anterior=semanaAnteriorEncerrada();
+      infoCard.innerHTML=`<p class="pequeno-txt" style="margin-top:8px">Semana aberta na tela: <b>${rotuloSemanaInfo(semana,true)}</b>${semana.locked?' · 🔒 edição travada':''}.</p>`
+        +(anterior?`<p class="pequeno-txt" style="margin-top:6px">A <b>${rotuloSemanaInfo(anterior,true)}</b> foi encerrada e está no histórico. Se encerrou sem querer, reabra e a tela volta para ela.</p>
+        <div class="acoes"><button class="btn sec" type="button" onclick="reabrirSemanaEncerrada('${anterior.id}')">Reabrir ${rotuloSemanaInfo(anterior)} e voltar</button></div>`:'');
+    }
   }
 }
 document.querySelectorAll('#filtroQuadro button').forEach(b=>b.onclick=()=>{
@@ -7819,9 +7888,34 @@ async function salvarMeta(bruto){
 }
 $('btnTravar').onclick=async()=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
-  const {error}=await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id);
+  // v112: travar só bloqueia edição; quem muda a semana é Encerrar.
+  const ok=await confirmar(semana.locked?'Destravar edição':'Travar edição',
+    semana.locked
+      ?'Destravar a edição da '+rotuloSemanaInfo(semana,true)+'? A semana continua a mesma.'
+      :'Travar só bloqueia a edição da '+rotuloSemanaInfo(semana,true)+' (só o administrador edita). Isso NÃO encerra nem muda a semana: os cortes continuam aqui. Para ir para a semana seguinte, use Encerrar semana.',
+    semana.locked?'Destravar edição':'Travar edição');
+  if(!ok)return;
+  const {data,error}=await sb.from('weeks').update({locked:!semana.locked}).eq('id',semana.id).select('id,locked');
   if(error)return toast(traduzErro(error.message));
-  toast(semana.locked?'Semana destravada.':'Semana travada.');carregarTudo(true);};
+  if(!data||!data.length)return bloqueioPop('Não travou: só gerente de produção ou administrador trava a semana. Obrigado.');
+  toast(semana.locked?'Edição destravada. A semana continua a mesma.':'Edição travada. A semana continua a mesma; nada foi encerrado.');
+  carregarTudo(true);};
+// v112: reabrir semana encerrada (card Semana e Histórico) e voltar para ela.
+window.reabrirSemanaEncerrada=async weekId=>{
+  if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
+  const w=semanasTodas.find(x=>x.id===weekId)||(semana&&semana.id===weekId?semana:null);
+  if(!w||!w.closed)return toast('Essa semana já está aberta.');
+  if(!await confirmar('Reabrir semana',
+    'Reabrir a '+rotuloSemanaInfo(w,true)+'? A tela volta para ela e a escolha de sexta/sábado será perguntada de novo. Cortes, pacotes e pagamentos não mudam.','Reabrir e voltar'))return;
+  let r=await sb.from('weeks').update({closed:false,closed_at:null,close_choice:null,close_decided_by:null,close_decided_at:null}).eq('id',weekId).select('id,closed');
+  if(r.error&&/close_|closed_at|column|schema cache/i.test(r.error.message||''))
+    r=await sb.from('weeks').update({closed:false}).eq('id',weekId).select('id,closed');
+  if(r.error)return toast(traduzErro(r.error.message));
+  if(!r.data||!r.data.length)return bloqueioPop('Não reabriu: só gerente de produção ou administrador reabre a semana. Obrigado.');
+  fecharModal();
+  toast('Semana reaberta. A tela voltou para a '+rotuloSemanaInfo(w,true)+'.');
+  carregarTudo(true);
+};
 async function registrarEscolhaFechamento(escolha,fecharAgora){
   const dados={close_choice:escolha,close_decided_by:eu.id,close_decided_at:new Date().toISOString(),
     closed:!!fecharAgora,closed_at:fecharAgora?new Date().toISOString():null};
@@ -7838,26 +7932,30 @@ async function registrarEscolhaFechamento(escolha,fecharAgora){
 }
 $('btnFecharSemana').onclick=async()=>{
   if(!ehGerente())return bloqueioPop('Você não é gerente de produção. Essa função está desabilitada por enquanto. Obrigado.');
-  if(semana.closed){
-    if(!await confirmar('Reabrir semana','Reabrir esta semana? A escolha de sexta/sábado será perguntada de novo.','Reabrir'))return;
-    let r=await sb.from('weeks').update({closed:false,closed_at:null,close_choice:null,close_decided_by:null,close_decided_at:null}).eq('id',semana.id).select();
-    if(r.error&&/close_|closed_at|column|schema cache/i.test(r.error.message||''))r=await sb.from('weeks').update({closed:false}).eq('id',semana.id).select();
-    if(r.error)return toast(traduzErro(r.error.message));
-    toast('Semana reaberta.');carregarTudo(true);return;
-  }
+  if(semana.closed)return reabrirSemanaEncerrada(semana.id);
+  const dia=dataProducaoSP().getUTCDay();
   const escolhaAtual=semana.close_choice;
-  modal(`<h2>${escolhaAtual?'Encerrar a semana':'Fechar a semana'}</h2>
+  const seguinte=infoProximaSemana(semanaExibidaInfo());
+  modal(`<h2>Encerrar a ${rotuloSemanaInfo(semana,true)}</h2>
     <p style="margin-top:8px">Contando para a meta: <b>${totalMetaSemana().toLocaleString('pt-BR')} peças</b>${semana.goal?` de meta ${semana.goal.toLocaleString('pt-BR')}`:''} (só em andamento ou finalizado).</p>
     ${ehAuxiliar()?'':`<p style="margin-top:6px">Você vai receber <b>${dinheiro(meuGanhoSemana())}</b> nesta semana.</p>`}
-    <p style="margin-top:6px">${escolhaAtual?`Escolha registrada: <b>${escolhaAtual==='sexta'?'encerra sexta':'vai até sábado'}</b>. Encerrar agora?`:'Encerra hoje (sexta) ou vai até sábado?'}</p>
-    <div class="acoes">${escolhaAtual?'<button class="btn" id="mFechaAgora">Encerrar agora</button>':'<button class="btn sec" id="mFechaSexta">Encerra sexta</button><button class="btn" id="mFechaSabado">Vai até sábado</button>'}</div>
+    <p style="margin-top:6px"><b>Encerrar agora</b> fecha esta semana (ela fica no histórico, sem perder corte nem pagamento) e a tela abre a <b>${rotuloSemanaInfo(seguinte,true)}</b> na hora, com os cortes já lançados para ela. Corte não finalizado não some: o aplicativo pergunta se joga para a semana seguinte ou fica nesta.</p>
+    ${escolhaAtual?`<p class="pequeno-txt" style="margin-top:6px">Escolha registrada: <b>${escolhaAtual==='sexta'?'encerra sexta':'vai até sábado'}</b>.</p>`:''}
+    <div class="acoes"><button class="btn" id="mFechaAgora">Encerrar agora e abrir a seguinte</button>${dia===5&&!escolhaAtual?'<button class="btn sec" id="mFechaSabado">Vai até sábado</button>':''}</div>
     <div class="acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button></div>`);
-  const decidir=async escolha=>{
-    const fecharAgora=escolha==='sexta'||dataProducaoSP().getUTCDay()===6;
-    if(!await registrarEscolhaFechamento(escolha,fecharAgora))return;
-    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado. A semana continua aberta.');carregarTudo(true);if(fecharAgora)setTimeout(()=>mostrarPopupVirada(true),700);};
-  if(escolhaAtual)$('mFechaAgora').onclick=()=>decidir(escolhaAtual);
-  else{$('mFechaSexta').onclick=()=>decidir('sexta');$('mFechaSabado').onclick=()=>decidir('sabado');}
+  $('mFechaAgora').onclick=async()=>{
+    const escolha=dia===6?'sabado':'sexta';
+    if(!await registrarEscolhaFechamento(escolha,true))return;
+    fecharModal();
+    toast('Semana encerrada e no histórico. A tela abriu a '+rotuloSemanaInfo(seguinte,true)+'.');
+    await carregarTudo(true);
+    mostrarPopupVirada(); // v112: pergunta dos cortes não finalizados
+  };
+  const btnSabado=$('mFechaSabado');
+  if(btnSabado)btnSabado.onclick=async()=>{
+    if(!await registrarEscolhaFechamento('sabado',false))return;
+    fecharModal();toast('Registrado: vai até sábado. A semana continua aberta.');carregarTudo(true);
+  };
 };
 function dadosHistorico(){
   const porCorte={};pacotesTodas.forEach(p=>{if(p.selected)porCorte[p.cut_id]=(porCorte[p.cut_id]||0)+Number(p.qty||0);});
@@ -9259,12 +9357,12 @@ function decisaoViradaDoCorte(c){
   return decisoesVirada.find(d=>d.cut_id===c.id&&d.from_week_id===c.week_id)||null;
 }
 function destinoViradaInfo(w){
-  const atual=semanaAtual();
-  return chaveOrdemSemana(w)<chaveOrdemSemana(atual)?atual:infoProximaSemana(w);
+  const ativa=infoSemanaAtiva(); // v112
+  return chaveOrdemSemana(w)<chaveOrdemSemana(ativa)?ativa:infoProximaSemana(w);
 }
 function cortesPendentesVirada(incluirAtual=false){
   if(!podeEditarCortes())return[];
-  const atual=semanaAtual(),chaveAtual=chaveOrdemSemana(atual);
+  const atual=infoSemanaAtiva(),chaveAtual=chaveOrdemSemana(atual); // v112
   return ordenarCortes(cortesTodas.filter(c=>{
     if(!['andamento','proximo'].includes(statusDoCorte(c)))return false;
     const w=semanasTodas.find(x=>x.id===c.week_id);if(!w)return false;
@@ -9331,12 +9429,12 @@ window.responderViradaCorte=async(id,mover,incluirAtual)=>{
   toast(mover?'Corte jogado para a próxima semana ✓':'Corte fica na semana anterior. Não pergunto de novo.');
   _popupViradaAberto=false;fecharModal();
   await carregarTudo(true);
-  mostrarPopupVirada(incluirAtual);
+  mostrarPopupVirada(); // v112
 };
 // ---------- Sexta: fecha sexta ou sábado ----------
 async function perguntaSexta(){
   const dia=dataProducaoSP().getUTCDay();
-  if(!ehGerente()||!semana||semana.closed||(dia!==5&&dia!==6))return false;
+  if(!ehGerente()||!semana||semana.closed||!mesmaInfoSemana(semana,semanaAtual())||(dia!==5&&dia!==6))return false; // v112
   let escolha=semana.close_choice||null;
   if(!escolha){ // escolha antiga guardada só na conta de quem respondeu
     const {data}=await sb.from('user_week_state').select('close_choice').eq('user_id',eu.id).eq('week_id',semana.id).maybeSingle();
@@ -9354,7 +9452,7 @@ async function perguntaSexta(){
   const responder=async esc=>{
     const fecharAgora=esc==='sexta'||dia===6;
     if(!await registrarEscolhaFechamento(esc,fecharAgora))return;
-    fecharModal();toast(fecharAgora?'Semana encerrada e registrada no histórico.':'Registrado: vai até sábado.');carregarTudo(true);if(fecharAgora)setTimeout(()=>mostrarPopupVirada(true),700);};
+    fecharModal();toast(fecharAgora?'Semana encerrada e no histórico. A tela abriu a semana seguinte.':'Registrado: vai até sábado.');carregarTudo(true);if(fecharAgora)setTimeout(()=>mostrarPopupVirada(),700);}; // v112: tela já abriu a seguinte
   if(dia===6)$('mSabadoEncerrar').onclick=()=>responder('sabado');
   else{$('mSexta').onclick=()=>responder('sexta');$('mSabado').onclick=()=>responder('sabado');}
   return true;
@@ -9940,22 +10038,75 @@ function imagemDataUrlParaIA(dataUrl){
   if(!m||!/^image\/(jpeg|png|webp)$/.test(m[1]))return null;
   return {mimeType:m[1],data:m[2]};
 }
+// v112: tirar foto anexada ANTES de enviar arrastando para o lado
+// (swipe), com o X visível como reserva. Só a prévia tem arraste:
+// foto já enviada no histórico do chat não apaga por swipe acidental.
+function tirarFotoChatIA(i){
+  if(enviandoChatIA)return;
+  fotosChatIA.splice(i,1);desenharFotosChatIA();
+}
+function ligarArrasteFotoChatIA(item,i){
+  let inicioX=0,inicioY=0,dx=0,arrastando=false,moveu=false,ponteiro=null;
+  item.addEventListener('pointerdown',e=>{
+    if(enviandoChatIA)return;
+    if(e.button!==undefined&&e.button!==0)return;
+    if(e.target.closest('button'))return; // X continua clicável
+    ponteiro=e.pointerId;inicioX=e.clientX;inicioY=e.clientY;
+    dx=0;arrastando=true;moveu=false;
+    item.classList.remove('voltando','saindo');
+  });
+  item.addEventListener('pointermove',e=>{
+    if(!arrastando||e.pointerId!==ponteiro)return;
+    const novoDx=e.clientX-inicioX,dy=e.clientY-inicioY;
+    if(!moveu&&Math.abs(novoDx)<7)return;
+    if(!moveu&&Math.abs(dy)>Math.abs(novoDx)*1.35){arrastando=false;return;}
+    moveu=true;dx=novoDx;item.classList.add('arrastando');
+    try{item.setPointerCapture(e.pointerId);}catch(err){}
+    item.style.transform=`translateX(${dx}px) rotate(${dx/14}deg)`;
+    item.style.opacity=String(Math.max(.3,1-Math.abs(dx)/130));
+    e.preventDefault();
+  });
+  const voltar=()=>{
+    item.classList.remove('arrastando');item.classList.add('voltando');
+    item.style.transform='translateX(0)';item.style.opacity='1';
+    setTimeout(()=>{item.classList.remove('voltando');
+      item.style.transform='';item.style.opacity='';},260);
+  };
+  const terminar=e=>{
+    if(!arrastando||(ponteiro!==null&&e.pointerId!==ponteiro))return;
+    arrastando=false;item.classList.remove('arrastando');
+    if(moveu&&Math.abs(dx)>=48){
+      item.classList.add('saindo');
+      item.style.transform=`translateX(${dx<0?-120:120}px) rotate(${dx<0?-9:9}deg)`;
+      item.style.opacity='0';
+      setTimeout(()=>tirarFotoChatIA(i),210);
+    }else if(moveu)voltar();
+    ponteiro=null;
+  };
+  item.addEventListener('pointerup',terminar);
+  item.addEventListener('pointercancel',e=>{
+    if(!arrastando||(ponteiro!==null&&e.pointerId!==ponteiro))return;
+    arrastando=false;moveu=false;dx=0;ponteiro=null;voltar();
+  });
+}
 function desenharFotosChatIA(){
   const caixa=$('chatIAFotos');if(!caixa)return;
   caixa.innerHTML='';
   caixa.classList.toggle('oculto',!fotosChatIA.length);
   fotosChatIA.forEach((foto,i)=>{
     const item=document.createElement('span');item.className='chat-ia-foto-previa';
-    const img=document.createElement('img');img.src=foto.dataUrl;
+    item.title='Arraste para o lado ou toque no X para tirar antes de enviar';
+    const img=document.createElement('img');img.src=foto.dataUrl;img.draggable=false;
     img.alt='Foto '+(i+1)+' escolhida para a Smart Jeans';
     const tirar=document.createElement('button');tirar.type='button';
     tirar.textContent='✕';tirar.setAttribute('aria-label','Tirar foto '+(i+1));
-    tirar.onclick=()=>{fotosChatIA.splice(i,1);desenharFotosChatIA();};
+    tirar.onclick=()=>tirarFotoChatIA(i);
     item.appendChild(img);item.appendChild(tirar);caixa.appendChild(item);
+    ligarArrasteFotoChatIA(item,i);
   });
   if(fotosChatIA.length){
     const aviso=document.createElement('small');
-    aviso.textContent=fotosChatIA.length+' foto(s). Para analisar ou lançar notinha, vai para a IA do Google e só fica guardada se você confirmar com OK. Para concluir corte, escreva o nome do corte: a foto do concluído não vai para a IA e só fica guardada se nome e quantidade baterem e você tocar em OK. Não mande documento, senha ou dado de outra pessoa.';
+    aviso.textContent=fotosChatIA.length+' foto(s). Foto errada? Arraste ela para o lado ou toque no X para tirar antes de enviar. Para analisar ou lançar notinha, vai para a IA do Google e só fica guardada se você confirmar com OK. Para concluir corte, escreva o nome do corte: a foto do concluído não vai para a IA e só fica guardada se nome e quantidade baterem e você tocar em OK. Não mande documento, senha ou dado de outra pessoa.';
     caixa.appendChild(aviso);
   }
   ajustarChatIAViewport(true);
@@ -10034,7 +10185,7 @@ function pecasCorteTodasIA(id,selecionadas){
 }
 function candidatosNotinhaIA(pergunta){
   const t=textoSemAcentoIA(pergunta);
-  const atual=semanaAtual(),seguinte=infoProximaSemana(atual),
+  const atual=semanaExibidaInfo(),seguinte=infoProximaSemana(atual),
         anterior=infoSemanaAnterior(atual);
   const mesma=(w,info)=>!!w&&w.year===info.year&&w.month===info.month&&w.week_no===info.week_no;
   const querStatus=/em andamento|andamento/.test(t)?'andamento'
@@ -10794,7 +10945,7 @@ function mostrarResumoConversaIA(estado){
     textoPacotesConversaIA(estado),
     sel.toLocaleString('pt-BR')+' peças selecionadas de '+tot.toLocaleString('pt-BR')+' no total.',
     rotuloSemanaInfo(estado.semanaSel,true)
-      +(mesmaInfoSemana(estado.semanaSel,semanaAtual())?' · semana atual':''),
+      +(mesmaInfoSemana(estado.semanaSel,semanaExibidaInfo())?' · semana atual':''),
     estado.patroes
       ?'Próximo da fila · '+rotuloPosicaoFila(posicao,filaConversaIA(estado))
         +' · 💡 Sugerido pelo patrão'
@@ -11172,7 +11323,7 @@ function iniciarConversaLancamentoIA(dados,fotos,legenda){
   const n=dados.notinha||{};
   const patroes=ehPatroes();
   const opcoesSemana=(patroes?infosSemanaAtualESeguinte()
-    :proximasQuatroSemanas(semanaAtual()))
+    :proximasQuatroSemanas(semanaExibidaInfo())) // v112
     .map(info=>({...info,rotulo:rotuloSemanaInfo(info,true)}));
   const pacotes=(n.pacotes||[])
     .map(p=>({size:Number(p.tamanho),qty:Number(p.pecas),
@@ -11281,7 +11432,7 @@ function candidatosConcluirIA(pergunta){
   const tokens=t.replace(/[^a-z0-9 ]/g,' ').split(/\s+/)
     .filter(x=>(x.length>=2||/^\d$/.test(x))&&!parar.has(x));
   const querParte=/parte\s*1\b|\(1\/2\)/.test(t)?1:/parte\s*2\b|\(2\/2\)/.test(t)?2:null;
-  const atual=semanaAtual(),seguinte=infoProximaSemana(atual);
+  const atual=semanaExibidaInfo(),seguinte=infoProximaSemana(atual);
   const mesma=(w,info)=>!!w&&w.year===info.year&&w.month===info.month&&w.week_no===info.week_no;
   const mapa=new Map();
   [...cortes,...cortesTodas].forEach(c=>{if(c&&c.id&&!mapa.has(c.id))mapa.set(c.id,c);});

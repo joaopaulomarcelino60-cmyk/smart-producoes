@@ -694,6 +694,44 @@ function montarContextoServidor(dados) {
     };
   }
 
+  // v109: diária/hora extra do auxiliar — gerente, Patrões e João veem
+  // todos; auxiliar só a própria; costureiro nada disso. Sem Pix.
+  const horasExtras = d.horasExtras && Array.isArray(d.horasExtras.people)
+    ? d.horasExtras.people : [];
+  const descreverHoraExtra = x => ({
+    nome: String(x.full_name || '').slice(0, 80),
+    valor_diaria: numeroServidor(x.daily_value),
+    valor_semana: numeroServidor(x.weekly_value),
+    valor_hora_extra: x.overtime_hour_value === null
+      || x.overtime_hour_value === undefined
+      ? null : numeroServidor(x.overtime_hour_value),
+    minutos_hora_extra_semana: Number(x.overtime_minutes || 0),
+    valor_hora_extra_semana: numeroServidor(x.overtime_amount),
+    total_semana_diaria_mais_hora_extra: numeroServidor(x.week_amount),
+    verificadas_pelo_gerente: x.verified_at
+      ? { gerente: String(x.verified_by_name || '').slice(0, 80),
+          quando: x.verified_at }
+      : null,
+    dias: (Array.isArray(x.entries) ? x.entries : [])
+      .filter(e => e.enabled || e.saturday_period)
+      .map(e => ({
+        dia: ['', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][Number(e.weekday)] || '',
+        de: e.start_time || null, ate: e.end_time || null,
+        sabado: e.saturday_period === 'meio' ? 'meio período (metade da diária)'
+          : e.saturday_period === 'inteiro' ? 'dia inteiro'
+          : e.saturday_period === 'nao' ? 'não trabalhou' : null
+      }))
+  });
+  if (ehAuxiliar) {
+    const minha = horasExtras.find(x => x && x.user_id === d.meuId)
+      || horasExtras[0];
+    if (minha) ctx.minha_hora_extra = descreverHoraExtra(minha);
+  } else if (ehDono || categoria === 'gerente' || categoria === 'patroes') {
+    if (horasExtras.length) {
+      ctx.auxiliares_diaria_hora_extra = horasExtras.map(descreverHoraExtra);
+      ctx.regra_hora_extra_auxiliar = 'Auxiliar recebe por diária e hora extra depois das 17:30 (valor por hora colocado pelos Patrões, minutos proporcionais). Gerente de produção verifica as horas com o certo; Patrões veem a verificação no pagamento. Sábado meio período vale metade da diária. Gerente não vê salário nem bônus de costureiro.';
+    }
+  }
   const conversa = Array.isArray(d.conversa) ? d.conversa : [];
   ctx.conversa_recente = conversa.slice(-6).map(x => ({
     quem: x && x.quem === 'pessoa' ? 'pessoa' : 'smart_jeans',
@@ -778,7 +816,7 @@ async function buscarContextoServidor(req, sessao, corpo) {
   }
   const cuts = [...mapaCortes.values()];
   const idsCortes = cuts.map(c => c.id);
-  const [packages, bonus, ausencias, meuPagamento, folha] = await Promise.all([
+  const [packages, bonus, ausencias, meuPagamento, folha, horasExtras] = await Promise.all([
     idsCortes.length
       ? pedirSupabase(req, '/rest/v1/packages?select=cut_id,size,qty,selected'
           + '&cut_id=in.(' + idsCortes.join(',') + ')&limit=5000')
@@ -796,6 +834,12 @@ async function buscarContextoServidor(req, sessao, corpo) {
     (semanaAtual && podePatroes)
       ? pedirSupabase(req, '/rest/v1/rpc/patroes_payroll',
           { method: 'POST', body: JSON.stringify({ p_week_id: semanaAtual.id }) })
+      : Promise.resolve(null),
+    // v109: servidor/RLS decide quem vê diária/hora extra de auxiliar
+    // (próprio, gerente, Patrões, João). Costureiro recebe lista vazia.
+    semanaAtual
+      ? pedirSupabase(req, '/rest/v1/rpc/auxiliar_overtime',
+          { method: 'POST', body: JSON.stringify({ p_week_id: semanaAtual.id }) })
       : Promise.resolve(null)
   ]);
   return montarContextoServidor({
@@ -806,7 +850,7 @@ async function buscarContextoServidor(req, sessao, corpo) {
     bonus: Array.isArray(bonus) ? bonus : [],
     ausencias: Array.isArray(ausencias) ? ausencias : [],
     pagamentosEquipe: Array.isArray(pagamentosEquipe) ? pagamentosEquipe : [],
-    meuPagamento, folha, conversa
+    meuPagamento, folha, conversa, horasExtras, meuId: sessao.user.id
   });
 }
 
@@ -831,6 +875,8 @@ function limparContextoPorCategoria(contexto, categoria, ehDono) {
           && /pagamento_equipe|salarios_equipe|salario|total_equipe/i.test(chave)) continue;
       if (categoria === 'auxiliar'
           && /bonus|pre_total|ganho_base|valor_por_peca|valor_peca/i.test(chave)) continue;
+      if (categoria === 'costureiro' && !ehDono
+          && /auxiliares_diaria_hora_extra|minha_hora_extra/i.test(chave)) continue;
       if (categoria === 'patroes' && !ehDono && /meu_ganho|meu_valor/i.test(chave)) continue;
       saida[chave] = limpar(v);
     }
